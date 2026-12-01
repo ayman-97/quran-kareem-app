@@ -7,8 +7,34 @@ window.VERSE_RECITERS = [
   ['ar.mahermuaiqly', 'ماهر المعيقلي', 128], ['ar.hudhaify', 'علي الحذيفي', 128], ['ar.ahmedajamy', 'أحمد العجمي', 128],
   ['ar.muhammadayyoub', 'محمد أيوب', 128], ['ar.muhammadjibreel', 'محمد جبريل', 128], ['ar.shaatree', 'أبو بكر الشاطري', 128],
   ['ar.abdullahbasfar', 'عبد الله بصفر', 192], ['ar.hanirifai', 'هاني الرفاعي', 192], ['ar.aymanswoaid', 'أيمن سويد (تعليمي)', 64],
-  ['ar.ibrahimakhbar', 'إبراهيم الأخضر', 32]
+  ['ar.ibrahimakhbar', 'إبراهيم الأخضر', 32],
+  ['ea:Yasser_Ad-Dussary_128kbps', 'ياسر الدوسري', 128], ['ea:Nasser_Alqatami_128kbps', 'ناصر القطامي', 128], ['ea:Ghamadi_40kbps', 'سعد الغامدي', 40],
+  ['ea:Fares_Abbad_64kbps', 'فارس عباد', 64], ['ea:Abdullah_Matroud_128kbps', 'عبد الله المطرود', 128], ['ea:Khaalid_Abdullaah_al-Qahtaanee_192kbps', 'خالد القحطاني', 192],
+  ['ea:Salaah_AbdulRahman_Bukhatir_128kbps', 'صلاح بوخاطر', 128], ['ea:Muhsin_Al_Qasim_192kbps', 'محسن القاسم', 192], ['ea:Abdullaah_3awwaad_Al-Juhaynee_128kbps', 'عبد الله الجهني', 128],
+  ['ea:Salah_Al_Budair_128kbps', 'صلاح البدير', 128], ['ea:Mustafa_Ismail_48kbps', 'مصطفى إسماعيل', 48], ['ea:Mohammad_al_Tablaway_128kbps', 'محمد الطبلاوي', 128],
+  ['ea:Ali_Jaber_64kbps', 'علي جابر', 64], ['ea:Akram_AlAlaqimy_128kbps', 'أكرم العلاقمي', 128], ['ea:Yaser_Salamah_128kbps', 'ياسر سلامة', 128],
+  ['ea:Ali_Hajjaj_AlSuesy_128kbps', 'علي حجاج السويسي', 128], ['ea:Sahl_Yassin_128kbps', 'سهل ياسين', 128], ['ea:Husary_Muallim_128kbps', 'الحصري (المعلّم)', 128],
+  ['ea:Muhammad_AbdulKareem_128kbps', 'محمد عبد الكريم', 128], ['ea:khalefa_al_tunaiji_64kbps', 'خليفة الطنيجي', 64], ['ea:mahmoud_ali_al_banna_32kbps', 'محمود علي البنا', 32],
+  ['ea:Ahmed_Neana_128kbps', 'أحمد نعينع', 128]
 ];
+/* عنوان ملف الآية: من islamic.network أو من everyayah.com */
+window.verseAudioUrl = (ed, s, a, g) => {
+  const r = VERSE_RECITERS.find((x) => x[0] === ed) || VERSE_RECITERS[0];
+  if (r[0].startsWith('ea:')) return `https://everyayah.com/data/${r[0].slice(3)}/${String(s).padStart(3, '0')}${String(a).padStart(3, '0')}.mp3`;
+  return `https://cdn.islamic.network/quran/audio/${r[2]}/${r[0]}/${g}.mp3`;
+};
+/* إيجاد قارئ الآيات المطابق لقارئ السور المختار (بالاسم) */
+window.verseEdForName = (name) => {
+  const n = String(name || '').replace(/[\u064B-\u0652]/g, '').replace(/[أإآ]/g, 'ا').replace(/\s+/g, '');
+  const muj = n.includes('مجود'), hits = [];
+  for (const r of VERSE_RECITERS) {
+    const base = r[1].replace(/\s*\(.*\)\s*/, '').trim().replace(/[أإآ]/g, 'ا').split(/\s+/);
+    const last = base[base.length - 1], first = base[0];
+    if (last.length > 2 && n.includes(last) && n.includes(first)) hits.push(r);
+  }
+  const best = hits.find((r) => r[1].replace(/[\u064B-\u0652]/g, '').includes('مجود') === muj) || hits[0];
+  return best ? best[0] : null;
+};
 /* نقل اختيارات القرّاء القديمة إلى المعرّفات الصحيحة */
 (function () {
   const OLD = { 'ar.abdulbasit': 'ar.abdulbasitmurattal', 'ar.abdulbasitmujawwad': 'ar.abdulsamad', 'ar.sudais': 'ar.abdurrahmaansudais', 'ar.shuraim': 'ar.saoodshuraym', 'ar.ajamy': 'ar.ahmedajamy', 'ar.muhammadayoub': 'ar.muhammadayyoub' };
@@ -23,8 +49,20 @@ window.VERSE_RECITERS = [
     if (!offsets) { offsets = [0]; for (let i = 0; i < 114; i++) offsets.push(offsets[i] + C.surahs[i].pages.length); }
     return offsets[s - 1] + a;
   };
-  const verseUrl = (ed, s, a) => { const r = VERSE_RECITERS.find((x) => x[0] === ed) || VERSE_RECITERS[0]; return `https://cdn.islamic.network/quran/audio/${r[2]}/${r[0]}/${gNum(s, a)}.mp3`; };
-  const curVerseEd = () => { const v = $('#reciterSel').value; return v.startsWith('v:') ? v.slice(2) : store.get('verseEd', 'ar.alafasy'); };
+  const verseUrl = (ed, s, a) => verseAudioUrl(ed, s, a, gNum(s, a));
+  const curVerseEd = () => {
+    const sel = $('#reciterSel'), v = sel.value;
+    if (v.startsWith('v:')) return v.slice(2);
+    if (v.startsWith('o:') || v.startsWith('l:') || v) {
+      const name = sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : '';
+      const m = verseEdForName(name);
+      if (m) return m;
+      const fb = store.get('verseEd', 'ar.alafasy'), fr = VERSE_RECITERS.find((x) => x[0] === fb) || VERSE_RECITERS[0];
+      toast(`تلاوة الآيات منفردة غير متاحة لـ«${name.split(' — ')[0].trim()}»، فتُشغَّل بصوت ${fr[1]}. اختر قارئاً من قسم «تلاوة آية آية» في القائمة.`);
+      return fb;
+    }
+    return store.get('verseEd', 'ar.alafasy');
+  };
   function verseQueue(ed, s, a, onlyOne) {
     const name = (VERSE_RECITERS.find((x) => x[0] === ed) || VERSE_RECITERS[0])[1];
     const q = [];

@@ -17,7 +17,7 @@
   let offsets = null;
   const gNum = (s, a) => { if (!offsets) { offsets = [0]; for (let i = 0; i < 114; i++) offsets.push(offsets[i] + C.surahs[i].pages.length); } return offsets[s - 1] + a; };
   const verseEd = () => store.get('verseEd', 'ar.alafasy');
-  const verseUrl = (ed, s, a) => { const r = VERSE_RECITERS.find((x) => x[0] === ed) || VERSE_RECITERS[0]; return `https://cdn.islamic.network/quran/audio/${r[2]}/${r[0]}/${gNum(s, a)}.mp3`; };
+  const verseUrl = (ed, s, a) => verseAudioUrl(ed, s, a, gNum(s, a));
   function playAyah(s, a) {
     const ed = verseEd(), r = VERSE_RECITERS.find((x) => x[0] === ed) || VERSE_RECITERS[0];
     playQueue([{ url: verseUrl(ed, s, a), abs: true, verse: true, s, a, page: pageOf(s, a), title: `سورة ${sName(s)} — الآية ${AR(a)}`, sub: r[1] }]);
