@@ -1,11 +1,22 @@
 'use strict';
 /* search, per-ayah menu, verse-by-verse recitation with highlighting */
 window.VERSE_RECITERS = [
-  ['ar.alafasy', 'مشاري العفاسي', 128], ['ar.husary', 'محمود خليل الحصري', 128], ['ar.minshawi', 'محمد صديق المنشاوي (مرتل)', 128],
-  ['ar.minshawimujawwad', 'المنشاوي (مجوّد)', 64], ['ar.abdulbasit', 'عبد الباسط عبد الصمد (مرتل)', 192], ['ar.abdulbasitmujawwad', 'عبد الباسط (مجوّد)', 192],
-  ['ar.sudais', 'عبد الرحمن السديس', 192], ['ar.shuraim', 'سعود الشريم', 128], ['ar.hudhaify', 'علي الحذيفي', 128],
-  ['ar.ajamy', 'أحمد العجمي', 128], ['ar.muhammadayoub', 'محمد أيوب', 128], ['ar.muhammadjibreel', 'محمد جبريل', 128]
+  ['ar.alafasy', 'مشاري العفاسي', 128], ['ar.husary', 'محمود خليل الحصري (مرتل)', 128], ['ar.husarymujawwad', 'الحصري (مجوّد)', 128],
+  ['ar.minshawi', 'محمد صديق المنشاوي (مرتل)', 128], ['ar.minshawimujawwad', 'المنشاوي (مجوّد)', 64], ['ar.abdulbasitmurattal', 'عبد الباسط عبد الصمد (مرتل)', 192],
+  ['ar.abdulsamad', 'عبد الباسط عبد الصمد (مجوّد)', 64], ['ar.abdurrahmaansudais', 'عبد الرحمن السديس', 192], ['ar.saoodshuraym', 'سعود الشريم', 64],
+  ['ar.mahermuaiqly', 'ماهر المعيقلي', 128], ['ar.hudhaify', 'علي الحذيفي', 128], ['ar.ahmedajamy', 'أحمد العجمي', 128],
+  ['ar.muhammadayyoub', 'محمد أيوب', 128], ['ar.muhammadjibreel', 'محمد جبريل', 128], ['ar.shaatree', 'أبو بكر الشاطري', 128],
+  ['ar.abdullahbasfar', 'عبد الله بصفر', 192], ['ar.hanirifai', 'هاني الرفاعي', 192], ['ar.aymanswoaid', 'أيمن سويد (تعليمي)', 64],
+  ['ar.ibrahimakhbar', 'إبراهيم الأخضر', 32]
 ];
+/* نقل اختيارات القرّاء القديمة إلى المعرّفات الصحيحة */
+(function () {
+  const OLD = { 'ar.abdulbasit': 'ar.abdulbasitmurattal', 'ar.abdulbasitmujawwad': 'ar.abdulsamad', 'ar.sudais': 'ar.abdurrahmaansudais', 'ar.shuraim': 'ar.saoodshuraym', 'ar.ajamy': 'ar.ahmedajamy', 'ar.muhammadayoub': 'ar.muhammadayyoub' };
+  try {
+    const ve = store.get('verseEd', ''); if (OLD[ve]) store.set('verseEd', OLD[ve]);
+    const rc = store.get('reciter', ''); if (typeof rc === 'string' && rc.startsWith('v:') && OLD[rc.slice(2)]) store.set('reciter', 'v:' + OLD[rc.slice(2)]);
+  } catch {}
+})();
 (function () {
   let offsets = null;
   const gNum = (s, a) => {
