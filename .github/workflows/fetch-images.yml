@@ -18,13 +18,13 @@ jobs:
           mkdir -p assets/salah
           while read -r name url; do
             [ -z "$name" ] && continue
-            curl -fsSL -o "assets/salah/$name.png" "$url"
+            curl -fsSL -A "QuranKareemApp/1.0 (github.com/ayman-97/quran-kareem-app)" -o "assets/salah/$name" "$url"
           done < assets/salah-urls.txt
           ls -la assets/salah
       - name: حفظ
         run: |
           git config user.name "github-actions"
           git config user.email "actions@github.com"
-          git add assets/salah
+          git add -A assets/salah
           git commit -m "صور صفة الصلاة [skip ci]" || echo nothing
           git push

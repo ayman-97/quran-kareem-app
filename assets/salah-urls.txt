@@ -1,7 +1,9 @@
-qiyam https://d8j0ntlcm91z4.cloudfront.net/user_3LegrAh3TKJHILkaUKJ0Wahnhke/hf_20261201_193528_9fc4a281-bf2c-4037-a6fd-570c4a6ea811.png
-takbir https://d8j0ntlcm91z4.cloudfront.net/user_3LegrAh3TKJHILkaUKJ0Wahnhke/hf_20261201_193700_b575648f-3090-4529-88de-53d1740453a1.png
-ruku https://d8j0ntlcm91z4.cloudfront.net/user_3LegrAh3TKJHILkaUKJ0Wahnhke/hf_20261201_193700_771fb617-77e8-48f9-8e38-f48bbea3c3e9.png
-sujud https://d8j0ntlcm91z4.cloudfront.net/user_3LegrAh3TKJHILkaUKJ0Wahnhke/hf_20261201_193700_96911820-64af-4415-8864-659244fcb74f.png
-tashahhud https://d8j0ntlcm91z4.cloudfront.net/user_3LegrAh3TKJHILkaUKJ0Wahnhke/hf_20261201_193700_dd56f862-287d-4321-a0de-64e1aa95475c.png
-tasleem https://d8j0ntlcm91z4.cloudfront.net/user_3LegrAh3TKJHILkaUKJ0Wahnhke/hf_20261201_193659_53a5982c-41c9-482d-931b-3f097618ddba.png
-pair https://d8j0ntlcm91z4.cloudfront.net/user_3LegrAh3TKJHILkaUKJ0Wahnhke/hf_20261201_194032_92bd2943-0b60-4781-a457-d3dd4f1654e6.png
+niyya.jpg https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/%D0%9D%D0%B0%D0%BC%D0%BE%D0%B7._1.jpg/960px-%D0%9D%D0%B0%D0%BC%D0%BE%D0%B7._1.jpg
+takbir.jpg https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/%D0%9D%D0%B0%D0%BC%D0%BE%D0%B7._2.jpg/960px-%D0%9D%D0%B0%D0%BC%D0%BE%D0%B7._2.jpg
+qiyam.jpg https://upload.wikimedia.org/wikipedia/commons/thumb/0/05/%D0%9D%D0%B0%D0%BC%D0%BE%D0%B7._3.jpg/960px-%D0%9D%D0%B0%D0%BC%D0%BE%D0%B7._3.jpg
+ruku.jpg https://upload.wikimedia.org/wikipedia/commons/thumb/f/fa/%D0%9D%D0%B0%D0%BC%D0%BE%D0%B7._4.jpg/960px-%D0%9D%D0%B0%D0%BC%D0%BE%D0%B7._4.jpg
+sujud.jpg https://upload.wikimedia.org/wikipedia/commons/thumb/0/08/%D0%9D%D0%B0%D0%BC%D0%BE%D0%B7._5.jpg/960px-%D0%9D%D0%B0%D0%BC%D0%BE%D0%B7._5.jpg
+jalsa.jpg https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/%D0%9D%D0%B0%D0%BC%D0%BE%D0%B7._6.jpg/960px-%D0%9D%D0%B0%D0%BC%D0%BE%D0%B7._6.jpg
+salamR.jpg https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/%D0%9D%D0%B0%D0%BC%D0%BE%D0%B7._7.jpg/960px-%D0%9D%D0%B0%D0%BC%D0%BE%D0%B7._7.jpg
+salamL.jpg https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/%D0%9D%D0%B0%D0%BC%D0%BE%D0%B7._8.jpg/960px-%D0%9D%D0%B0%D0%BC%D0%BE%D0%B7._8.jpg
+dua.jpg https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/%D0%9D%D0%B0%D0%BC%D0%BE%D0%B7.9.jpg/960px-%D0%9D%D0%B0%D0%BC%D0%BE%D0%B7.9.jpg
