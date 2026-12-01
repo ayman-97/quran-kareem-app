@@ -149,7 +149,7 @@
       const surahs = pages.map((pg, i) => ({ n: i + 1, name: SURAH_NAMES[i], pages: pg, start: pg[0], end: pg[pg.length - 1] }));
       return { ok: true, root: 'app', surahs, pageImage: null, audio: { reciters: [], playlists: [] }, library: [], pdfs: [], tools: [] };
     },
-    titleBar(color) { try { const SB = P('StatusBar'); if (native && SB) { SB.setBackgroundColor({ color }); SB.setStyle({ style: 'DARK' }); } } catch {} },
+    titleBar() {},
     pickRoot: async () => ({ ok: false }),
     openTool() {}, openWindow() { if (window.toast) toast('هذه الميزة متاحة في نسخة الحاسوب فقط'); }, openFolder() {},
     async tajweedPage(n) { try { const d = await loadTajweed(); return { ok: true, ayat: d.filter((x) => x.p === n) }; } catch (e) { return err(e); } },

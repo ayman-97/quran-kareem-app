@@ -79,7 +79,11 @@
   }
 
   /* ---------- شريط الحالة وشاشة البداية ---------- */
-  try { const SB = P('StatusBar'); if (native && SB) { SB.setOverlaysWebView({ overlay: false }); SB.setStyle({ style: 'DARK' }); } } catch {}
+  // إخفاء شريط الإشعارات (شريط الحالة) طوال استعمال التطبيق
+  const hideBar = () => { try { const SB = P('StatusBar'); if (native && SB) { SB.setOverlaysWebView({ overlay: false }); SB.hide(); } } catch {} };
+  hideBar();
+  if (native && App) App.addListener('appStateChange', (s) => { if (s.isActive) setTimeout(hideBar, 200); });
+  window.addEventListener('focus', () => setTimeout(hideBar, 200));
   setTimeout(() => { try { P('SplashScreen') && P('SplashScreen').hide(); } catch {} }, 400);
 
   /* ---------- إبقاء الشاشة مضاءة أثناء القراءة والاستماع ---------- */
