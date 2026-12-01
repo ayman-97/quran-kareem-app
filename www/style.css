@@ -1112,3 +1112,6 @@ body.night .sl-fig [data-b=head]{fill:#e5c77a}
 body.night .sl-fig [data-b=eyes]{fill:#1b2b25}
 
 .sl-credit{font-size:11px;opacity:.75;margin-top:-6px}
+.sadaqa{display:flex;gap:12px;align-items:flex-start;background:linear-gradient(135deg,rgba(20,83,63,.08),rgba(201,162,39,.12));border:1px solid var(--gold);border-radius:14px;padding:14px 16px;margin-bottom:12px;line-height:1.9}
+.sadaqa>.ico{width:26px;height:26px;color:var(--gold);flex:none;margin-top:4px}
+.sadaqa b{display:block;font-size:18px;color:var(--green2)}
