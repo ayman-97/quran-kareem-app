@@ -420,7 +420,9 @@
     else if (r && r.error) toast(r.error);
   }
 
-  window.prayerAPI = { today, fmt, dur, notify, chime, dayKey, ymdIn, get P() { return P; }, label };
+  window.prayerAPI = { today, fmt, dur, notify, chime, dayKey, ymdIn, get P() { return P; }, label, qibla,
+    cities: CITIES.flatMap(([, l]) => l),
+    setLocation(o) { Object.assign(P, o); save(); lastCur = null; if ($('#view-prayer').classList.contains('active')) render(); updatePill(); } };
   window.prayerNext = () => { const n = next(); return { name: label(n.k), at: fmt(n.t.hours[n.k]), left: dur(n.ts - Date.now()), city: P.city }; };
   document.addEventListener('viewshown', (e) => { if (e.detail === 'prayer') render(); });
   $('#prPill').onclick = () => showView('prayer');

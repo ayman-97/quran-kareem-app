@@ -235,6 +235,28 @@
     },
     async cardCopy() { return window.api.cardSave(); },
     async pickAdhan() { return { ok: false }; },
+    async allAyat() { try { return { ok: true, ayat: await loadSimple() }; } catch (e) { return err(e); } },
+    async fetchBin(url) {
+      try {
+        if (native && P('CapacitorHttp')) {
+          const r = await P('CapacitorHttp').get({ url, responseType: 'blob', connectTimeout: 20000, readTimeout: 120000 });
+          if (r.status < 200 || r.status >= 300) throw new Error('HTTP ' + r.status);
+          return { ok: true, data: String(r.data).replace(/^data:[^,]*,/, '') };
+        }
+        const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status);
+        const b = await r.blob();
+        return { ok: true, data: await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.readAsDataURL(b); }) };
+      } catch (e) { return err(e); }
+    },
+    async saveFile(o) {
+      if (!native) { const a = document.createElement('a'); a.href = 'data:' + (o.mime || 'application/octet-stream') + ';base64,' + o.data; a.download = o.name; a.click(); return { ok: true }; }
+      try {
+        const safe = (o.name || 'file').replace(/[^\w.\-\u0600-\u06FF]/g, '_');
+        const r = await FS().writeFile({ path: safe, data: o.data, directory: 'CACHE' });
+        await P('Share').share({ title: 'من تطبيق القرآن الكريم', files: [r.uri] });
+        return { ok: true };
+      } catch (e) { return err(e); }
+    },
     async showWindow(v) { if (v && window.showView) showView(v); },
     async quitApp() { const A = P('App'); if (A) A.exitApp(); },
     async bgGet() { return { tray: false, login: false }; },

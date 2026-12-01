@@ -242,3 +242,13 @@ html.mobile .upd-st{font-size:13px;color:var(--muted);margin-top:6px}
 html.mobile .upd-bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:8px}
 html.mobile .upd-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--green3));transition:width .2s}
 html.mobile .upd-notes{font-size:13px;color:var(--muted);white-space:pre-line;text-align:right;margin:6px 0 12px}
+
+/* البوصلة والموقع */
+html.mobile .qb-dial{transition:transform .12s linear;transform-origin:50% 50%}
+html.mobile .qb-live{font-size:15px;font-weight:600;color:var(--green2);margin-bottom:6px;min-height:22px}
+html.mobile .qb-live .ok{display:inline-flex;align-items:center;gap:6px;color:#1d8a52}
+html.mobile .qibla.aligned{border-color:#2f8a6b;box-shadow:0 0 0 3px rgba(47,138,107,.35)}
+html.mobile .qibla.aligned .qb-ring{stroke:#2f8a6b;stroke-width:5}
+html.mobile .m-loc{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:-6px 0 14px}
+html.mobile .m-loc button{display:inline-flex;align-items:center;gap:6px}
+html.mobile .m-loc-auto{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}

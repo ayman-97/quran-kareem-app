@@ -11,6 +11,9 @@
     ['indexes', 'folder-tree', 'فهارس موضوعية', 'الأدعية القرآنية وقصص الأنبياء والأسماء الحسنى'],
     ['prayer', 'clock', 'مواقيت الصلاة', 'أوقات الصلاة لمدينتك مع الأذان واتجاه القبلة'],
     ['ramadan', 'lamp', 'رمضان', 'الإمساك والإفطار وختمة رمضان والعشر الأواخر'],
+    ['mood', 'heart', 'آية لحالتك', 'آيات وأدعية تناسب ما تشعر به الآن'],
+    ['garden', 'sprout', 'حديقتك', 'شجرة كل يوم تنمو بأعمالك'],
+    ['thread', 'git-branch', 'خيط الآيات', 'تنقّل بين الآيات المرتبطة في المعنى'],
     ['growth', 'target', 'التحديات والمحاسبة', 'تحديات أسبوعية ومحاسبة يومية للنفس'],
     ['seerah', 'scroll-text', 'السيرة النبوية', 'من المولد إلى الوفاة مع الآيات المتصلة بكل حدث'],
     ['@search', 'search', 'البحث في القرآن', 'ابحث عن أي كلمة مع إحصاءات ورودها'],
@@ -90,6 +93,7 @@
       ${(() => { const [n, t] = window.badgeSummary ? badgeSummary() : [0, 0]; return t ? `<div class="bd-strip" data-go="badges"><div class="medal">${ic('star')}</div><div class="bd-s-t"><b>أوسمتي</b><span>حصلت على ${AR(n)} من ${AR(t)} وساماً — اضغط لعرضها</span></div><div class="bar"><i style="width:${n / t * 100}%"></i></div></div>` : ''; })()}
       ${(() => { const r = window.ramadanInfo && ramadanInfo(); if (!r) return ''; if (r.inR) return `<div class="pr-strip rm-strip" data-go="ramadan"><div class="medal">${ic('lamp')}</div><div class="bd-s-t"><b>اليوم ${AR(r.day)} من رمضان — الإفطار ${r.iftar}</b><span>${r.left ? 'بقي على الإفطار ' + r.left : 'تقبّل الله صيامك'}</span></div><div class="hc-go">${ic('arrow-left')}</div></div>`; if (r.daysTo && r.daysTo <= 30) return `<div class="pr-strip rm-strip" data-go="ramadan"><div class="medal">${ic('lamp')}</div><div class="bd-s-t"><b>بقي ${AR(r.daysTo)} يوماً على رمضان</b><span>جهّز خطة الختمة وتنبيهات السحور والإفطار</span></div><div class="hc-go">${ic('arrow-left')}</div></div>`; return ''; })()}
       ${(() => { if (!window.prayerNext) return ''; const n = prayerNext(); return `<div class="pr-strip" data-go="prayer"><div class="medal">${ic('clock')}</div><div class="bd-s-t"><b>الصلاة القادمة: ${n.name} — ${n.at}</b><span>بعد ${n.left} · ${n.city}</span></div><div class="hc-go">${ic('arrow-left')}</div></div>`; })()}
+      ${(() => { if (!window.gardenToday) return ''; const g = gardenToday(); return `<div class="pr-strip gd-strip" data-go="garden"><div class="gd-mini">${g.svg}</div><div class="bd-s-t"><b>حديقتك: شجرة اليوم ${g.name}</b><span>تنمو بقراءتك وصلاتك وأذكارك</span></div><div class="hc-go">${ic('arrow-left')}</div></div>`; })()}
       <div class="ayah-day" id="hmAyah" data-go="ayah"><div class="ad-lbl">آية اليوم</div><div class="tx">…</div><div class="ref"></div></div>
 
       ${recentHtml()}

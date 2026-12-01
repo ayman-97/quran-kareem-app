@@ -126,6 +126,8 @@ window.VERSE_RECITERS = [
       document.execCommand('copy'); sl.removeAllRanges();
     }
     if (act === 'image') openShare(s, a, el);
+    if (act === 'video' && window.openAyahVideo) openAyahVideo(s, a);
+    if (act === 'thread' && window.openThread) openThread(s, a);
     if (act === 'mark') $('#markBtn').click();
     if (act === 'note') openNote(C.surahs[s - 1].pages[a - 1]);
   };
@@ -154,6 +156,7 @@ window.VERSE_RECITERS = [
   $('#shSave').onclick = async () => { const p = await window.api.cardSave(); if (p) toast('حُفظت الصورة'); };
   $('#shCopy').onclick = async () => { if (await window.api.cardCopy()) toast('نُسخت الصورة، الصقها حيث تريد'); };
 
+  window.openAyahDialog = (s, a, tab) => openAyahDialog(s, a, tab);
   function openAyahDialog(s, a, tab) {
     const sur = C.surahs[s - 1];
     $('#adTitle').textContent = `سورة ${sur.name} — الآية ${AR(a)}`;

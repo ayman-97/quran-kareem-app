@@ -183,6 +183,79 @@
       schedule();
     }, 2500);
   }
+
+  /* ---------- ١) القبلة ببوصلة الهاتف ---------- */
+  const HP = P('Haptics');
+  let compassOn = false, lastHead = null, aligned = false, sawEvent = false;
+  function onOrient(e) {
+    let h = null;
+    if (typeof e.webkitCompassHeading === 'number') h = e.webkitCompassHeading;
+    else if (e.absolute && typeof e.alpha === 'number') h = 360 - e.alpha;
+    if (h === null || isNaN(h)) return;
+    sawEvent = true;
+    const ang = (screen.orientation && screen.orientation.angle) || 0;
+    h = (h + ang + 360) % 360;
+    lastHead = lastHead === null ? h : lastHead + ((((h - lastHead) % 360) + 540) % 360 - 180) * 0.25;
+    const head = (lastHead + 360) % 360;
+    const dial = $('#prayerRoot .qb-dial'); if (!dial) return;
+    dial.style.transform = `rotate(${-head}deg)`;
+    const q = window.prayerAPI.qibla().bearing, diff = ((q - head + 540) % 360) - 180, ok = Math.abs(diff) < 4;
+    const box = $('#qbLive');
+    if (box) box.innerHTML = ok ? `<b class="ok">${ic('check')} أنت متجه إلى القبلة</b>` : `اتجاهك الآن ${AR(Math.round(head))}° — استدر ${diff > 0 ? 'يميناً' : 'يساراً'} ${AR(Math.round(Math.abs(diff)))}°`;
+    $('#prayerRoot .qibla')?.classList.toggle('aligned', ok);
+    if (ok && !aligned) { try { HP ? HP.impact({ style: 'HEAVY' }) : navigator.vibrate && navigator.vibrate(80); } catch {} }
+    aligned = ok;
+  }
+  function startCompass() {
+    if (compassOn) return; compassOn = true; sawEvent = false; lastHead = null;
+    window.addEventListener('deviceorientationabsolute', onOrient, true);
+    window.addEventListener('deviceorientation', onOrient, true);
+    setTimeout(() => { if (!sawEvent && $('#qbLive')) $('#qbLive').textContent = 'لا توجد بوصلة في هذا الهاتف؛ استعمل الزاوية المكتوبة.'; }, 2500);
+  }
+  function stopCompass() { compassOn = false; window.removeEventListener('deviceorientationabsolute', onOrient, true); window.removeEventListener('deviceorientation', onOrient, true); }
+
+  /* ---------- ٢) تحديد الموقع تلقائياً ---------- */
+  const GEO = P('Geolocation');
+  const km = (a, b, c, d) => { const r = Math.PI / 180, x = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(x)); };
+  async function locate(silent) {
+    if (!native || !GEO) return false;
+    try {
+      let p = await GEO.checkPermissions();
+      if (p.location !== 'granted' && p.coarseLocation !== 'granted') { if (silent) return false; p = await GEO.requestPermissions({ permissions: ['coarseLocation', 'location'] }); if (p.location !== 'granted' && p.coarseLocation !== 'granted') { toast('لم يُسمح بالوصول إلى الموقع'); return false; } }
+      const pos = await GEO.getCurrentPosition({ enableHighAccuracy: false, timeout: 20000, maximumAge: 15 * 60000 });
+      const lat = +pos.coords.latitude.toFixed(4), lng = +pos.coords.longitude.toFixed(4);
+      const api = window.prayerAPI, cur = api.P;
+      store.set('locChecked', Date.now());
+      if (silent && cur.lat && km(cur.lat, cur.lng, lat, lng) < 15) return false;
+      let best = null; for (const c of api.cities) { const d = km(lat, lng, c[1], c[2]); if (!best || d < best.d) best = { c, d }; }
+      let tz = 'Asia/Baghdad'; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz; } catch {}
+      const city = best && best.d < 30 ? best.c[0] : best && best.d < 150 ? `موقعي (قرب ${best.c[0]})` : 'موقعي الحالي';
+      api.setLocation({ city, lat, lng, tz });
+      toast(`ضُبطت المواقيت على ${city}`);
+      return true;
+    } catch (e) { if (!silent) toast('تعذّر تحديد الموقع، تأكد من تشغيل الموقع في الهاتف'); return false; }
+  }
+  function locBox() {
+    const hero = $('#prayerRoot .pr-hero'); if (!hero || $('#prLocBox')) return;
+    const d = document.createElement('div'); d.id = 'prLocBox'; d.className = 'm-loc';
+    d.innerHTML = `<button class="primary" id="locNow">${ic('map')} حدّد موقعي تلقائياً</button>
+      <label class="m-loc-auto"><input type="checkbox" id="locAuto"${store.get('autoLoc', false) ? ' checked' : ''}> حدّثه وحده إن سافرت</label>`;
+    hero.after(d);
+    $('#locNow').onclick = async () => { $('#locNow').disabled = true; $('#locNow').innerHTML = `${ic('map')} جارٍ تحديد الموقع…`; await locate(false); setTimeout(() => { const b = $('#locNow'); if (b) { b.disabled = false; b.innerHTML = `${ic('map')} حدّد موقعي تلقائياً`; } }, 300); };
+    $('#locAuto').onchange = (e) => { store.set('autoLoc', e.target.checked); if (e.target.checked) locate(false); };
+  }
+  function qiblaLive() {
+    const info = $('#prayerRoot .qb-info'); if (!info || $('#qbLive')) return;
+    const d = document.createElement('div'); d.id = 'qbLive'; d.className = 'qb-live'; d.textContent = 'أمسك الهاتف أفقياً وابتعد عن المعادن…';
+    info.insertBefore(d, info.firstChild);
+  }
+  function prayerExtras() { if (!native) return; locBox(); qiblaLive(); startCompass(); }
+  document.addEventListener('viewshown', (e) => { if (e.detail === 'prayer') setTimeout(prayerExtras, 60); else stopCompass(); });
+  // إعادة إضافة العناصر بعد أي إعادة رسم لصفحة المواقيت
+  new MutationObserver(() => { if (body.dataset.view === 'prayer' && native) { locBox(); qiblaLive(); } }).observe($('#prayerRoot'), { childList: true });
+  // التحديث التلقائي للموقع عند الفتح (مرة كل ٣ ساعات)
+  if (native) setTimeout(() => { if (store.get('autoLoc', false) && Date.now() - store.get('locChecked', 0) > 3 * 3600e3) locate(true).then((ch) => { if (ch) schedule(); }); }, 4000);
+
   /* ---------- التحديث التلقائي من صفحة الإصدارات في GitHub ---------- */
   const REPO = 'ayman-97/quran-kareem-app';
   const FO = P('FileOpener');

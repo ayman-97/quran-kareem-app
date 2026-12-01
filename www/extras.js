@@ -1,0 +1,336 @@
+'use strict';
+/* آية لحالتك · حديقتك · الآية المتحركة · خيط الآيات */
+(function () {
+  /* ================= أدوات مشتركة ================= */
+  const strip = (t) => String(t || '').replace(/\[[a-z](?::\d+)?\[([^\]]*)\]/g, '$1').replace(/[\[\]]/g, '');
+  const pageOf = (s, a) => C.surahs[s - 1].pages[a - 1] || C.surahs[s - 1].start;
+  const sName = (s) => C.surahs[s - 1].name;
+  async function getAyah(s, a) {
+    const d = await tajweedPageData(pageOf(s, a));
+    const x = d.find((y) => y.s === s && y.a === a);
+    if (!x) throw new Error('missing');
+    let plain = strip(x.t);
+    if (a === 1 && s !== 1 && s !== 9) { const w = plain.split(' '); if (w.length > 4 && /^بِسْمِ/.test(w[0])) plain = w.slice(4).join(' '); }
+    return { html: tajweedAyahHtml(x), plain };
+  }
+  window.getAyahText = getAyah;
+  let offsets = null;
+  const gNum = (s, a) => { if (!offsets) { offsets = [0]; for (let i = 0; i < 114; i++) offsets.push(offsets[i] + C.surahs[i].pages.length); } return offsets[s - 1] + a; };
+  const verseEd = () => store.get('verseEd', 'ar.alafasy');
+  const verseUrl = (ed, s, a) => { const r = VERSE_RECITERS.find((x) => x[0] === ed) || VERSE_RECITERS[0]; return `https://cdn.islamic.network/quran/audio/${r[2]}/${r[0]}/${gNum(s, a)}.mp3`; };
+  function playAyah(s, a) {
+    const ed = verseEd(), r = VERSE_RECITERS.find((x) => x[0] === ed) || VERSE_RECITERS[0];
+    playQueue([{ url: verseUrl(ed, s, a), abs: true, verse: true, s, a, page: pageOf(s, a), title: `سورة ${sName(s)} — الآية ${AR(a)}`, sub: r[1] }]);
+  }
+  function goAyah(s, a) { window.hlAyah = { s, a }; setPage(pageOf(s, a)); showView('mushaf'); }
+  const ref = (s, a, b) => `${sName(s)} ${AR(a)}${b && b > a ? '–' + AR(b) : ''}`;
+
+  /* ================= ٣) آية لحالتك ================= */
+  const MOODS = [
+    ['anx', 'القلق والخوف', '#4b6cb7', 'ألا بذكر الله تطمئن القلوب', [[13, 28], [3, 173], [9, 51], [20, 46], [65, 3]], ['حسبنا الله ونعم الوكيل', 'آل عمران ١٧٣']],
+    ['sad', 'الحزن والهم', '#5c6b8a', 'لا تحزن إن الله معنا', [[9, 40], [94, 5, 6], [93, 3, 5], [3, 139], [12, 86]], ['لا إله إلا أنت سبحانك إني كنت من الظالمين', 'دعاء ذي النون — الأنبياء ٨٧']],
+    ['hard', 'الضيق والشدة', '#7a5c3a', 'ومن يتق الله يجعل له مخرجاً', [[65, 2, 3], [27, 62], [2, 214], [2, 286]], ['لا إله إلا الله العظيم الحليم، لا إله إلا الله رب العرش العظيم، لا إله إلا الله رب السماوات ورب الأرض ورب العرش الكريم', 'دعاء الكرب — متفق عليه']],
+    ['sin', 'الذنب والندم', '#6b4c7a', 'لا تقنطوا من رحمة الله', [[39, 53], [3, 135], [4, 110], [25, 70], [11, 114]], ['ربنا ظلمنا أنفسنا وإن لم تغفر لنا وترحمنا لنكونن من الخاسرين', 'الأعراف ٢٣']],
+    ['lone', 'الوحدة', '#3a7a7a', 'فإني قريب', [[2, 186], [50, 16], [57, 4], [20, 46]], ['رب لا تذرني فرداً وأنت خير الوارثين', 'الأنبياء ٨٩']],
+    ['sick', 'المرض والألم', '#3a7a55', 'وإذا مرضت فهو يشفين', [[26, 80], [21, 83, 84], [17, 82], [2, 155, 157]], ['أذهب البأس رب الناس، اشفِ وأنت الشافي، لا شفاء إلا شفاؤك، شفاءً لا يغادر سقماً', 'متفق عليه']],
+    ['anger', 'الغضب', '#a5483a', 'والكاظمين الغيظ والعافين عن الناس', [[3, 134], [7, 199, 200], [41, 34], [42, 37]], ['أعوذ بالله من الشيطان الرجيم', 'متفق عليه']],
+    ['despair', 'اليأس والإحباط', '#5a5a5a', 'ولا تيأسوا من روح الله', [[12, 87], [15, 56], [2, 216], [94, 5, 6]], ['ربنا آتنا من لدنك رحمة وهيئ لنا من أمرنا رشداً', 'الكهف ١٠']],
+    ['loss', 'الفقد والمصيبة', '#4a5a6a', 'إنا لله وإنا إليه راجعون', [[2, 155, 157], [64, 11], [3, 185], [9, 51]], ['إنا لله وإنا إليه راجعون، اللهم أجرني في مصيبتي واخلف لي خيراً منها', 'رواه مسلم']],
+    ['wrong', 'الظلم', '#7a3a4a', 'ولا تحسبن الله غافلاً عما يعمل الظالمون', [[14, 42], [40, 44], [26, 227], [42, 39, 40]], ['وأفوض أمري إلى الله إن الله بصير بالعباد', 'غافر ٤٤']],
+    ['confused', 'الحيرة واتخاذ القرار', '#5a6a3a', 'فإذا عزمت فتوكل على الله', [[3, 159], [2, 216], [18, 24], [65, 3]], ['رب اشرح لي صدري ويسر لي أمري', 'طه ٢٥–٢٦ — ومع الأمر المهم: صلاة الاستخارة']],
+    ['rizq', 'الرزق والدَّين', '#8a6d1f', 'وما من دابة في الأرض إلا على الله رزقها', [[11, 6], [65, 2, 3], [71, 10, 12], [51, 22]], ['اللهم اكفني بحلالك عن حرامك، وأغنني بفضلك عمن سواك', 'رواه الترمذي']],
+    ['thanks', 'الشكر والفرح', '#2f8a6b', 'لئن شكرتم لأزيدنكم', [[14, 7], [10, 58], [16, 18], [93, 11], [27, 40]], ['رب أوزعني أن أشكر نعمتك التي أنعمت علي وعلى والدي وأن أعمل صالحاً ترضاه', 'النمل ١٩']]
+  ];
+  let moodCur = null;
+  function renderMood() {
+    const root = $('#moodRoot');
+    if (!moodCur) {
+      root.innerHTML = `<div class="ex-head"><h2>${ic('heart')} آية لحالتك</h2><span class="sub">كيف تشعر الآن؟ اختر حالك تجد آيات تواسيك وتذكّرك، مع دعاء مناسب.</span></div>
+        <div class="md-grid">${MOODS.map(([k, n, c, q]) => `<button class="md-card" data-md="${k}" style="--mc:${c}"><b>${n}</b><span>﴿${q}﴾</span></button>`).join('')}</div>`;
+      return;
+    }
+    const [, n, c, q, refs, dua] = MOODS.find((m) => m[0] === moodCur);
+    root.innerHTML = `<div class="ex-head" style="--mc:${c}"><button class="ex-back" data-md="">${ic('arrow-right')} كل الحالات</button><h2 class="md-title">${n}</h2><span class="sub">﴿${q}﴾</span></div>
+      <div class="md-list">${refs.map(([s, a, b]) => `<div class="md-ay" data-s="${s}" data-a="${a}" data-b="${b || a}"><div class="md-tx"><span class="status">جارٍ التحميل…</span></div>
+        <div class="md-f"><span class="md-ref">${ref(s, a, b)}</span><div class="md-btns"><button data-act="play">${ic('play')} استماع</button><button data-act="tf">${ic('book-open-text')} التفسير</button><button data-act="go">${ic('book-open')} المصحف</button></div></div><div class="md-tf hidden"></div></div>`).join('')}
+        <div class="md-dua" style="--mc:${c}"><div class="k">${ic('hand-heart')} دعاء</div><div class="x">${dua[0]}</div><div class="s">${dua[1]}</div></div></div>`;
+    $$('#moodRoot .md-ay').forEach(async (el) => {
+      const s = +el.dataset.s, a = +el.dataset.a, b = +el.dataset.b;
+      try {
+        const parts = [];
+        for (let i = a; i <= b; i++) { const x = await getAyah(s, i); parts.push(`${x.html} <span class="ayn">﴿${AR(i)}﴾</span>`); }
+        el.querySelector('.md-tx').innerHTML = parts.join(' ');
+      } catch { el.querySelector('.md-tx').innerHTML = '<span class="status">تعذّر تحميل نص الآية.</span>'; }
+    });
+  }
+  $('#moodRoot').addEventListener('click', async (e) => {
+    const m = e.target.closest('[data-md]'); if (m) { moodCur = m.dataset.md || null; renderMood(); $('#view-mood').scrollTop = 0; return; }
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const card = b.closest('.md-ay'), s = +card.dataset.s, a = +card.dataset.a, last = +card.dataset.b;
+    if (b.dataset.act === 'play') {
+      const ed = verseEd(), r = VERSE_RECITERS.find((x) => x[0] === ed) || VERSE_RECITERS[0], q = [];
+      for (let i = a; i <= last; i++) q.push({ url: verseUrl(ed, s, i), abs: true, verse: true, s, a: i, page: pageOf(s, i), title: `سورة ${sName(s)} — الآية ${AR(i)}`, sub: r[1] });
+      playQueue(q);
+    }
+    if (b.dataset.act === 'go') goAyah(s, a);
+    if (b.dataset.act === 'tf') {
+      const box = card.querySelector('.md-tf');
+      if (!box.classList.contains('hidden')) { box.classList.add('hidden'); return; }
+      box.classList.remove('hidden'); box.innerHTML = '<span class="status">جارٍ تحميل التفسير…</span>';
+      try {
+        const out = [];
+        for (let i = a; i <= last; i++) { const t = await tafsirForAyah('qe:arabic_mokhtasar', s, i); if (t.t && !out.includes(t.t)) out.push(t.t); }
+        box.innerHTML = `<div class="k">المختصر في التفسير</div>${out.map((t) => `<p>${t.replace(/</g, '&lt;').replace(/\n/g, '<br>')}</p>`).join('') || '<span class="status">لا يوجد تفسير.</span>'}`;
+      } catch { box.innerHTML = '<span class="status">يحتاج التفسير إلى الإنترنت أول مرة.</span>'; }
+    }
+  });
+
+  /* ================= ٤) حديقتك ================= */
+  const dKey = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  function dayPoints(k) {
+    const pages = (wird.history || {})[k] || 0;
+    const pr = Object.keys(store.get('prayLog', {})[k] || {}).length;
+    const sn = Object.keys(store.get('sunnahLog', {})[k] || {}).length;
+    const mh = store.get('muhasaba', {})[k];
+    const mhs = mh ? Object.keys(mh).filter((x) => x !== 'note').length : 0;
+    const g = store.get('gardenExtra', {})[k] || 0;
+    const p = Math.min(pages, 20) / 20 * 4 + pr * 0.6 + sn * 0.25 + (mhs ? 1 : 0) + g;
+    return { p, pages, pr, sn, mhs, g };
+  }
+  const stageOf = (p) => (p <= 0 ? 0 : p < 1 ? 1 : p < 3 ? 2 : p < 5 ? 3 : p < 7 ? 4 : 5);
+  const NEXT = [0.01, 1, 3, 5, 7, 7];
+  const STAGE_N = ['أرض تنتظر', 'بذرة', 'نبتة', 'شجيرة', 'شجرة', 'شجرة مزهرة'];
+  function plant(stage, dry, big) {
+    const v = big ? 'viewBox="0 0 120 120"' : 'viewBox="0 0 120 120"';
+    const leaf = dry ? '#b59a6a' : '#3aa37f', leaf2 = dry ? '#9c8456' : '#2c8a69', trunk = dry ? '#8a7350' : '#7a5230';
+    let g = `<ellipse cx="60" cy="106" rx="40" ry="9" fill="${dry ? '#c9b48c' : '#a67c52'}"/>`;
+    if (stage === 0) g += dry ? '<path d="M50 104 l6 -6 M64 104 l-4 -5 M70 104 l3 -4" stroke="#a58e66" stroke-width="2" stroke-linecap="round"/>' : '';
+    if (stage === 1) g += `<ellipse cx="60" cy="100" rx="7" ry="5" fill="#8a5a2a"/><path d="M60 96 q2 -8 7 -10" stroke="${leaf}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+    if (stage === 2) g += `<path d="M60 104 V78" stroke="${leaf2}" stroke-width="4" stroke-linecap="round"/><path d="M60 86 q-16 -4 -18 -16 q14 2 18 16z" fill="${leaf}"/><path d="M60 80 q16 -4 18 -16 q-14 2 -18 16z" fill="${leaf}"/>`;
+    if (stage === 3) g += `<path d="M60 104 V62" stroke="${trunk}" stroke-width="5" stroke-linecap="round"/>${[[60, 58, 18], [44, 72, 14], [76, 70, 14], [52, 84, 11], [70, 86, 11]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${leaf}" opacity=".95"/>`).join('')}`;
+    if (stage >= 4) g += `<path d="M60 104 V58 M60 78 l-14 -12 M60 70 l13 -11" stroke="${trunk}" stroke-width="7" stroke-linecap="round"/>${[[60, 40, 26], [36, 56, 20], [84, 54, 20], [48, 30, 16], [74, 30, 16], [60, 62, 18]].map(([x, y, r], i) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${i % 2 ? leaf2 : leaf}"/>`).join('')}`;
+    if (stage === 5) g += [[44, 36], [70, 26], [82, 52], [36, 58], [60, 52], [56, 22], [74, 44]].map(([x, y]) => `<g transform="translate(${x} ${y})">${dry ? '' : '<circle r="4.5" fill="#f4a6c0"/><circle r="1.8" fill="#f6e3a1"/>'}</g>`).join('');
+    return `<svg ${v} class="plant${dry ? ' dry' : ''}">${g}</svg>`;
+  }
+  function renderGarden() {
+    const now = new Date(), tk = dKey(now), T = dayPoints(tk), ts = stageOf(T.p);
+    const days = [];
+    for (let i = 27; i >= 1; i--) { const d = new Date(now); d.setDate(d.getDate() - i); const k = dKey(d); const pts = dayPoints(k).p; days.push({ k, d, st: stageOf(pts) }); }
+    let trees = 0, flowers = 0; const all = new Set([...Object.keys(wird.history || {}), ...Object.keys(store.get('prayLog', {})), ...Object.keys(store.get('muhasaba', {}))]);
+    all.forEach((k) => { const st = stageOf(dayPoints(k).p); if (st >= 4) trees++; if (st === 5) flowers++; });
+    let streak = 0; for (let i = 0; i < 400; i++) { const d = new Date(now); d.setDate(d.getDate() - i); const st = stageOf(dayPoints(dKey(d)).p); if (st >= 2) streak++; else if (i > 0) break; }
+    const need = NEXT[ts] - T.p, wd = new Intl.DateTimeFormat('ar', { weekday: 'short', day: 'numeric' });
+    const tips = [];
+    if (T.pages < 20) tips.push(`اقرأ ${AR(Math.min(5, 20 - T.pages))} صفحات`);
+    if (T.pr < 5) tips.push('علّم صلواتك في صفحة المواقيت');
+    if (!T.mhs) tips.push('حاسب نفسك قبل النوم');
+    if (T.sn < 3) tips.push('صلِّ السنن الرواتب');
+    $('#gardenRoot').innerHTML = `<div class="ex-head"><h2>${ic('sprout')} حديقتك</h2><span class="sub">كل يوم شجرة: تنمو بقراءتك وصلاتك وأذكارك ومحاسبتك لنفسك، وتذبل إن انقطعت.</span></div>
+      <div class="gd-today">
+        <div class="gd-big">${plant(ts, false, true)}</div>
+        <div class="gd-info"><div class="k">شجرة اليوم</div><div class="v">${STAGE_N[ts]}</div>
+          <div class="gd-bar"><i style="width:${Math.min(100, T.p / 7 * 100)}%"></i></div>
+          <div class="gd-st">${ts < 5 ? `لتصل إلى «${STAGE_N[ts + 1]}»: ${tips.slice(0, 2).join(' أو ') || 'أكمل أعمالك'}` : 'ما شاء الله! شجرتك اليوم مزهرة.'}</div>
+          <div class="gd-chips"><span>${ic('book-open')} ${AR(T.pages)} صفحة</span><span>${ic('clock')} ${AR(T.pr)} صلوات</span><span>${ic('moon-star')} ${AR(T.sn)} سنن</span><span>${ic('notebook-pen')} ${T.mhs ? 'حاسبت نفسك' : 'لم تحاسب بعد'}</span></div>
+          <div class="gd-acts"><button data-gd="dhikr">${ic('circle-dot')} ذكرت الله اليوم (+١)</button><button data-gd="sadaqa">${ic('gift')} تصدّقت اليوم (+١)</button></div>
+        </div>
+      </div>
+      <div class="gd-stats"><div><b>${AR(trees)}</b><span>شجرة كبيرة زرعتها</span></div><div><b>${AR(flowers)}</b><span>شجرة مزهرة</span></div><div><b>${AR(streak)}</b><span>يوماً متتالياً من النمو</span></div></div>
+      <h3 class="gd-h">آخر أربعة أسابيع</h3>
+      <div class="gd-grid">${days.map((x) => `<div class="gd-cell" title="${STAGE_N[x.st]}">${plant(x.st, x.st <= 1, false)}<span>${wd.format(x.d)}</span></div>`).join('')}<div class="gd-cell today">${plant(ts, false, false)}<span>اليوم</span></div></div>`;
+  }
+  $('#gardenRoot').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-gd]'); if (!b) return;
+    const G = store.get('gardenExtra', {}), k = dKey(new Date()), mark = store.get('gardenMarks', {});
+    mark[k] = mark[k] || {};
+    if (mark[k][b.dataset.gd]) { toast('سجّلتها اليوم من قبل'); return; }
+    mark[k][b.dataset.gd] = 1; G[k] = (G[k] || 0) + 1;
+    store.set('gardenExtra', G); store.set('gardenMarks', mark); renderGarden(); toast('نمت شجرتك، بارك الله فيك');
+  });
+  window.gardenToday = () => { const T = dayPoints(dKey(new Date())); const st = stageOf(T.p); return { st, name: STAGE_N[st], svg: plant(st, false, false) }; };
+  window.gardenStats = () => { let trees = 0, flowers = 0; const all = new Set([...Object.keys(wird.history || {}), ...Object.keys(store.get('prayLog', {})), ...Object.keys(store.get('muhasaba', {}))]); all.forEach((k) => { const st = stageOf(dayPoints(k).p); if (st >= 4) trees++; if (st === 5) flowers++; }); return { trees, flowers }; };
+
+  /* ================= ٦) خيط الآيات ================= */
+  let IDX = null, idxP = null;
+  const normAr = (t) => t.replace(/[ً-ٰۖ-ۭـ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي');
+  function stem(w) {
+    w = w.replace(/^(و|ف)?(ب|ك|ل)?(ال)/, '');
+    if (w.length > 4) w = w.replace(/^(و|ف)(?=...)/, '');
+    if (w.length > 4) w = w.replace(/(هما|كما|تما|هم|هن|كم|كن|نا|ها|ون|ين|ان|ات|وا|يه|ته)$/, '');
+    if (w.length > 3) w = w.replace(/(ه|ك|ي|ت)$/, '');
+    return w;
+  }
+  const STOP = new Set(['الله', 'من', 'في', 'على', 'الي', 'عن', 'ان', 'لا', 'ما', 'ثم', 'او', 'قد', 'لم', 'لن', 'هو', 'هي', 'هم', 'كان', 'قال', 'الذي', 'الذين', 'التي', 'ذلك', 'تلك', 'هذا', 'هذه', 'كل', 'بما', 'انا', 'انه', 'اذا', 'اذ', 'لكم', 'لهم', 'به', 'بها', 'فيه', 'فيها', 'منه', 'منهم', 'ولا', 'وما', 'ومن', 'يا', 'ايها', 'الا', 'بل', 'حتي', 'لعل', 'عند', 'بعد', 'قبل', 'غير', 'شيء', 'يوم', 'ربك', 'رب', 'ربه', 'كانوا', 'قالوا', 'اولئك', 'امنوا', 'لكن', 'ولكن', 'اني', 'لنا', 'علي', 'فان', 'وهو', 'وهي', 'بين', 'شاء', 'وان', 'ولو', 'اما', 'لما', 'كيف', 'اين', 'اولي', 'كنتم', 'انتم', 'عليهم', 'عليكم', 'اليهم']);
+  async function buildIdx() {
+    if (IDX) return IDX;
+    return idxP || (idxP = (async () => {
+      const r = await window.api.allAyat();
+      if (!r.ok) throw new Error(r.error || 'no data');
+      const ay = r.ayat, post = new Map(), sets = [];
+      ay.forEach((x, i) => {
+        const st = new Set();
+        for (const w0 of normAr(x.t).split(/\s+/)) { if (w0.length < 3) continue; const w = stem(w0); if (w.length < 3 || STOP.has(w0) || STOP.has(w)) continue; st.add(w); }
+        sets.push(st);
+        st.forEach((w) => { if (!post.has(w)) post.set(w, []); post.get(w).push(i); });
+      });
+      const N = ay.length, idf = new Map();
+      post.forEach((l, w) => idf.set(w, Math.log(N / l.length)));
+      const norm = sets.map((st) => Math.sqrt([...st].reduce((s, w) => s + idf.get(w) ** 2, 0)) || 1);
+      IDX = { ay, sets, post, idf, norm, at: new Map(ay.map((x, i) => [x.s + ':' + x.a, i])) };
+      return IDX;
+    })());
+  }
+  function related(i, n) {
+    const { sets, post, idf, norm, ay } = IDX, sc = new Map();
+    sets[i].forEach((w) => { const wi = idf.get(w); if (wi < 1.2) return; for (const j of post.get(w)) if (j !== i) sc.set(j, (sc.get(j) || 0) + wi * wi); });
+    const out = [];
+    sc.forEach((v, j) => { const near = ay[j].s === ay[i].s && Math.abs(ay[j].a - ay[i].a) <= 1; out.push([j, v / (norm[i] * norm[j]) * (near ? 0.6 : 1)]); });
+    out.sort((a, b) => b[1] - a[1]);
+    return out.slice(0, n || 8).map(([j, v]) => ({ j, v, shared: [...sets[i]].filter((w) => sets[j].has(w)).sort((a, b) => idf.get(b) - idf.get(a)).slice(0, 4) }));
+  }
+  let trail = store.get('threadTrail', []);
+  async function renderThread() {
+    const root = $('#threadRoot');
+    const head = `<div class="ex-head"><h2>${ic('git-branch')} خيط الآيات</h2><span class="sub">اضغط على أي آية مرتبطة لتنتقل إليها، فيتكوّن خيط من المعاني تتبعه.</span></div>`;
+    if (!trail.length) {
+      root.innerHTML = head + `<div class="th-empty"><p>ابدأ الخيط من آية تختارها: في المصحف اضغط على أي آية ثم اختر «خيط الآيات».</p>
+        <div class="th-starts">${[[2, 255], [13, 28], [39, 53], [94, 5], [3, 190], [24, 35]].map(([s, a]) => `<button data-th="${s}:${a}">${ref(s, a)}</button>`).join('')}</div></div>`;
+      return;
+    }
+    root.innerHTML = head + '<div class="status">جارٍ تجهيز الخيط…</div>';
+    try { await buildIdx(); } catch { root.innerHTML = head + '<div class="status">يحتاج الخيط إلى نص المصحف، وتعذّر تحميله الآن.</div>'; return; }
+    const cur = trail[trail.length - 1], [s, a] = cur.split(':').map(Number), i = IDX.at.get(cur);
+    let txt = ''; try { txt = (await getAyah(s, a)).html; } catch { txt = IDX.ay[i].t; }
+    const rel = related(i, 8);
+    root.innerHTML = head + `<div class="th-trail">${trail.map((k, n) => { const [ts, ta] = k.split(':').map(Number); return `<button class="${n === trail.length - 1 ? 'on' : ''}" data-tr="${n}">${ref(ts, ta)}</button>`; }).join(`<span class="th-sep">${ic('chevron-left')}</span>`)}<button class="ghost th-clear" data-clear="1" title="بدء خيط جديد">${ic('x')}</button></div>
+      <div class="th-cur"><div class="md-tx">${txt} <span class="ayn">﴿${AR(a)}﴾</span></div>
+        <div class="md-f"><span class="md-ref">سورة ${sName(s)} — الآية ${AR(a)}</span><div class="md-btns"><button data-p="${s}:${a}">${ic('play')} استماع</button><button data-go="${s}:${a}">${ic('book-open')} المصحف</button><button data-tfa="${s}:${a}">${ic('book-open-text')} التفسير</button></div></div></div>
+      <h3 class="gd-h">آيات مرتبطة بها</h3>
+      <div class="th-list">${rel.map((r) => { const x = IDX.ay[r.j]; return `<button class="th-it" data-th="${x.s}:${x.a}"><div class="t">${x.t}</div><div class="m"><span class="md-ref">${ref(x.s, x.a)}</span><span class="th-w">${r.shared.map((w) => `<i>${(x.t.split(/\s+/).find((ww) => stem(normAr(ww)) === w) || w).replace(/[\u064B-\u0652]/g, '')}</i>`).join('')}</span></div></button>`; }).join('') || '<div class="status">لم أجد آيات مرتبطة بوضوح.</div>'}</div>`;
+  }
+  window.openThread = (s, a) => { const k = s + ':' + a; if (trail[trail.length - 1] !== k) trail.push(k); if (trail.length > 12) trail = trail.slice(-12); store.set('threadTrail', trail); showView('thread'); };
+  $('#threadRoot').addEventListener('click', (e) => {
+    const t = e.target.closest('[data-th]'); if (t) { window.openThread(...t.dataset.th.split(':').map(Number)); renderThread(); $('#view-thread').scrollTop = 0; return; }
+    const tr = e.target.closest('[data-tr]'); if (tr) { trail = trail.slice(0, +tr.dataset.tr + 1); store.set('threadTrail', trail); renderThread(); return; }
+    if (e.target.closest('[data-clear]')) { trail = []; store.set('threadTrail', trail); renderThread(); return; }
+    const p = e.target.closest('[data-p]'); if (p) { playAyah(...p.dataset.p.split(':').map(Number)); return; }
+    const g = e.target.closest('[data-go]'); if (g) { goAyah(...g.dataset.go.split(':').map(Number)); return; }
+    const f = e.target.closest('[data-tfa]'); if (f && window.openAyahDialog) { const [s, a] = f.dataset.tfa.split(':').map(Number); openAyahDialog(s, a, 'sel'); }
+  });
+
+  /* ================= ٥) الآية المتحركة (فيديو) ================= */
+  const VTH = {
+    green: { g: ['#1d6b52', '#0b2e24'], fg: '#fff8e6', ac: '#f6e3a1', bd: '#d9b25a' },
+    night: { g: ['#22304a', '#0a0f17'], fg: '#f2ead6', ac: '#e5c77a', bd: '#8a6d1f' },
+    dawn: { g: ['#7a4a6a', '#1f2a4a'], fg: '#fff4ea', ac: '#ffd9a8', bd: '#e5b48a' },
+    sand: { g: ['#f3e3bf', '#c9a66b'], fg: '#2b2416', ac: '#14533f', bd: '#8a6d1f' }
+  };
+  let vBlob = null, vName = '', vBusy = false;
+  function openVideo(s, a) {
+    $('#vidOverlay').classList.remove('hidden');
+    $('#vidOverlay').dataset.sa = s + ':' + a;
+    $('#vidTitle').textContent = `فيديو الآية — سورة ${sName(s)} ${AR(a)}`;
+    $('#vidRec').innerHTML = VERSE_RECITERS.map(([id, n]) => `<option value="${id}"${id === verseEd() ? ' selected' : ''}>${n}</option>`).join('');
+    $('#vidOut').innerHTML = ''; $('#vidSave').classList.add('hidden'); $('#vidSt').textContent = 'اختر القارئ والنمط ثم اضغط «إنشاء الفيديو». يستغرق الإنشاء مدة تلاوة الآية.';
+    vBlob = null;
+  }
+  window.openAyahVideo = openVideo;
+  function b64ToBuf(b64) { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; }
+  async function makeVideo() {
+    if (vBusy) return; vBusy = true;
+    const [s, a] = $('#vidOverlay').dataset.sa.split(':').map(Number), ed = $('#vidRec').value, th = VTH[$('#vidTheme .on')?.dataset.vt || 'green'];
+    const st = (t) => { $('#vidSt').textContent = t; };
+    $('#vidGo').disabled = true; $('#vidSave').classList.add('hidden');
+    try {
+      st('جارٍ تجهيز نص الآية والتلاوة…');
+      const { plain } = await getAyah(s, a);
+      const r = await window.api.fetchBin(verseUrl(ed, s, a));
+      if (!r.ok) throw new Error('تعذّر تنزيل التلاوة، تأكد من الاتصال بالإنترنت');
+      const ac = new (window.AudioContext || window.webkitAudioContext)();
+      const buf = await ac.decodeAudioData(b64ToBuf(r.data));
+      const W = 720, H = 1280, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      const x = cv.getContext('2d');
+      await document.fonts.load('40px AmiriQ').catch(() => {});
+      const words = plain.split(/\s+/).filter(Boolean);
+      // تخطيط الأسطر
+      let fs = 64; const maxW = W - 120;
+      const layout = () => {
+        x.font = `${fs}px AmiriQ, "Noto Naskh Arabic", serif`; x.direction = 'rtl';
+        const sp = x.measureText(' ').width, lines = []; let cur = [], w = 0;
+        for (const wd of words) { const ww = x.measureText(wd).width; if (cur.length && w + sp + ww > maxW) { lines.push({ ws: cur, w }); cur = []; w = 0; } w += (cur.length ? sp : 0) + ww; cur.push({ t: wd, w: ww }); }
+        if (cur.length) lines.push({ ws: cur, w });
+        return { lines, sp };
+      };
+      let L = layout();
+      while (L.lines.length * fs * 1.9 > H - 520 && fs > 30) { fs -= 4; L = layout(); }
+      const lh = fs * 1.9, top = (H - L.lines.length * lh) / 2 + lh / 2;
+      const pos = []; let ci = 0;
+      L.lines.forEach((ln, li) => { let xr = W / 2 + ln.w / 2; ln.ws.forEach((wd) => { pos.push({ t: wd.t, x: xr, y: top + li * lh, c: ci }); ci += wd.t.length; xr -= wd.w + L.sp; }); });
+      const totalC = ci || 1, dur = buf.duration, lead = 0.4, hold = 1.6;
+      const appear = (p) => lead + (p.c / totalC) * Math.max(0.5, dur - lead - 0.3);
+      const surah = `سورة ${sName(s)} — الآية ${AR(a)}`, reciter = (VERSE_RECITERS.find((z) => z[0] === ed) || VERSE_RECITERS[0])[1];
+      function frame(t) {
+        const gr = x.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, th.g[0]); gr.addColorStop(1, th.g[1]);
+        x.fillStyle = gr; x.fillRect(0, 0, W, H);
+        x.globalAlpha = 0.07; x.strokeStyle = th.bd; x.lineWidth = 1;
+        for (let k = -H; k < W; k += 36) { x.beginPath(); x.moveTo(k, 0); x.lineTo(k + H, H); x.stroke(); x.beginPath(); x.moveTo(k + H, 0); x.lineTo(k, H); x.stroke(); }
+        x.globalAlpha = 1; x.strokeStyle = th.bd; x.lineWidth = 3; x.strokeRect(28, 28, W - 56, H - 56); x.globalAlpha = 0.5; x.lineWidth = 1; x.strokeRect(40, 40, W - 80, H - 80); x.globalAlpha = 1;
+        x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl';
+        x.fillStyle = th.bd; x.font = '54px AmiriQ, serif'; x.fillText('۞', W / 2, 150);
+        x.fillStyle = th.ac; x.font = '40px AmiriQ, serif'; x.fillText(surah, W / 2, 230);
+        x.font = `${fs}px AmiriQ, "Noto Naskh Arabic", serif`; x.textAlign = 'right';
+        for (const p of pos) {
+          const k = Math.max(0, Math.min(1, (t - appear(p)) / 0.35)); if (!k) continue;
+          x.globalAlpha = k; x.fillStyle = th.fg; x.fillText(p.t, p.x, p.y + (1 - k) * 14);
+        }
+        x.globalAlpha = 1; x.textAlign = 'center';
+        x.fillStyle = th.ac; x.font = '28px Plex, sans-serif'; x.fillText('بصوت ' + reciter, W / 2, H - 170);
+        x.globalAlpha = 0.85; x.fillText('القرآن الكريم', W / 2, H - 120); x.globalAlpha = 1;
+        const pr = Math.min(1, t / (dur + hold)); x.fillStyle = th.bd; x.fillRect(80, H - 80, (W - 160) * pr, 4);
+      }
+      frame(0);
+      const preview = document.createElement('canvas'); preview.width = W; preview.height = H; preview.className = 'vid-prev';
+      $('#vidOut').innerHTML = ''; $('#vidOut').appendChild(cv); cv.className = 'vid-prev';
+      const vstream = cv.captureStream(30), dest = ac.createMediaStreamDestination();
+      const src = ac.createBufferSource(); src.buffer = buf; src.connect(dest);
+      const stream = new MediaStream([...vstream.getVideoTracks(), ...dest.stream.getAudioTracks()]);
+      const types = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+      const mime = types.find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+      if (!mime) throw new Error('هذا الجهاز لا يدعم إنشاء الفيديو');
+      const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 2500000, audioBitsPerSecond: 128000 });
+      const chunks = []; rec.ondataavailable = (ev) => { if (ev.data.size) chunks.push(ev.data); };
+      const done = new Promise((res) => (rec.onstop = res));
+      rec.start(500);
+      const t0 = ac.currentTime + 0.15; src.start(t0);
+      st('جارٍ إنشاء الفيديو… أبقِ الشاشة مفتوحة');
+      await new Promise((res) => {
+        const loop = () => { const t = ac.currentTime - t0; frame(Math.max(0, t)); if (t < dur + hold) requestAnimationFrame(loop); else res(); };
+        requestAnimationFrame(loop);
+      });
+      rec.stop(); await done; ac.close();
+      vBlob = new Blob(chunks, { type: mime.split(';')[0] });
+      vName = `آية-${sName(s)}-${a}.${mime.includes('mp4') ? 'mp4' : 'webm'}`;
+      const url = URL.createObjectURL(vBlob);
+      $('#vidOut').innerHTML = `<video class="vid-prev" src="${url}" controls playsinline></video>`;
+      $('#vidSave').classList.remove('hidden');
+      st(`اكتمل الفيديو (${AR(Math.round(vBlob.size / 1e5) / 10)} ميغابايت).${mime.includes('mp4') ? '' : ' صيغته WebM؛ بعض التطبيقات قد لا تقبله.'}`);
+    } catch (e) { st('تعذّر إنشاء الفيديو: ' + ((e && e.message) || e)); }
+    finally { vBusy = false; $('#vidGo').disabled = false; }
+  }
+  $('#vidGo').onclick = makeVideo;
+  $('#vidClose').onclick = () => { if (!vBusy) $('#vidOverlay').classList.add('hidden'); };
+  $('#vidTheme').onclick = (e) => { const b = e.target.closest('[data-vt]'); if (b) $$('#vidTheme button').forEach((x) => x.classList.toggle('on', x === b)); };
+  $('#vidSave').onclick = async () => {
+    if (!vBlob) return;
+    const b64 = await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.readAsDataURL(vBlob); });
+    const r = await window.api.saveFile({ name: vName, data: b64, mime: vBlob.type });
+    if (r && r.ok && r.path) toast('حُفظ الفيديو');
+  };
+
+  /* ================= العروض ================= */
+  document.addEventListener('viewshown', (e) => {
+    if (e.detail === 'mood') renderMood();
+    if (e.detail === 'garden') renderGarden();
+    if (e.detail === 'thread') renderThread();
+  });
+})();

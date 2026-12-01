@@ -71,6 +71,8 @@
       ['notes25', 'notebook-pen', 'دفتر التدبّر', 'اكتب خمساً وعشرين ملاحظة', (s) => [s.notes, 25]],
       ['seerah10', 'scroll-text', 'قارئ السيرة', 'اقرأ عشرة فصول من السيرة النبوية', (s) => [s.seerah, 10]],
       ['seerahAll', 'scroll-text', 'السيرة كاملة', 'اقرأ فصول السيرة النبوية كلها', (s) => [s.seerah, s.seerahN]],
+      ['garden10', 'sprout', 'البستاني', 'ازرع عشر أشجار كبيرة في حديقتك', (s) => [s.trees, 10]],
+      ['garden30', 'sprout', 'الحديقة المزهرة', 'ازرع ثلاثين شجرة مزهرة', (s) => [s.flowers, 30]],
       ['collector', 'trophy', 'جامع الأوسمة', 'احصل على عشرين وساماً', (s) => [s.earned, 20]]
     ]]
   ];
@@ -110,6 +112,7 @@
       ...prayStats(), ...(window.ramadanStats ? (({ fast, plan, ten, odd, full30 }) => ({ fast, rplan: plan, ten, odd, full30 }))(ramadanStats()) : { fast: 0, rplan: 0, ten: 0, odd: 0, full30: 0 }),
       ...(window.sunnahStats ? sunnahStats() : { snFull: 0, snBest: 0, duha: 0, witr: 0 }),
       ...(window.growthStats ? growthStats() : { chDone: 0, chKinds: 0, mDays: 0, mBest: 0 }),
+      ...(window.gardenStats ? gardenStats() : { trees: 0, flowers: 0 }),
       seerah: Object.keys(store.get('seerahRead', {})).length, seerahN: window.seerahCount ? seerahCount()[1] : 32,
       earned: Object.keys(store.get('badgesEarned', {})).filter((k) => k !== 'collector').length
     };
