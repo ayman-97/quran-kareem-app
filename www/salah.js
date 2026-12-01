@@ -1,120 +1,39 @@
 'use strict';
 /* صفة الصلاة والوضوء · صلاة الاستخارة · سجود السهو · مشاركة التطبيق */
 (function () {
-  /* ---------- شخص متحرك يؤدي أوضاع الصلاة (منظر جانبي، الوجه نحو القبلة) ---------- */
-  const J = ['H', 'N', 'S', 'E', 'W', 'X', 'P', 'K', 'F', 'T'];
-  const BASE = { H: [60, 19], N: [60, 30], S: [60, 33], E: [62, 51], W: [62, 68], X: [62, 68], P: [60, 69], K: [60, 88], F: [60, 107], T: [69, 108], turn: 0 };
-  const mk = (o) => Object.assign({}, BASE, o);
-  const POSE = {
-    stand: mk({}),
-    qiyam: mk({ E: [61, 50], W: [69, 45], X: [69, 45] }),
-    takbir: mk({ E: [70, 36], W: [70, 21], X: [70, 21] }),
-    ruku: mk({ H: [96, 62], N: [86, 65], S: [84, 65], E: [70, 76], W: [57, 87], X: [57, 87], P: [52, 66], K: [54, 87], F: [52, 107], T: [61, 108] }),
-    kneel: mk({ H: [66, 48], N: [63, 58], S: [63, 60], E: [70, 74], W: [78, 92], X: [78, 92], P: [56, 88], K: [66, 106], F: [44, 106], T: [39, 108] }),
-    sujud: mk({ H: [89, 99], N: [78, 93], S: [77, 93], E: [70, 102], W: [83, 107], X: [83, 107], P: [48, 78], K: [55, 106], F: [37, 104], T: [33, 108] }),
-    jalsa: mk({ H: [53, 51], N: [52, 61], S: [52, 64], E: [57, 83], W: [72, 96], X: [72, 96], P: [50, 98], K: [77, 102], F: [50, 107], T: [43, 108] })
-  };
-  POSE.tash = Object.assign({}, POSE.jalsa, { W: [73, 95], X: [80, 89] });
-  POSE.tR = Object.assign({}, POSE.jalsa, { turn: 1 });
-  POSE.tL = Object.assign({}, POSE.jalsa, { turn: -1 });
-  // مشاهد كل خطوة: [الوضع، مدة الانتقال، مدة الثبات]
-  const CLIP = {
-    niyyah: [['stand', 500, 900], ['qiyam', 700, 1600]],
-    takbir: [['qiyam', 500, 600], ['takbir', 600, 1200], ['qiyam', 600, 900]],
-    qiyam: [['qiyam', 400, 2600]],
-    ruku: [['stand', 500, 500], ['takbir', 500, 400], ['ruku', 900, 1700]],
-    itidal: [['ruku', 400, 700], ['takbir', 900, 400], ['stand', 600, 1400]],
-    sujud: [['stand', 400, 600], ['kneel', 800, 100], ['sujud', 700, 1700]],
-    jalsa: [['sujud', 400, 700], ['jalsa', 900, 1600]],
-    sujud2: [['jalsa', 400, 700], ['sujud', 900, 1600]],
-    tash: [['sujud', 400, 600], ['jalsa', 900, 500], ['tash', 500, 1800]],
-    tasleem: [['tash', 400, 600], ['tR', 700, 1100], ['jalsa', 500, 200], ['tL', 700, 1100], ['jalsa', 500, 600]]
-  };
-  const STEP_CLIP = ['niyyah', 'takbir', 'qiyam', 'ruku', 'itidal', 'sujud', 'jalsa', 'sujud2', 'tash', 'tash', 'tasleem'];
-  const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-  const lerpPose = (a, b, t) => { const o = { turn: a.turn + (b.turn - a.turn) * t }; for (const k of J) o[k] = [a[k][0] + (b[k][0] - a[k][0]) * t, a[k][1] + (b[k][1] - a[k][1]) * t]; return o; };
-  function figSvg(cls) {
-    return `<svg viewBox="0 0 120 120" class="sl-fig ${cls || ''}" preserveAspectRatio="xMidYMid meet">
-      <defs><linearGradient id="slBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4efe4"/><stop offset="1" stop-color="#e6dcc6"/></linearGradient></defs>
-      <rect width="120" height="120" fill="url(#slBg)"/>
-      <g opacity=".22" stroke="#c9a24b" fill="none"><path d="M86 12 a14 14 0 0 1 28 0 v26 h-28z"/></g>
-      <rect x="104" y="92" width="11" height="11" rx="1" fill="#2b2b2b"/><rect x="104" y="94.5" width="11" height="1.6" fill="#c9a24b"/>
-      <rect x="18" y="108" width="84" height="5" rx="1.5" fill="#1f5b3d"/><rect x="18" y="113" width="84" height="7" fill="#a47d59" opacity=".35"/>
-      <g class="fg" fill="none" stroke="#14533f" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round">
-        <path data-b="leg"/><path data-b="body" stroke-width="8"/><path data-b="arm" stroke="#2f8a6b" stroke-width="4.6"/><path data-b="fing" stroke="#2f8a6b" stroke-width="2.6"/>
-      </g>
-      <circle data-b="head" r="8.6" fill="#14533f"/><g data-b="eyes" fill="#f4efe4"></g>
-    </svg>`;
-  }
-  function draw(svg, p) {
-    const q = (k) => p[k][0].toFixed(1) + ' ' + p[k][1].toFixed(1);
-    svg.querySelector('[data-b=leg]').setAttribute('d', `M${q('P')} L${q('K')} L${q('F')} L${q('T')}`);
-    svg.querySelector('[data-b=body]').setAttribute('d', `M${q('N')} L${q('P')}`);
-    svg.querySelector('[data-b=arm]').setAttribute('d', `M${q('S')} L${q('E')} L${q('W')}`);
-    const fx = p.X[0] - p.W[0], fy = p.X[1] - p.W[1];
-    svg.querySelector('[data-b=fing]').setAttribute('d', Math.hypot(fx, fy) > 1 ? `M${q('W')} L${q('X')}` : '');
-    const h = svg.querySelector('[data-b=head]'); h.setAttribute('cx', p.H[0]); h.setAttribute('cy', p.H[1]);
-    // العينان: جانبي، أو نحو الناظر (التفات يمين)، أو بعيداً (التفات يسار)
-    const dx = p.H[0] - p.N[0], dy = p.H[1] - p.N[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
-    let eyes = '';
-    if (p.turn > 0.5) eyes = `<circle cx="${p.H[0] - 2.8}" cy="${p.H[1] - 1}" r="1.3"/><circle cx="${p.H[0] + 2.8}" cy="${p.H[1] - 1}" r="1.3"/>`;
-    else if (p.turn > -0.5) eyes = `<circle cx="${p.H[0] + 4.4 * -uy + 1.5 * ux}" cy="${p.H[1] + 4.4 * ux + 1.5 * uy}" r="1.3"/>`;
-    svg.querySelector('[data-b=eyes]').innerHTML = eyes;
-  }
-  /* محرّك الحركة: إطار واحد لكل الرسوم الظاهرة */
-  const ANIMS = new Set();
-  function Anim(svg, frames, o) {
-    const a = { svg, frames, i: 0, t0: performance.now(), from: POSE[frames[0][0]], cur: POSE[frames[0][0]], paused: false, visible: true, loop: true, onFrame: null, ...o };
-    a.goto = (i) => { a.from = a.cur; a.i = (i + a.frames.length) % a.frames.length; a.t0 = performance.now(); a.onFrame && a.onFrame(a.i); };
-    a.tick = (now) => {
-      const [pk, mv, hold] = a.frames[a.i], to = POSE[pk], el = now - a.t0;
-      a.cur = el < mv ? lerpPose(a.from, to, ease(el / mv)) : to;
-      draw(a.svg, a.cur);
-      if (el >= mv + hold) { if (a.i + 1 < a.frames.length || a.loop) a.goto(a.i + 1); }
-    };
-    draw(svg, a.cur); ANIMS.add(a);
-    if ('IntersectionObserver' in window) new IntersectionObserver((es) => es.forEach((e) => { a.visible = e.isIntersecting; if (a.visible) { a.t0 = performance.now() - 1; } })).observe(svg);
-    return a;
-  }
-  let rafOn = false;
-  function loop(now) {
-    let any = false;
-    ANIMS.forEach((a) => { if (!a.svg.isConnected) { ANIMS.delete(a); return; } if (!a.paused && a.visible && !document.hidden && a.svg.parentElement && a.svg.parentElement.offsetParent) { a.tick(now); any = true; } });
-    if (ANIMS.size) requestAnimationFrame(loop); else rafOn = false;
-  }
-  const startLoop = () => { if (!rafOn) { rafOn = true; requestAnimationFrame(loop); } };
-  const pic = () => figSvg();
-  /* مشهد الركعة كاملة */
-  const SEQ = [['niyyah', 'القيام', 'النية واستقبال القبلة'], ['takbir', 'تكبيرة الإحرام', 'الله أكبر'], ['qiyam', 'القيام والقراءة', 'الفاتحة وما تيسّر'], ['ruku', 'الركوع', 'سبحان ربي العظيم'], ['itidal', 'الرفع من الركوع', 'سمع الله لمن حمده'], ['sujud', 'السجود', 'سبحان ربي الأعلى'], ['jalsa', 'الجلوس بين السجدتين', 'ربّ اغفر لي'], ['sujud2', 'السجدة الثانية', 'سبحان ربي الأعلى'], ['tash', 'التشهد', 'التحيات لله…'], ['tasleem', 'التسليم', 'السلام عليكم ورحمة الله']];
-  const SEQ_FRAMES = [], SEQ_START = [];
-  SEQ.forEach(([c], j) => { SEQ_START.push(SEQ_FRAMES.length); CLIP[c].forEach((f) => SEQ_FRAMES.push([...f, j])); });
-  let seqI = 0, seqOn = true, seqA = null;
-  function seqCap(j) {
-    if (j === seqI && $('#slCap').innerHTML) return;
-    seqI = j; const [, t, z] = SEQ[j];
+  /* صور حقيقية: نورمحمد شمس، ويكيميديا كومنز، رخصة CC BY-SA 4.0 */
+  const IMG = { qiyam: 'niyya', niyyah: 'niyya', itidal: 'niyya', takbir: 'takbir', hands: 'qiyam', ruku: 'ruku', sujud: 'sujud', sujud2: 'sujud', jalsa: 'jalsa', tashahhud: 'jalsa', tash: 'jalsa', tasleem: 'salamR', salamL: 'salamL' };
+  const src = (k) => `img/salah/${IMG[k] || k}.webp`;
+  const pic = (k) => `<img src="${src(k)}" alt="" loading="lazy" draggable="false">`;
+  /* عرض الركعة كاملة */
+  const SEQ = [['niyyah', 'القيام', 'النية واستقبال القبلة'], ['takbir', 'تكبيرة الإحرام', 'الله أكبر'], ['hands', 'القيام والقراءة', 'الفاتحة وما تيسّر'], ['ruku', 'الركوع', 'سبحان ربي العظيم'], ['itidal', 'الرفع من الركوع', 'سمع الله لمن حمده'], ['sujud', 'السجود', 'سبحان ربي الأعلى'], ['jalsa', 'الجلوس بين السجدتين', 'ربّ اغفر لي'], ['sujud2', 'السجدة الثانية', 'سبحان ربي الأعلى'], ['tash', 'التشهد', 'التحيات لله…'], ['tasleem', 'التسليم يميناً', 'السلام عليكم ورحمة الله'], ['salamL', 'التسليم يساراً', 'السلام عليكم ورحمة الله']];
+  let seqI = 0, seqOn = true, seqT = null;
+  function seqShow(j) {
+    const st = $('#slStage'); if (!st) return;
+    seqI = j = (j + SEQ.length) % SEQ.length;
+    const frs = st.querySelectorAll('.sl-fr'); frs.forEach((f, k) => f.classList.toggle('on', k === j));
+    const [, t, z] = SEQ[j];
     $('#slCap').innerHTML = `<b>${t}</b><span>${z}</span>`;
     $('#slDots').innerHTML = SEQ.map((_, k) => `<i class="${k === j ? 'on' : ''}" data-j="${k}"></i>`).join('');
   }
-  function seqShow(j) {
-    if (!seqA) return; j = (j + SEQ.length) % SEQ.length; seqA.goto(SEQ_START[j]); seqCap(j);
-  }
   function seqRun() {
     $('#slPlay') && ($('#slPlay').innerHTML = ic(seqOn ? 'pause' : 'play'));
-    if (seqA) seqA.paused = !seqOn;
+    clearInterval(seqT); seqT = null;
+    if (seqOn) seqT = setInterval(() => {
+      const st = $('#slStage');
+      if (!st || !document.body.contains(st)) { clearInterval(seqT); seqT = null; return; }
+      if (st.offsetParent && !document.hidden) seqShow(seqI + 1);
+    }, 3000);
   }
   function seqInit() {
     const st = $('#slStage'); if (!st) return;
-    st.innerHTML = figSvg('big'); seqA = Anim(st.querySelector('svg'), SEQ_FRAMES, { onFrame: (i) => seqCap(SEQ_FRAMES[i][3]) });
-    seqCap(0); seqA.paused = !seqOn; seqRun(); startLoop();
-  }
-  function cardsInit() {
-    $$('#salahRoot .sl-step .sl-pic').forEach((el, i) => { const svg = el.querySelector('svg'); if (svg) Anim(svg, CLIP[STEP_CLIP[i]] || CLIP.qiyam); });
-    startLoop();
+    st.innerHTML = SEQ.map(([k]) => `<div class="sl-fr">${pic(k).replace(' loading="lazy"', '')}</div>`).join('');
+    seqShow(seqI); seqRun();
   }
   const PRAY = [
     ['qiyam', 'النية واستقبال القبلة', 'تقف مستقبلاً القبلة، وتنوي بقلبك الصلاة التي تريدها، كالظهر أو العصر. ولا يُشرع التلفّظ بالنية.', ''],
     ['takbir', 'تكبيرة الإحرام', 'ترفع يديك حذو منكبيك أو إلى فروع أذنيك، وتقول:', 'الله أكبر'],
-    ['qiyam', 'القيام والقراءة', 'تضع يدك اليمنى على اليسرى على صدرك، وتنظر إلى موضع سجودك، وتقرأ دعاء الاستفتاح، ثم تستعيذ وتبسمل وتقرأ الفاتحة، ثم ما تيسّر من القرآن في الركعتين الأوليين.', 'سبحانك اللهم وبحمدك، وتبارك اسمك، وتعالى جدّك، ولا إله غيرك'],
+    ['hands', 'القيام والقراءة', 'تضع يدك اليمنى على اليسرى على صدرك، وتنظر إلى موضع سجودك، وتقرأ دعاء الاستفتاح، ثم تستعيذ وتبسمل وتقرأ الفاتحة، ثم ما تيسّر من القرآن في الركعتين الأوليين.', 'سبحانك اللهم وبحمدك، وتبارك اسمك، وتعالى جدّك، ولا إله غيرك'],
     ['ruku', 'الركوع', 'تكبّر رافعاً يديك، ثم تنحني وتضع يديك على ركبتيك، وظهرك مستوٍ ورأسك محاذٍ لظهرك، وتقول ثلاثاً:', 'سبحان ربي العظيم'],
     ['itidal', 'الرفع من الركوع', 'ترفع رأسك رافعاً يديك قائلاً «سمع الله لمن حمده» (إماماً أو منفرداً)، فإذا استويت قائماً قلت:', 'ربنا ولك الحمد، حمداً كثيراً طيباً مباركاً فيه'],
     ['sujud', 'السجود', 'تكبّر وتسجد على الأعضاء السبعة: الجبهة مع الأنف، والكفين، والركبتين، وأطراف القدمين، وتجافي عضديك عن جنبيك، وتقول ثلاثاً، وتكثر من الدعاء:', 'سبحان ربي الأعلى'],
@@ -148,8 +67,9 @@
     $('#salahRoot').innerHTML = head + `<div class="pr-card sl-show"><div class="sl-stage" id="slStage"></div><div class="sl-ctl"><button class="sl-btn" id="slPrev" title="السابق">${ic('chevron-right')}</button><div class="sl-cap" id="slCap"></div><button class="sl-btn" id="slPlay" title="تشغيل/إيقاف"></button><button class="sl-btn" id="slNext" title="التالي">${ic('chevron-left')}</button></div><div class="sl-dots" id="slDots"></div></div>
       <div class="sl-rakat">${RAKAT.map(([n, r, j]) => `<div><b>${n}</b><span>${AR(r)} ركعات</span><small>${j}</small></div>`).join('')}</div>
       <div class="sl-list">${PRAY.map(([f, t, d, z], i) => `<div class="sl-step"><div class="sl-pic">${pic(f)}</div><div class="sl-b"><div class="sl-n2">الخطوة ${AR(i + 1)}</div><b>${t}</b><p>${d}</p>${z ? `<div class="sl-z">${z}</div>` : ''}</div></div>`).join('')}</div>
-      <p class="hint">هذه صفة الصلاة على المشهور من السنة، وفي بعض التفاصيل خلاف يسير بين المذاهب.</p>`;
-    seqInit(); cardsInit();
+      <p class="hint">هذه صفة الصلاة على المشهور من السنة، وفي بعض التفاصيل خلاف يسير بين المذاهب.</p>
+      <p class="hint sl-credit">الصور: نورمحمد شمس — ويكيميديا كومنز، برخصة المشاع الإبداعي (CC BY-SA 4.0).</p>`;
+    seqInit();
   }
   $('#salahRoot').addEventListener('click', (e) => {
     const b = e.target.closest('[data-t]'); if (b) { slTab = b.dataset.t; renderSalah(); return; }
