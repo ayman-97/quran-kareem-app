@@ -1103,3 +1103,10 @@ body.night .ex-head h2,body.night .gd-info .v,body.night .gd-stats b{color:var(-
 .qr-url{font-size:11px;color:var(--muted);word-break:break-all;margin-bottom:12px}
 .qr-dlg .row button{display:inline-flex;align-items:center;gap:6px;justify-content:center}
 @media (max-width:700px){.sl-rakat{grid-template-columns:repeat(3,minmax(0,1fr))}.sl-step{flex-direction:column;text-align:center;align-items:center}.sl-pic{width:min(220px,70vw);height:min(220px,70vw)}.sl-z{text-align:right}.ist-dua{font-size:20px}}
+/* الشخص المتحرك */
+.sl-pic .sl-fig,.sl-fr .sl-fig{animation:none!important}
+.sl-stage .sl-fig{width:100%;height:100%;display:block}
+body.night .sl-fig .fg{stroke:#e5c77a}
+body.night .sl-fig [data-b=arm],body.night .sl-fig [data-b=fing]{stroke:#f6e3a1}
+body.night .sl-fig [data-b=head]{fill:#e5c77a}
+body.night .sl-fig [data-b=eyes]{fill:#1b2b25}
