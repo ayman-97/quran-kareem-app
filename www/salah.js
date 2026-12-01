@@ -1,20 +1,30 @@
 'use strict';
 /* صفة الصلاة والوضوء · صلاة الاستخارة · سجود السهو · مشاركة التطبيق */
 (function () {
-  /* ---------- رسوم أوضاع الصلاة (منظر جانبي، الوجه نحو القبلة) ---------- */
-  const G = '#14533f';
-  const fig = {
-    qiyam: `<circle cx="60" cy="22" r="9"/><path d="M60 31 V70 M60 70 L56 108 M60 70 L64 108 M60 40 L70 48 L61 52"/>`,
-    takbir: `<circle cx="60" cy="22" r="9"/><path d="M60 31 V70 M60 70 L56 108 M60 70 L64 108 M60 38 L70 34 L70 18"/>`,
-    ruku: `<path d="M50 68 L48 108 M50 68 L54 108 M50 68 L84 66 M80 66 L60 86"/><circle cx="93" cy="66" r="8"/>`,
-    itidal: `<circle cx="60" cy="22" r="9"/><path d="M60 31 V70 M60 70 L56 108 M60 70 L64 108 M60 38 L59 68"/>`,
-    sujud: `<path d="M30 108 L48 106 L46 80 L74 94 M70 92 L78 106"/><circle cx="86" cy="100" r="8"/>`,
-    jalsa: `<path d="M48 108 L76 104 L50 98 L52 64 M52 72 L74 98"/><circle cx="53" cy="54" r="9"/>`,
-    tashahhud: `<path d="M48 108 L76 104 L50 98 L52 64 M52 72 L72 96 L80 88"/><circle cx="53" cy="54" r="9"/>`,
-    tasleem: `<path d="M48 108 L76 104 L50 98 L52 64 M52 72 L74 98"/><circle cx="53" cy="54" r="9"/><path d="M38 44 q-6 10 0 20 M68 44 q6 10 0 20" stroke-width="3"/>`
-  };
-  const svgFig = (k) => `<svg viewBox="0 0 120 120" class="sl-fig"><line x1="10" y1="110" x2="110" y2="110" stroke="#c9a24b" stroke-width="2"/><g fill="none" stroke="${G}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">${fig[k]}</g><path d="M104 102 l6 8 l-6 0 z" fill="#c9a24b" opacity=".6"/></svg>`;
-
+  /* ---------- صور أوضاع الصلاة (صور واقعية، منظر جانبي) ---------- */
+  const IMG = { qiyam: 'qiyam', takbir: 'takbir', itidal: 'qiyam', sujud: 'sujud', jalsa: 'tashahhud', tashahhud: 'tashahhud', tasleem: 'tasleem' };
+  /* الركوع مرسوم بنفس ألوان الصور إلى أن تتوفر صورة صحيحة له */
+  const RUKU = `<svg viewBox="0 0 100 100" class="sl-fig" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="slW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1ece3"/><stop offset="1" stop-color="#e4ddcf"/></linearGradient><linearGradient id="slR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e9e7e2"/></linearGradient><linearGradient id="slL" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f4f3ef"/><stop offset=".6" stop-color="#ffffff"/><stop offset="1" stop-color="#e2e0da"/></linearGradient><filter id="slS" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.2"/></filter></defs><rect width="100" height="100" fill="url(#slW)"/><rect y="86.5" width="100" height="13.5" fill="#a47d59"/><rect x="10" y="84.6" width="76" height="5.4" rx=".8" fill="#1f5b3d"/><ellipse cx="64" cy="85.5" rx="13" ry="1.6" fill="#0d2e1f" opacity=".35" filter="url(#slS)"/><path d="M57.5 43 Q58.5 64 56.8 83.2 L74.8 83.6 Q74 63 74.6 42 Z" fill="url(#slL)" stroke="#cdc8bd" stroke-width=".45"/><path d="M65 83 L65.6 60" stroke="#d9d5cc" stroke-width=".5" fill="none"/><path d="M75 36.5 Q78 44 74.2 49.5 Q60 51.2 34 50.6 Q30.5 46 31.5 40.4 Q50 35.6 75 36.5 Z" fill="url(#slR)" stroke="#cdc8bd" stroke-width=".45"/><path d="M35.5 47.5 Q38 45.4 41 46.2 L62.6 64.6 Q61.4 68 58.6 67.4 Z" fill="#f7f6f2" stroke="#cdc8bd" stroke-width=".45"/><path d="M57 66 Q60.5 63.6 63.6 66.2 Q63.2 69.4 59.6 69.6 Q57 68.8 57 66 Z" fill="#c79a76"/><path d="M53.6 84.4 Q57 82.6 61.8 83.4 Q63 85.2 61 85.8 L54 85.8 Z" fill="#c69874"/><path d="M63.4 84.6 Q67 83 71.8 83.8 Q73 85.6 71 86.2 L64 86.2 Z" fill="#bd8d68"/><path d="M33 41.4 Q32 46 33.6 49.6" stroke="#e5e2db" stroke-width="1.4" fill="none"/><ellipse cx="26.2" cy="46" rx="5.6" ry="5.2" fill="#c99b77"/><path d="M22.4 49.4 Q25.6 53.6 30.4 50.6 Q30.6 47.8 28.2 48.2 Q25 49.6 22.4 49.4 Z" fill="#2a201a"/><path d="M21 44.2 Q22.6 39.6 27.6 40.6 L25.6 46.6 Z" fill="#fbfbfa" stroke="#d3cdc1" stroke-width=".4"/><path d="M28.6 43.4 Q30.4 43.6 31.4 45" stroke="#2a201a" stroke-width=".8" fill="none"/></svg>`;
+  const pic = (k) => k === 'ruku' ? RUKU : `<img src="img/salah/${IMG[k]}.webp" alt="" loading="lazy" draggable="false">`;
+  /* مشهد الركعة المتحرك */
+  const SEQ = [['qiyam', 'القيام', 'النية واستقبال القبلة'], ['takbir', 'تكبيرة الإحرام', 'الله أكبر'], ['qiyam', 'القيام والقراءة', 'الفاتحة وما تيسّر'], ['ruku', 'الركوع', 'سبحان ربي العظيم'], ['itidal', 'الرفع من الركوع', 'سمع الله لمن حمده'], ['sujud', 'السجود', 'سبحان ربي الأعلى'], ['jalsa', 'الجلوس بين السجدتين', 'ربّ اغفر لي'], ['sujud', 'السجدة الثانية', 'سبحان ربي الأعلى'], ['tashahhud', 'التشهد', 'التحيات لله…'], ['tasleem', 'التسليم', 'السلام عليكم ورحمة الله']];
+  let seqI = 0, seqT = null, seqOn = true;
+  function seqShow(i) {
+    const st = $('#slStage'); if (!st) { clearInterval(seqT); seqT = null; return; }
+    seqI = (i + SEQ.length) % SEQ.length;
+    const [k, t, z] = SEQ[seqI];
+    const old = st.querySelector('.sl-fr.on');
+    const fr = document.createElement('div'); fr.className = 'sl-fr'; fr.innerHTML = pic(k); st.appendChild(fr);
+    requestAnimationFrame(() => requestAnimationFrame(() => fr.classList.add('on')));
+    if (old) { old.classList.remove('on'); setTimeout(() => old.remove(), 900); }
+    $('#slCap').innerHTML = `<b>${t}</b><span>${z}</span>`;
+    $('#slDots').innerHTML = SEQ.map((_, j) => `<i class="${j === seqI ? 'on' : ''}" data-j="${j}"></i>`).join('');
+  }
+  function seqRun() {
+    clearInterval(seqT); seqT = null;
+    $('#slPlay') && ($('#slPlay').innerHTML = ic(seqOn ? 'pause' : 'play'));
+    if (seqOn) seqT = setInterval(() => { const st = $('#slStage'); if (!st || !st.offsetParent) { clearInterval(seqT); seqT = null; return; } if (!document.hidden) seqShow(seqI + 1); }, 2600);
+  }
   const PRAY = [
     ['qiyam', 'النية واستقبال القبلة', 'تقف مستقبلاً القبلة، وتنوي بقلبك الصلاة التي تريدها، كالظهر أو العصر. ولا يُشرع التلفّظ بالنية.', ''],
     ['takbir', 'تكبيرة الإحرام', 'ترفع يديك حذو منكبيك أو إلى فروع أذنيك، وتقول:', 'الله أكبر'],
@@ -49,11 +59,20 @@
         <div class="pr-card sl-note"><h3>${ic('info')} نواقض الوضوء</h3><p>ينتقض الوضوء بالخارج من السبيلين (البول والغائط والريح)، وبالنوم المستغرق، وبزوال العقل بإغماء ونحوه.</p><p class="muted">ومما اختلف فيه العلماء: مسّ الفرج باليد، وأكل لحم الإبل، ولمس المرأة.</p></div>`;
       return;
     }
-    $('#salahRoot').innerHTML = head + `<div class="sl-rakat">${RAKAT.map(([n, r, j]) => `<div><b>${n}</b><span>${AR(r)} ركعات</span><small>${j}</small></div>`).join('')}</div>
-      <div class="sl-list">${PRAY.map(([f, t, d, z], i) => `<div class="sl-step"><div class="sl-pic">${svgFig(f)}</div><div class="sl-b"><div class="sl-n2">الخطوة ${AR(i + 1)}</div><b>${t}</b><p>${d}</p>${z ? `<div class="sl-z">${z}</div>` : ''}</div></div>`).join('')}</div>
+    $('#salahRoot').innerHTML = head + `<div class="pr-card sl-show"><div class="sl-stage" id="slStage"></div><div class="sl-ctl"><button class="sl-btn" id="slPrev" title="السابق">${ic('chevron-right')}</button><div class="sl-cap" id="slCap"></div><button class="sl-btn" id="slPlay" title="تشغيل/إيقاف"></button><button class="sl-btn" id="slNext" title="التالي">${ic('chevron-left')}</button></div><div class="sl-dots" id="slDots"></div></div>
+      <div class="sl-rakat">${RAKAT.map(([n, r, j]) => `<div><b>${n}</b><span>${AR(r)} ركعات</span><small>${j}</small></div>`).join('')}</div>
+      <div class="sl-list">${PRAY.map(([f, t, d, z], i) => `<div class="sl-step"><div class="sl-pic">${pic(f)}</div><div class="sl-b"><div class="sl-n2">الخطوة ${AR(i + 1)}</div><b>${t}</b><p>${d}</p>${z ? `<div class="sl-z">${z}</div>` : ''}</div></div>`).join('')}</div>
       <p class="hint">هذه صفة الصلاة على المشهور من السنة، وفي بعض التفاصيل خلاف يسير بين المذاهب.</p>`;
+    seqShow(seqI); seqRun();
   }
-  $('#salahRoot').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (b) { slTab = b.dataset.t; renderSalah(); } });
+  $('#salahRoot').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-t]'); if (b) { slTab = b.dataset.t; renderSalah(); return; }
+    const d = e.target.closest('#slDots i'); if (d) { seqShow(+d.dataset.j); seqRun(); return; }
+    if (e.target.closest('#slPlay')) { seqOn = !seqOn; seqRun(); return; }
+    if (e.target.closest('#slNext')) { seqShow(seqI + 1); seqRun(); return; }
+    if (e.target.closest('#slPrev')) { seqShow(seqI - 1); seqRun(); return; }
+    if (e.target.closest('#slStage')) { seqOn = !seqOn; seqRun(); }
+  });
 
   /* ---------- صلاة الاستخارة ---------- */
   const IST = (m) => `اللهم إني أستخيرك بعلمك، وأستقدرك بقدرتك، وأسألك من فضلك العظيم، فإنك تقدر ولا أقدر، وتعلم ولا أعلم، وأنت علّام الغيوب. اللهم إن كنت تعلم أن ${m} خيرٌ لي في ديني ومعاشي وعاقبة أمري — أو قال: عاجل أمري وآجله — فاقدُره لي ويسّره لي، ثم بارك لي فيه. وإن كنت تعلم أن ${m} شرٌّ لي في ديني ومعاشي وعاقبة أمري — أو قال: في عاجل أمري وآجله — فاصرفه عني واصرفني عنه، واقدُر لي الخير حيث كان، ثم أرضني به.`;
