@@ -30,6 +30,7 @@
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return r.json();
   }
+  window.mobileGetJson = getJson;
   const local = async (p) => { const r = await fetch(p); if (!r.ok) throw new Error('missing ' + p); return r.json(); };
   const err = (e) => ({ ok: false, error: String((e && e.message) || e) });
 

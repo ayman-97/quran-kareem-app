@@ -183,6 +183,77 @@
       schedule();
     }, 2500);
   }
+  /* ---------- التحديث التلقائي من صفحة الإصدارات في GitHub ---------- */
+  const REPO = 'ayman-97/quran-kareem-app';
+  const FO = P('FileOpener');
+  let curBuild = 0, curVer = '', latest = null, busy = false;
+  if (native && App && App.getInfo) App.getInfo().then((i) => { curBuild = parseInt(i.build, 10) || 0; curVer = i.version || ''; }).catch(() => {});
+  async function checkUpdate(manual) {
+    try {
+      const j = await window.mobileGetJson(`https://api.github.com/repos/${REPO}/releases/latest`);
+      const num = parseInt(String(j.tag_name || '').split('.').pop(), 10) || 0;
+      const asset = (j.assets || []).find((a) => /\.apk$/i.test(a.name));
+      store.set('updChecked', Date.now());
+      latest = asset && num > curBuild ? { num, ver: String(j.tag_name).replace(/^v/, ''), url: asset.browser_download_url, size: asset.size, notes: j.body || '' } : null;
+      updStatus(latest ? `يتوفر إصدار جديد: ${latest.ver}` : 'لديك أحدث إصدار.');
+      return latest;
+    } catch (e) { if (manual) updStatus('تعذّر الاتصال بالإنترنت للتحقق من التحديثات.'); return null; }
+  }
+  function updStatus(t) { const el = $('#updSt'); if (el) el.textContent = t; const b = $('#updGo'); if (b) b.classList.toggle('hidden', !latest); if (b && latest) b.innerHTML = `${ic('download')} تحديث إلى ${latest.ver} (${AR(Math.round(latest.size / 1e6))} ميغابايت)`; }
+  async function doUpdate() {
+    if (!latest || busy || !FS()) return;
+    busy = true;
+    const bar = $('#updBar'); if (bar) bar.classList.remove('hidden');
+    updStatus('جارٍ تنزيل التحديث…');
+    let h = null;
+    try {
+      h = await FS().addListener('progress', (p) => { if (p.contentLength) { const i = $('#updBar i'); if (i) i.style.width = (p.bytes / p.contentLength * 100) + '%'; const d = $('#updDlg i'); if (d) d.style.width = (p.bytes / p.contentLength * 100) + '%'; } });
+      const r = await FS().downloadFile({ url: latest.url, path: 'update.apk', directory: 'CACHE', progress: true });
+      updStatus('اكتمل التنزيل، جارٍ فتح التثبيت…');
+      await FO.open({ filePath: r.path || r.uri, contentType: 'application/vnd.android.package-archive' });
+      updStatus('اضغط «تحديث» في نافذة التثبيت. إن طلب الهاتف السماح بالتثبيت من هذا التطبيق فوافق ثم ارجع واضغط «تحديث» مرة أخرى.');
+    } catch (e) { updStatus('تعذّر التحديث: ' + ((e && e.message) || e)); }
+    finally { busy = false; if (h && h.remove) h.remove(); }
+  }
+  const FS = () => P('Filesystem');
+  function updDialog() {
+    if (!latest || $('#updOverlay')) return;
+    const o = document.createElement('div');
+    o.className = 'overlay'; o.id = 'updOverlay';
+    o.innerHTML = `<div class="dialog"><h2>يتوفر إصدار جديد</h2><p>الإصدار ${latest.ver} من تطبيق القرآن الكريم جاهز للتثبيت (${AR(Math.round(latest.size / 1e6))} ميغابايت).</p>
+      <div class="upd-bar" id="updDlg"><i></i></div><p class="upd-st" id="updSt2"></p>
+      <div class="row"><button class="primary" id="updNow">${ic('download')} تحديث الآن</button><button id="updLater">لاحقاً</button></div></div>`;
+    document.body.appendChild(o);
+    $('#updLater').onclick = () => o.remove();
+    $('#updNow').onclick = async () => { $('#updNow').disabled = true; $('#updSt2').textContent = 'جارٍ التنزيل…'; await doUpdate(); $('#updSt2').textContent = $('#updSt') ? $('#updSt').textContent : 'اضغط «تحديث» في نافذة التثبيت.'; $('#updNow').disabled = false; };
+  }
+  // قسم التحديثات في الإعدادات
+  document.addEventListener('viewshown', (e) => {
+    if (e.detail !== 'settings' || !native) return;
+    setTimeout(() => {
+      const root = $('#view-settings .settings') || $('#view-settings > div'); if (!root || $('#updSec')) return;
+      const sec = document.createElement('div');
+      sec.className = 'set-sec'; sec.id = 'updSec';
+      sec.innerHTML = `<h3>${ic('refresh-cw')} التحديثات</h3>
+        <div class="set-row"><div class="lb"><b>الإصدار الحالي</b><span>${curVer || '—'}</span></div></div>
+        <div class="set-row"><div class="lb"><b>التحديث التلقائي</b><span>يتحقق التطبيق من وجود إصدار جديد عند فتحه ويعرض عليك تثبيته</span></div><label class="sw"><input type="checkbox" id="updAuto"${store.get('autoUpdate', true) ? ' checked' : ''}><i></i></label></div>
+        <div class="set-row" style="display:block"><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="updCheck">${ic('refresh-cw')} التحقق الآن</button><button class="primary hidden" id="updGo"></button></div>
+          <div class="upd-bar hidden" id="updBar"><i></i></div><div class="upd-st" id="updSt">${latest ? 'يتوفر إصدار جديد: ' + latest.ver : ''}</div></div>`;
+      const first = root.querySelector('.set-sec');
+      root.insertBefore(sec, first ? first.nextSibling : null);
+      $('#updAuto').onchange = (ev) => { store.set('autoUpdate', ev.target.checked); toast(ev.target.checked ? 'سيتحقق التطبيق من التحديثات تلقائياً' : 'أوقفت التحديث التلقائي'); };
+      $('#updCheck').onclick = async () => { updStatus('جارٍ التحقق…'); await checkUpdate(true); };
+      $('#updGo').onclick = doUpdate;
+      updStatus($('#updSt').textContent);
+    }, 50);
+  });
+  // التحقق التلقائي عند الفتح (مرة كل ٦ ساعات على الأكثر)
+  if (native) setTimeout(async () => {
+    if (!store.get('autoUpdate', true) || Date.now() - store.get('updChecked', 0) < 6 * 3600e3) return;
+    if (!curBuild && App && App.getInfo) { try { const i = await App.getInfo(); curBuild = parseInt(i.build, 10) || 0; curVer = i.version; } catch {} }
+    if (await checkUpdate(false)) updDialog();
+  }, 6000);
+
   // إعادة الجدولة عند تغيير الإعدادات ذات الصلة
   const origSet = store.set;
   store.set = function (k, v) { origSet.call(store, k, v); if (k === 'prayer' || k === 'ramadanCfg' || k === 'muhasabaAt') schedule(); };

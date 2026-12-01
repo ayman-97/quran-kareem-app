@@ -44,7 +44,7 @@ html.mobile body.focus .bnav{display:none}
 
 /* ---------- المشغّل ---------- */
 html.mobile .player{height:58px;gap:8px;padding:0 10px}
-html.mobile .player .seek,html.mobile .player .vol,html.mobile #pRepeat,html.mobile #pStop{display:none}
+html.mobile .player .seek,html.mobile .player .vol,html.mobile #pRepeat{display:none}
 html.mobile .np{flex:1;width:auto;min-width:0}
 html.mobile .np-ic{width:34px;height:34px}
 html.mobile .np-title{font-size:17px}
@@ -236,3 +236,9 @@ html.mobile #toast,html.mobile .toast{bottom:calc(var(--bnav) + var(--safe-b) + 
 html.mobile .rm-day{line-height:1.5;margin:2px 0 6px}
 html.mobile .tf-ctrl .chk{white-space:nowrap;justify-content:flex-start}
 html.mobile .tf-ctrl .chk input{margin:0}
+
+/* التحديثات */
+html.mobile .upd-st{font-size:13px;color:var(--muted);margin-top:6px}
+html.mobile .upd-bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:8px}
+html.mobile .upd-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--green3));transition:width .2s}
+html.mobile .upd-notes{font-size:13px;color:var(--muted);white-space:pre-line;text-align:right;margin:6px 0 12px}
