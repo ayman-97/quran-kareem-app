@@ -1,0 +1,102 @@
+'use strict';
+(function () {
+  const PREF_KEYS = ['lineMode', 'readBg', 'theme', 'black', 'legendOpen', 'night', 'textMode', 'tajColors', 'textSize', 'spread', 'zoom', 'tafsir', 'tfSize', 'tfCmp', 'tfSrc2', 'reciter', 'verseEd', 'vol', 'adhkarFont', 'startView', 'cardTheme', 'searchMode', 'sideTafsir'];
+  const sw = (id, on) => `<label class="sw"><input type="checkbox" id="${id}"${on ? ' checked' : ''}><i></i></label>`;
+  const row = (title, sub, ctrl) => `<div class="set-row"><div class="lb"><b>${title}</b>${sub ? `<span>${sub}</span>` : ''}</div>${ctrl}</div>`;
+  const stepper = (id, val, unit) => `<div class="stepper"><button data-step="${id}" data-d="-1">−</button><b id="${id}">${AR(val)}${unit || ''}</b><button data-step="${id}" data-d="1">+</button></div>`;
+
+  window.renderSettings = function () {
+    const night = document.body.classList.contains('night');
+    const tm = !!window.textMode;
+    const taj = store.get('tajColors', true);
+    const startV = store.get('startView', 'home');
+    const recOpts = $('#reciterSel').innerHTML;
+    const verseEd = store.get('verseEd', 'ar.alafasy');
+    $('#settingsRoot').innerHTML = `
+      <h1>${ic('settings')} الإعدادات</h1>
+
+      <div class="set-sec"><h3>${ic('palette')} المظهر</h3>
+        ${row('لون البرنامج', 'اللون الأساسي للواجهة', `<div class="swatches" id="stTheme">${[['green', '#14533f', 'أخضر وذهبي'], ['blue', '#1d4a7a', 'أزرق هادئ'], ['burgundy', '#7a2335', 'عنابي'], ['sepia', '#6f4e2f', 'بني ورقي']].map(([k, c, n]) => `<span class="swatch${store.get('theme', 'green') === k ? ' on' : ''}" data-th="${k}" title="${n}" style="background:${c}"></span>`).join('')}</div>`)}
+        ${row('خلفية القراءة', 'لون الورق في المصحف النصي وحول صفحات المصحف', readBgSwatches('stBg'))}
+        ${row('الوضع الليلي', 'خلفية داكنة مريحة للعين في الليل', sw('stNight', night))}
+        ${row('أسود تماماً في الوضع الليلي', 'أشد سواداً، مناسب للشاشات الحديثة وللقراءة في الظلام', sw('stBlack', store.get('black', false)))}
+        ${row('صفحة البدء', 'ما يظهر عند فتح البرنامج', `<div class="seg" id="stStart"><button data-v="home" class="${startV === 'home' ? 'on' : ''}">الرئيسية</button><button data-v="mushaf" class="${startV === 'mushaf' ? 'on' : ''}">المصحف (آخر صفحة)</button></div>`)}
+      </div>
+
+      <div class="set-sec"><h3>${ic('book-open')} المصحف</h3>
+        ${window.IS_MOBILE ? '' : row('طريقة العرض', 'صور المصحف الأصلية، أو نص قابل للتحديد والنسخ', `<div class="seg" id="stMode"><button data-v="img" class="${tm ? '' : 'on'}">${ic('image')}صورة</button><button data-v="text" class="${tm ? 'on' : ''}">${ic('type')}نص</button></div>`)}
+        ${row('ألوان التجويد', 'تلوين أحكام التجويد في وضع النص', sw('stTaj', taj))}
+        ${row('حجم خط المصحف النصي', '', stepper('stTextSize', store.get('textSize', 27), ' px'))}
+        ${window.IS_MOBILE ? '' : row('عرض صفحتين متقابلتين', 'كالمصحف الورقي المفتوح', sw('stSpread', spread))}
+      </div>
+
+      <div class="set-sec"><h3>${ic('headphones')} التلاوة</h3>
+        ${row('القارئ في زر «استماع»', 'القارئ الذي يبدأ به الاستماع من صفحة المصحف', `<select id="stReciter">${recOpts}</select>`)}
+        ${row('قارئ الاستماع للآية', 'يُستعمل عند الضغط على آية ثم «استماع» وفي صفحة التفسير', `<select id="stVerse">${VERSE_RECITERS.map(([id, n]) => `<option value="${id}"${id === verseEd ? ' selected' : ''}>${n}</option>`).join('')}</select>`)}
+        ${row('متابعة الصفحات أثناء التلاوة', 'تنتقل صفحة المصحف مع القارئ', sw('stFollow', $('#followChk').checked))}
+        ${row('مستوى الصوت', '', `<input type="range" id="stVol" min="0" max="1" step="0.05" value="${$('#pVol').value}" style="width:220px;direction:ltr;accent-color:var(--gold)">`)}
+      </div>
+
+      <div class="set-sec"><h3>${ic('book-open-text')} التفسير</h3>
+        ${row('التفسير الافتراضي', 'يظهر في صفحة التفسير وبجانب المصحف وعند الضغط على آية', `<select id="stTafsir">${tafsirOptions(tafsirId)}</select>`)}
+        ${row('حجم خط التفسير', '', stepper('stTfSize', store.get('tfSize', 19), ' px'))}
+      </div>
+
+      <div class="set-sec"><h3>${ic('target')} الورد والأذكار</h3>
+        ${row('المقدار اليومي للورد', '', `<select id="stDaily">${[[2, 'صفحتان'], [5, '٥ صفحات'], [10, 'نصف جزء (١٠ صفحات)'], [20, 'جزء واحد (٢٠ صفحة)'], [40, 'جزءان (٤٠ صفحة)'], [60, 'ثلاثة أجزاء (٦٠ صفحة)']].map(([v, t]) => `<option value="${v}"${v === wird.daily ? ' selected' : ''}>${t}</option>`).join('')}</select>`)}
+        ${row('حجم خط الأذكار', '', stepper('stAdhkar', window.getAdhkarFont ? getAdhkarFont() : 24, ' px'))}
+      </div>
+
+      <div class="set-sec${window.IS_MOBILE ? ' hidden' : ''}"><h3>${ic('bell')} التشغيل في الخلفية</h3>
+        ${row('البقاء في الخلفية عند إغلاق النافذة', 'يبقى البرنامج أيقونة بجانب الساعة لتصلك تنبيهات الأذان والسحور والإفطار', sw('stTray', true))}
+        ${row('التشغيل مع ويندوز', 'يفتح البرنامج مصغّراً في الخلفية عند تشغيل الجهاز', sw('stLogin', false))}
+      </div>
+
+      <div class="set-sec"><h3>${ic('rotate-ccw')} إعادة الضبط</h3>
+        ${row('إعادة الإعدادات الافتراضية', 'تُعيد خيارات المظهر والتلاوة والتفسير فقط؛ لا تمس علاماتك وملاحظاتك وورد يومك وحفظك', '<button id="stReset">إعادة الضبط</button>')}
+      </div>
+
+      <div class="set-sec"><h3>${ic('info')} حول البرنامج</h3>
+        <div class="credits">
+          <b>القرآن الكريم</b> — الإصدار ٢٫٠<br>
+          صور المصحف والتفاسير القديمة والتلاوات المحلية: من برنامج «كلام الله» الأصلي.<br>
+          نص المصحف المجوَّد ونص البحث وتلاوة الآيات: Alquran.cloud و Islamic.network.<br>
+          التفاسير الحديثة: Quran.com و QuranEnc.com · معاني الكلمات: السراج في بيان غريب القرآن.<br>
+          قرّاء السور عبر الإنترنت: mp3quran.net · الأذكار: حصن المسلم · الخط: Amiri Quran.
+        </div>
+      </div>`;
+
+    $('#stNight').onchange = (e) => applyNight(e.target.checked);
+    if (window.api.bgGet) {
+      window.refreshBgSettings = () => window.api.bgGet().then((r) => { if ($('#stTray')) { $('#stTray').checked = r.tray; $('#stLogin').checked = r.login; } });
+      refreshBgSettings();
+      $('#stTray').onchange = (e) => window.api.bgSet('tray', e.target.checked).then(() => toast(e.target.checked ? 'سيبقى البرنامج في الخلفية عند إغلاق النافذة' : 'سيُغلق البرنامج تماماً عند إغلاق النافذة'));
+      $('#stLogin').onchange = (e) => window.api.bgSet('login', e.target.checked).then((r) => { $('#stLogin').checked = r.login; toast(r.login ? 'سيعمل البرنامج مع تشغيل ويندوز' : 'أُلغي التشغيل مع ويندوز'); });
+    }
+    bindReadBg('stBg');
+    $('#stBlack').onchange = (e) => { store.set('black', e.target.checked); applyNight(document.body.classList.contains('night')); };
+    $('#stTheme').onclick = (e) => { const b = e.target.closest('[data-th]'); if (!b) return; applyTheme(b.dataset.th); $$('#stTheme .swatch').forEach((x) => x.classList.toggle('on', x === b)); };
+    $('#stStart').onclick = (e) => { const b = e.target.closest('[data-v]'); if (!b) return; store.set('startView', b.dataset.v); $$('#stStart button').forEach((x) => x.classList.toggle('on', x === b)); toast('سيُفتح البرنامج على هذه الصفحة من المرة القادمة'); };
+    if ($('#stMode')) $('#stMode').onclick = (e) => { const b = e.target.closest('[data-v]'); if (!b) return; setTextMode(b.dataset.v === 'text'); $$('#stMode button').forEach((x) => x.classList.toggle('on', x === b)); };
+    $('#stTaj').onchange = (e) => setTajColors(e.target.checked);
+    if ($('#stSpread')) $('#stSpread').onchange = (e) => applySpread(e.target.checked);
+    $('#stReciter').value = $('#reciterSel').value;
+    $('#stReciter').onchange = (e) => { $('#reciterSel').value = e.target.value; store.set('reciter', e.target.value); };
+    $('#stVerse').onchange = (e) => store.set('verseEd', e.target.value);
+    $('#stFollow').onchange = (e) => { $('#followChk').checked = e.target.checked; $('#followChk').dispatchEvent(new Event('change')); };
+    $('#stVol').oninput = (e) => { $('#pVol').value = e.target.value; $('#pVol').dispatchEvent(new Event('input')); };
+    $('#stTafsir').onchange = (e) => { tafsirId = e.target.value; store.set('tafsir', tafsirId); const s2 = $('#sideTafsirSel'); if (s2) s2.value = tafsirId; $('#sideTafsirBody').dataset.key = ''; loadSideTafsir(); };
+    $('#stDaily').onchange = (e) => { wird.daily = +e.target.value; saveWird(); setPage(page, true); };
+    $('#settingsRoot').querySelectorAll('[data-step]').forEach((b) => (b.onclick = () => {
+      const id = b.dataset.step, d = +b.dataset.d;
+      if (id === 'stTextSize') { setTextSize(store.get('textSize', 27) + d * 2); $('#' + id).textContent = AR(store.get('textSize', 27)) + ' px'; }
+      if (id === 'stTfSize') { setTafsirSize(store.get('tfSize', 19) + d); $('#' + id).textContent = AR(store.get('tfSize', 19)) + ' px'; }
+      if (id === 'stAdhkar') { setAdhkarFont(getAdhkarFont() + d * 2); $('#' + id).textContent = AR(getAdhkarFont()) + ' px'; }
+    }));
+    $('#stReset').onclick = () => {
+      if (!window.confirm('إعادة كل الإعدادات إلى وضعها الافتراضي؟')) return;
+      PREF_KEYS.forEach((k) => { try { localStorage.removeItem('k_' + k); } catch {} });
+      location.reload();
+    };
+  };
+})();
