@@ -1,0 +1,30 @@
+name: تنزيل صور صفة الصلاة
+
+on:
+  push:
+    branches: [main]
+    paths: ['assets/salah-urls.txt']
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: تنزيل
+        run: |
+          mkdir -p assets/salah
+          while read -r name url; do
+            [ -z "$name" ] && continue
+            curl -fsSL -o "assets/salah/$name.png" "$url"
+          done < assets/salah-urls.txt
+          ls -la assets/salah
+      - name: حفظ
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add assets/salah
+          git commit -m "صور صفة الصلاة [skip ci]" || echo nothing
+          git push
