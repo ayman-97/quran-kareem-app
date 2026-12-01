@@ -175,7 +175,7 @@ html.mobile .pt{padding:12px 4px 10px;border-radius:14px}
 html.mobile .pt-n{font-size:19px}
 html.mobile .pt-t{font-size:17px}
 html.mobile .pt-done{font-size:11px;padding:2px 6px}
-html.mobile .pr-grid,html.mobile .rm-grid,html.mobile .gm-wrap{grid-template-columns:1fr}
+html.mobile .pr-grid,html.mobile .rm-grid,html.mobile .gm-wrap{grid-template-columns:minmax(0,1fr)}
 html.mobile .pr-card{padding:14px}
 html.mobile .pr-row{flex-wrap:wrap}
 html.mobile .pr-row .seg{flex-wrap:wrap}
@@ -213,7 +213,7 @@ html.mobile #toast,html.mobile .toast{bottom:calc(var(--bnav) + var(--safe-b) + 
   html.mobile .tracks{grid-template-columns:1fr 1fr}
   html.mobile .bd-grid{grid-template-columns:repeat(3,1fr)}
   html.mobile .pr-times{grid-template-columns:repeat(6,1fr)}
-  html.mobile .pr-grid,html.mobile .rm-grid{grid-template-columns:1fr 1fr}
+  html.mobile .pr-grid,html.mobile .rm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   html.mobile .text-pages{--tsize:27px}
   html.mobile .mtool .group:nth-child(2){display:flex}
   html.mobile .dialog,html.mobile .dialog.wide{max-width:640px;border-radius:20px;border-width:2px;margin:auto}

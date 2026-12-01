@@ -1032,3 +1032,56 @@ body.night .gd-grid{background:linear-gradient(180deg,#16211e,#2a2618)}
 .vid-dlg .row button{display:inline-flex;align-items:center;gap:6px;justify-content:center}
 body.night .ex-head h2,body.night .gd-info .v,body.night .gd-stats b{color:var(--gold2)}
 @media (max-width:700px){.gd-today{flex-direction:column;text-align:center}.gd-chips,.gd-acts{justify-content:center}.gd-big{width:160px;height:160px}.md-tx{font-size:23px}.th-it .t{font-size:19px}}
+/* منع العناصر العريضة من توسيع الصفحة أكثر من الشاشة */
+.pr-grid,.rm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pr-grid > *,.rm-grid > *,.gm-wrap > *,.pr-card{min-width:0}
+#prWeek{overflow-x:auto}
+@media (max-width:1100px){.pr-grid,.rm-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* ===== صفة الصلاة · الاستخارة · سجود السهو · المشاركة ===== */
+#view-salah,#view-istikhara,#view-sahw{overflow:auto}
+.sl-tabs{margin-bottom:14px}
+.sl-rakat{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.sl-rakat div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 6px;text-align:center}
+.sl-rakat b{display:block;font-family:var(--quran);font-size:20px;color:var(--green2)}
+.sl-rakat span{display:block;font-weight:600}
+.sl-rakat small{color:var(--muted);font-size:11px}
+.sl-list{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.sl-step{display:flex;gap:16px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 16px}
+.sl-pic{width:120px;height:120px;flex:none;background:linear-gradient(180deg,#eef6f0,#f7efdc);border-radius:14px}
+body.night .sl-pic{background:linear-gradient(180deg,#1b2b25,#2a2618)}
+.sl-fig{width:100%;height:100%}
+body.night .sl-fig g{stroke:#e5c77a}
+.sl-b{flex:1;min-width:0}
+.sl-b b{display:block;font-size:17px;color:var(--green2);margin-bottom:2px}
+.sl-b p{margin:0;line-height:1.85}
+.sl-n2{font-size:12px;color:var(--gold)}
+.sl-n{width:40px;height:40px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;background:var(--green2);color:#fff;font-weight:700}
+.sl-z{margin-top:8px;background:var(--paper);border-inline-start:3px solid var(--gold);border-radius:8px;padding:8px 12px;font-family:var(--quran);font-size:19px;line-height:1.9}
+.sl-note p{line-height:1.9;margin:6px 0}
+.sl-note .muted,.sh-ans .muted{color:var(--muted);font-size:14px}
+.ist-in{display:flex;flex-direction:column;gap:6px;font-weight:600;margin-bottom:12px}
+.ist-in input{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;background:var(--paper);color:var(--ink)}
+.ist-dua{font-family:var(--quran);font-size:22px;line-height:2.1;background:var(--paper);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+.ist-dua mark{background:rgba(201,162,75,.35);color:inherit;border-radius:6px;padding:0 4px}
+.sh-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-bottom:14px}
+.sh-c{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:right;padding:12px 14px;border-radius:14px}
+.sh-c b{font-size:15px}
+.sh-c small{color:var(--muted);font-size:12px}
+.sh-c.on{border-color:var(--green2);box-shadow:0 0 0 2px rgba(20,83,63,.25)}
+.sh-w{font-size:11px;border-radius:99px;padding:1px 10px;margin-top:4px}
+.sh-w.b{background:#e3f1ea;color:#14533f}
+.sh-w.a{background:#fbefd6;color:#8a6d1f}
+.sh-w.n{background:#eee;color:#666}
+.sh-w.big{display:inline-block;font-size:15px;font-weight:700;padding:4px 14px}
+.sh-ans{margin-bottom:14px;border-color:var(--gold)}
+.sh-ans h3{margin:8px 0 4px}
+.sh-ans p{line-height:1.9;margin:6px 0}
+.sh-dl{display:flex;gap:6px;align-items:flex-start;color:var(--muted);font-size:14px}
+.sh-dl .ico{width:16px;height:16px;flex:none;margin-top:4px;color:var(--gold)}
+.qr-dlg{text-align:center;max-width:420px}
+.qr-box{width:230px;height:230px;margin:10px auto;background:#fff;padding:8px;border-radius:14px;border:1px solid var(--line)}
+.qr-box svg{width:100%;height:100%}
+.qr-url{font-size:11px;color:var(--muted);word-break:break-all;margin-bottom:12px}
+.qr-dlg .row button{display:inline-flex;align-items:center;gap:6px;justify-content:center}
+@media (max-width:700px){.sl-rakat{grid-template-columns:repeat(3,minmax(0,1fr))}.sl-step{flex-direction:column;text-align:center;align-items:center}.sl-pic{width:140px;height:140px}.sl-z{text-align:right}.ist-dua{font-size:20px}}

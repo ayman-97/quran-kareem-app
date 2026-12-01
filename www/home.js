@@ -14,6 +14,10 @@
     ['mood', 'heart', 'آية لحالتك', 'آيات وأدعية تناسب ما تشعر به الآن'],
     ['garden', 'sprout', 'حديقتك', 'شجرة كل يوم تنمو بأعمالك'],
     ['thread', 'git-branch', 'خيط الآيات', 'تنقّل بين الآيات المرتبطة في المعنى'],
+    ['salah', 'mosque', 'صفة الصلاة', 'الصلاة والوضوء خطوة بخطوة بالرسوم'],
+    ['istikhara', 'compass', 'صلاة الاستخارة', 'طريقتها ودعاؤها مع اسم حاجتك'],
+    ['sahw', 'refresh-cw', 'سجود السهو', 'ماذا حدث في صلاتك؟ اعرف ما تفعل'],
+    ['@share', 'share-2', 'شارك التطبيق', 'رمز QR لتنزيل التطبيق على الهاتف'],
     ['growth', 'target', 'التحديات والمحاسبة', 'تحديات أسبوعية ومحاسبة يومية للنفس'],
     ['seerah', 'scroll-text', 'السيرة النبوية', 'من المولد إلى الوفاة مع الآيات المتصلة بكل حدث'],
     ['@search', 'search', 'البحث في القرآن', 'ابحث عن أي كلمة مع إحصاءات ورودها'],
@@ -112,7 +116,8 @@
     if (g === 'review') { window.openHifzPanel(window.hifzCount() ? 'review' : 'map'); return; }
     if (g === 'ayah') { setPage(+t.dataset.p); showView('mushaf'); return; }
     if (g.startsWith('adhkar:')) { showView('adhkar'); const it = $(`#adhkarCats [data-k="${g.slice(7)}"]`); if (it) it.click(); return; }
-    if (g === '@search') { $('#qSearch').focus(); toast('اكتب الكلمة في خانة البحث بالأعلى ثم اضغط Enter'); return; }
+    if (g === '@share') { if (window.openShareApp) openShareApp(); return; }
+    if (g === '@search') { if (window.IS_MOBILE) { $('#qSearchBtn').click(); return; } $('#qSearch').focus(); toast('اكتب الكلمة في خانة البحث بالأعلى ثم اضغط Enter'); return; }
     if (g === '@marks') { showView('mushaf'); $('.side-tabs [data-list=marks]').click(); return; }
     if (g === '@stats') { showStats(); return; }
     if (g === '@tasbeeh') { showView('adhkar'); const it = $('#adhkarCats [data-k="tasbeeh"]'); if (it) it.click(); return; }
