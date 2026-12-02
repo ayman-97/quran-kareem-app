@@ -96,7 +96,15 @@
   if (native && FS()) FS().getUri({ directory: 'DATA', path: '' }).then((r) => { dataUri = r.uri.replace(/\/$/, ''); }).catch(() => {});
   const dlCbs = [];
   if (native && FS() && FS().addListener) FS().addListener('progress', (p) => { const m = /_online\/(\d+)\/(\d{3})\.mp3/.exec(p.url ? '' : ''); });
+  /* صفحات المصحف المصوّرة: من الإنترنت، أو من الهاتف إن نُزّلت */
+  const PAGE_SRC = ['https://raw.githubusercontent.com/ayman-97/quran-kareem-app/pages/', 'https://cdn.jsdelivr.net/gh/ayman-97/quran-kareem-app@pages/'];
+  window.PAGE_SRC = PAGE_SRC;
   window.mobileUrl = (rel) => {
+    const pm = /^PAGE:(\d+)$/.exec(rel);
+    if (pm) {
+      if (localStorage.getItem('k_pagesLocal') === 'true' && dataUri && Cap.convertFileSrc) return Cap.convertFileSrc(dataUri + '/_pages/' + pm[1] + '.webp');
+      return PAGE_SRC[0] + pm[1] + '.webp';
+    }
     if (/^_online\//.test(rel) && dataUri && Cap.convertFileSrc) return Cap.convertFileSrc(dataUri + '/' + rel);
     return rel;
   };
@@ -148,7 +156,7 @@
     async catalogue() {
       const pages = await local('data/pages.json');
       const surahs = pages.map((pg, i) => ({ n: i + 1, name: SURAH_NAMES[i], pages: pg, start: pg[0], end: pg[pg.length - 1] }));
-      return { ok: true, root: 'app', surahs, pageImage: null, audio: { reciters: [], playlists: [] }, library: [], pdfs: [], tools: [] };
+      return { ok: true, root: 'app', surahs, pageImage: 'PAGE:%d', audio: { reciters: [], playlists: [] }, library: [], pdfs: [], tools: [] };
     },
     titleBar() {},
     pickRoot: async () => ({ ok: false }),

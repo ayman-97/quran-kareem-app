@@ -300,6 +300,70 @@
     $('#updLater').onclick = () => o.remove();
     $('#updNow').onclick = async () => { $('#updNow').disabled = true; $('#updSt2').textContent = 'جارٍ التنزيل…'; await doUpdate(); $('#updSt2').textContent = $('#updSt') ? $('#updSt').textContent : 'اضغط «تحديث» في نافذة التثبيت.'; $('#updNow').disabled = false; };
   }
+  /* ---------- صفحات المصحف المصوّرة ---------- */
+  (function pagesImg() {
+    const imgs = ['#pageImg', '#pageImg2'].map((q) => $(q)).filter(Boolean);
+    const fr = $('.page-frame'); if (!fr) return;
+    const msg = document.createElement('div'); msg.className = 'pg-load hidden'; fr.style.position = 'relative'; fr.appendChild(msg);
+    const show = (h) => { msg.innerHTML = h; msg.classList.toggle('hidden', !h); };
+    imgs.forEach((im) => {
+      im.addEventListener('load', () => { im.removeAttribute('data-err'); show(''); });
+      im.addEventListener('error', () => {
+        if (!im.src || window.textMode) return;
+        const S = window.PAGE_SRC || [];
+        if (S[1] && im.src.startsWith(S[0])) { im.src = S[1] + im.src.slice(S[0].length); return; }
+        if (/_pages\//.test(im.src)) { localStorage.setItem('k_pagesLocal', 'false'); setPage(page, true); return; }
+        im.setAttribute('data-err', '1');
+        show(`${ic('wifi-off')}<div>تعذّر تحميل الصفحة. تحتاج الصفحات المصوّرة إلى الإنترنت أول مرة،<br>أو نزّلها كلها من الإعدادات لتعمل دون إنترنت.</div><button id="pgToText">${ic('type')} العرض كنص</button>`);
+        const b = $('#pgToText'); if (b) b.onclick = () => { show(''); window.setTextMode(true); };
+      });
+    });
+    const mo = new MutationObserver(() => { if (window.textMode) show(''); else if (imgs[0] && !imgs[0].complete) show(`<div>جارٍ تحميل الصفحة…</div>`); });
+    imgs[0] && mo.observe(imgs[0], { attributes: true, attributeFilter: ['src'] });
+  })();
+
+  // تنزيل صفحات المصحف للقراءة دون إنترنت
+  let pgBusy = false;
+  async function downloadPages(onProg) {
+    if (pgBusy || !native || !FS()) return; pgBusy = true;
+    const S = window.PAGE_SRC; let done = 0, fail = 0;
+    const exists = async (n) => { try { await FS().stat({ path: `_pages/${n}.webp`, directory: 'DATA' }); return true; } catch { return false; } };
+    const queue = Array.from({ length: 604 }, (_, i) => i + 1);
+    const worker = async () => {
+      while (queue.length) {
+        const n = queue.shift();
+        if (!(await exists(n))) {
+          let ok = false;
+          for (const base of S) { try { await FS().downloadFile({ url: base + n + '.webp', path: `_pages/${n}.webp`, directory: 'DATA', recursive: true }); ok = true; break; } catch {} }
+          if (!ok) fail++;
+        }
+        done++; onProg(done, fail);
+      }
+    };
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    pgBusy = false;
+    if (!fail) { localStorage.setItem('k_pagesLocal', 'true'); if (!window.textMode) setPage(page, true); }
+    return fail;
+  }
+  document.addEventListener('viewshown', (e) => {
+    if (e.detail !== 'settings' || !native) return;
+    setTimeout(() => {
+      const row = $('#stMode') && $('#stMode').closest('.set-row'); if (!row || $('#pgDlRow')) return;
+      const r = document.createElement('div'); r.className = 'set-row'; r.id = 'pgDlRow'; r.style.display = 'block';
+      const local = localStorage.getItem('k_pagesLocal') === 'true';
+      r.innerHTML = `<div class="lb"><b>الصفحات المصوّرة دون إنترنت</b><span>${local ? 'نُزّلت صفحات المصحف كلها، وتعمل دون إنترنت.' : 'تُحمَّل الصفحة من الإنترنت عند فتحها. نزّلها كلها مرة واحدة (نحو ٦٤ ميغابايت) لتعمل دون إنترنت.'}</span></div>
+        <div class="pg-dl"><button id="pgDlBtn"${local ? ' class="hidden"' : ''}>${ic('download')} تنزيل الصفحات</button><div class="upd-bar hidden" id="pgDlBar"><i></i></div><div class="upd-st" id="pgDlSt"></div></div>`;
+      row.after(r);
+      $('#pgDlBtn').onclick = async () => {
+        $('#pgDlBtn').disabled = true; $('#pgDlBar').classList.remove('hidden');
+        const fail = await downloadPages((d, f) => { $('#pgDlBar i').style.width = (d / 604 * 100) + '%'; $('#pgDlSt').textContent = `جارٍ التنزيل… ${AR(d)} / ٦٠٤${f ? ` (تعذّر ${AR(f)})` : ''}`; });
+        $('#pgDlBtn').disabled = false;
+        if (fail) $('#pgDlSt').textContent = `تعذّر تنزيل ${AR(fail)} صفحة. تحقق من الإنترنت ثم اضغط «تنزيل الصفحات» مرة أخرى لإكمالها.`;
+        else { $('#pgDlSt').textContent = 'اكتمل التنزيل، والمصحف المصوّر يعمل الآن دون إنترنت.'; $('#pgDlBtn').classList.add('hidden'); toast('نُزّلت صفحات المصحف'); }
+      };
+    }, 80);
+  });
+
   // قسم التحديثات في الإعدادات
   document.addEventListener('viewshown', (e) => {
     if (e.detail !== 'settings' || !native) return;

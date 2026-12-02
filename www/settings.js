@@ -24,7 +24,7 @@
       </div>
 
       <div class="set-sec"><h3>${ic('book-open')} المصحف</h3>
-        ${window.IS_MOBILE ? '' : row('طريقة العرض', 'صور المصحف الأصلية، أو نص قابل للتحديد والنسخ', `<div class="seg" id="stMode"><button data-v="img" class="${tm ? '' : 'on'}">${ic('image')}صورة</button><button data-v="text" class="${tm ? 'on' : ''}">${ic('type')}نص</button></div>`)}
+        ${window.IS_MOBILE ? row('عرض المصحف', 'صفحة كاملة كالمصحف الورقي، أو نص بألوان التجويد يمكن تكبيره ونسخه', `<div class="seg" id="stMode"><button data-v="img" class="${tm ? '' : 'on'}">${ic('book-open')}صفحة كاملة</button><button data-v="text" class="${tm ? 'on' : ''}">${ic('type')}نص</button></div>`) : row('طريقة العرض', 'صور المصحف الأصلية، أو نص قابل للتحديد والنسخ', `<div class="seg" id="stMode"><button data-v="img" class="${tm ? '' : 'on'}">${ic('image')}صورة</button><button data-v="text" class="${tm ? 'on' : ''}">${ic('type')}نص</button></div>`)}
         ${row('ألوان التجويد', 'تلوين أحكام التجويد في وضع النص', sw('stTaj', taj))}
         ${row('حجم خط المصحف النصي', '', stepper('stTextSize', store.get('textSize', 27), ' px'))}
         ${window.IS_MOBILE ? '' : row('عرض صفحتين متقابلتين', 'كالمصحف الورقي المفتوح', sw('stSpread', spread))}

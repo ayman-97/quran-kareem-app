@@ -8,7 +8,7 @@
     d: ['#A1A1A1', 'إدغام متجانسين'], b: ['#A1A1A1', 'إدغام متقاربين'], g: ['#FF7E1E', 'غنة (حركتان)']
   };
   const LEGEND = [['g', 'غنة'], ['f', 'إخفاء'], ['a', 'إدغام بغنة'], ['u', 'إدغام بلا غنة'], ['i', 'إقلاب'], ['q', 'قلقلة'], ['n', 'مد طبيعي'], ['p', 'مد جائز'], ['o', 'مد واجب'], ['m', 'مد لازم'], ['h', 'لا يُنطق']];
-  window.textMode = window.IS_MOBILE ? true : store.get('textMode', false);
+  window.textMode = store.get('textMode', !!window.IS_MOBILE);
   let tsize = store.get('textSize', 27);
   let colors = store.get('tajColors', true);
   const cache = {};
@@ -204,8 +204,9 @@
 
   function setTextMode(on) {
     window.textMode = on; store.set('textMode', on);
-    $('#textModeBtn').innerHTML = ic(on ? 'image' : 'type');
-    $('#textModeBtn').title = on ? 'عرض الصفحة كصورة' : 'عرض الصفحة كنص قابل للنسخ مع ألوان التجويد';
+    $('#textModeBtn').innerHTML = ic(on ? (window.IS_MOBILE ? 'book-open' : 'image') : 'type');
+    $('#textModeBtn').title = on ? (window.IS_MOBILE ? 'عرض الصفحة كاملة كالمصحف' : 'عرض الصفحة كصورة') : 'عرض الصفحة كنص قابل للنسخ مع ألوان التجويد';
+    if ($('#stMode')) $$('#stMode button').forEach((x) => x.classList.toggle('on', (x.dataset.v === 'text') === on));
     $('#textModeBtn').classList.toggle('on', on);
     $('#tajLegend').classList.toggle('hidden', !on || !store.get('legendOpen', false));
     $('.page-frame').classList.toggle('text', on);

@@ -100,12 +100,15 @@ html.mobile #view-mushaf > .side .list .item .meta{display:block}
 html.mobile #view-mushaf > .side .list .item .name{font-size:19px}
 .m-shade{display:none}
 html.mobile body.drawer-open .m-shade{display:block;position:fixed;inset:56px 0 0 0;background:rgba(10,30,24,.45);z-index:39}
-html.mobile .mtool{gap:6px;padding:6px 8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+html.mobile .mtool{gap:6px;padding:6px 8px 4px;flex-wrap:wrap;row-gap:4px}
 html.mobile .mtool::-webkit-scrollbar{display:none}
 html.mobile .mtool .group{flex:none}
+html.mobile .mtool .group:nth-child(3){flex:1 1 0;min-width:0}
+html.mobile .mtool .group:nth-child(3) #reciterSel{flex:1 1 0;min-width:0;max-width:none;width:0}
 html.mobile .mtool .group:nth-child(2){display:none}
 html.mobile .mtool .tool-spacer{display:none}
-html.mobile #textModeBtn,html.mobile #spreadBtn,html.mobile #tafsirToggle,html.mobile #focusBtn,html.mobile .edge{display:none!important}
+html.mobile #spreadBtn,html.mobile #tafsirToggle,html.mobile #focusBtn,html.mobile .edge{display:none!important}
+html.mobile .mtool .group.icons{flex:1 1 100%;justify-content:space-around;border-top:1px solid var(--line);padding-top:4px}
 html.mobile .mtool .ib{width:38px;height:38px;padding:0;display:flex;align-items:center;justify-content:center}
 html.mobile .mtool .pg input{width:52px}
 html.mobile .mtool #reciterSel{max-width:118px}
@@ -252,3 +255,12 @@ html.mobile .qibla.aligned .qb-ring{stroke:#2f8a6b;stroke-width:5}
 html.mobile .m-loc{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:-6px 0 14px}
 html.mobile .m-loc button{display:inline-flex;align-items:center;gap:6px}
 html.mobile .m-loc-auto{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+
+/* عرض الصفحة كاملة كالمصحف */
+html.mobile .page-frame:not(.text){padding:4px;width:100%;height:100%}
+html.mobile .page-frame:not(.text) img{height:auto;width:auto;max-width:100%;max-height:100%;object-fit:contain}
+html.mobile .page-stage.zoomed .page-frame:not(.text) img{max-height:none;max-width:none;width:auto}
+html.mobile .page-frame:not(.text) img[data-err]{min-height:120px}
+.pg-load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:var(--muted);text-align:center;padding:20px;pointer-events:none}
+.pg-load button{pointer-events:auto}
+.pg-dl{margin-top:8px}
