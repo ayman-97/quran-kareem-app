@@ -204,12 +204,13 @@
 
   function setTextMode(on) {
     window.textMode = on; store.set('textMode', on);
-    $('#textModeBtn').innerHTML = ic(on ? (window.IS_MOBILE ? 'book-open' : 'image') : 'type');
-    $('#textModeBtn').title = on ? (window.IS_MOBILE ? 'عرض الصفحة كاملة كالمصحف' : 'عرض الصفحة كصورة') : 'عرض الصفحة كنص قابل للنسخ مع ألوان التجويد';
-    if ($('#stMode')) $$('#stMode button').forEach((x) => x.classList.toggle('on', (x.dataset.v === 'text') === on));
+    const pst = window.IS_MOBILE ? 'qpc' : store.get('pageStyle', 'qpc');
+    $('#textModeBtn').innerHTML = ic(on ? (pst === 'qpc' ? 'book-open' : 'image') : 'type');
+    $('#textModeBtn').title = on ? (pst === 'qpc' ? 'عرض الصفحة كاملة كالمصحف' : 'عرض الصفحة كصورة') : 'عرض الصفحة كنص قابل للنسخ مع ألوان التجويد';
+    if ($('#stMode')) $$('#stMode button').forEach((x) => x.classList.toggle('on', on ? x.dataset.v === 'text' : x.dataset.v === pst));
     $('#textModeBtn').classList.toggle('on', on);
     $('#tajLegend').classList.toggle('hidden', !on || !store.get('legendOpen', false));
-    const qpc = !on && !!window.renderQpc;
+    const qpc = !!(window.qpcOn && window.qpcOn());
     $('.page-frame').classList.toggle('text', on || qpc);
     $('.page-frame').classList.toggle('qpc', qpc);
     $('#textPages').classList.toggle('hidden', !on && !qpc);

@@ -1,9 +1,10 @@
 'use strict';
-/* عرض الصفحة كاملة كمصحف المدينة (الهاتف): نص مرسوم بخطوط مجمع الملك فهد لكل صفحة، ملوّن بالتجويد */
+/* عرض الصفحة كاملة كمصحف المدينة: نص مرسوم بخطوط مجمع الملك فهد لكل صفحة، ملوّن بالتجويد */
 (function () {
-  if (!window.IS_MOBILE) return;
+  // في الحاسوب: «صفحة المصحف» (هذا العرض) أو «صورة» حسب الإعداد، وفي الهاتف دائماً هذا العرض بدل الصورة
+  window.qpcOn = () => !window.textMode && (window.IS_MOBILE || store.get('pageStyle', 'qpc') === 'qpc');
   const REMOTE = ['https://raw.githubusercontent.com/ayman-97/quran-kareem-app/pages/qpc/', 'https://cdn.jsdelivr.net/gh/ayman-97/quran-kareem-app@pages/qpc/'];
-  const base = () => (window.qpcLocalBase && window.qpcLocalBase()) || REMOTE[0];
+  const base = () => (window.IS_MOBILE ? (window.qpcLocalBase && window.qpcLocalBase()) : 'kalam://c/qpc/') || REMOTE[0];
   const dataC = {}, fontC = {}, tajC = {};
   let zoomQ = store.get('qpcZoom', 1), cur = 0;
 
@@ -90,57 +91,66 @@
 
   /* حجم الخط: أطول سطر يملأ العرض، والصفحة كلها تسع الشاشة */
   function fit(el) {
-    const bd = el.querySelector('.qbody'); if (!bd || el.clientWidth < 50) return;
+    const bd = el.querySelector('.qbody'), box = $('#textPages'); if (!bd || !box || box.clientWidth < 50) return;
+    const nP = box.querySelectorAll('.qpage').length || 1, cs = getComputedStyle(el);
+    const px = (k) => parseFloat(cs[k]) || 0;
+    const chromeW = px('borderLeftWidth') + px('borderRightWidth') + px('paddingLeft') + px('paddingRight');
+    const chromeH = px('borderTopWidth') + px('borderBottomWidth') + px('paddingTop') + px('paddingBottom');
     bd.style.fontSize = '100px';
     const lines = [...bd.querySelectorAll('.qline:not(.qhd):not(.qbas)')];
     let maxW = 0;
     lines.forEach((ln) => { let w = 0; ln.querySelectorAll('.qw').forEach((x) => { w += x.getBoundingClientRect().width; }); if (w > maxW) maxW = w; });
     if (!maxW) return;
     const n = bd.children.length;
-    const availW = el.clientWidth - 8;
-    const extra = (el.querySelector('.qtop').offsetHeight || 0) + (el.querySelector('.qno').offsetHeight || 0) + 16;
-    const availH = el.clientHeight - extra;
+    const availW = (box.clientWidth - (nP - 1) * 12) / nP - chromeW - 4;
+    const extra = (el.querySelector('.qtop').offsetHeight || 0) + (el.querySelector('.qno').offsetHeight || 0) + 8;
+    const availH = box.clientHeight - chromeH - extra - 4;
     const fsW = 100 * availW / (maxW * 1.04), fsH = availH / (n * 1.72);
     // الشاشة العريضة القصيرة (الهاتف بالعرض): يملأ العرض ويُمرَّر بدل تصغير الصفحة جداً
-    const scroll = fsH < fsW * 0.6;
-    let fs = (scroll ? Math.min(fsW, 34) : Math.min(fsW, fsH));
+    const scroll = !!window.IS_MOBILE && fsH < fsW * 0.6;
+    let fs = (scroll ? Math.min(fsW, 34) : Math.min(fsW, fsH, 64));
     fs = Math.max(10, fs) * zoomQ;
     bd.style.fontSize = fs + 'px';
     bd.style.setProperty('--lw', (maxW * fs / 100 * 1.04) + 'px');
     el.classList.toggle('zoomed', zoomQ > 1 || scroll);
   }
 
-  async function render(p) {
-    cur = p;
+  async function render(pages) {
+    const key = pages.join(','); cur = key;
     const box = $('#textPages');
-    box.innerHTML = `<div class="tpage qpage" data-n="${p}"><div class="tload">جارٍ تحميل الصفحة ${AR(p)}…</div></div>`;
-    const el = box.firstChild;
-    loadTaj(p);
-    try {
-      const [d] = await Promise.all([pageData(p), pageFont(p), font('QSUR', 'sura_names.woff2'), p > 1 ? font('QPC1', 'p1.woff2') : null]);
-      if (cur !== p || !el.isConnected) return;
-      el.innerHTML = html(p, layout(p, d));
-      fit(el); requestAnimationFrame(() => fit(el));
-      const t = el.querySelector('.ay.playing, .ay.hl');
-      if (t && zoomQ > 1) t.scrollIntoView({ block: 'center' });
-      preload(p);
-    } catch (e) {
-      if (cur !== p || !el.isConnected) return;
-      el.innerHTML = `<div class="tload">تعذّر تحميل الصفحة.<br>يحتاج عرض الصفحة كاملة إلى الإنترنت أول مرة تُفتح فيها الصفحة،<br>أو نزّل الصفحات كلها من الإعدادات لتعمل دون إنترنت.<br><br><button class="primary" id="qRetry">إعادة المحاولة</button> <button id="qText">العرض كنص</button></div>`;
-      $('#qRetry').onclick = () => render(p);
-      $('#qText').onclick = () => window.setTextMode(true);
-    }
+    box.innerHTML = pages.map((p) => `<div class="tpage qpage" data-n="${p}"><div class="tload">جارٍ تحميل الصفحة ${AR(p)}…</div></div>`).join('');
+    await Promise.all(pages.map(async (p) => {
+      const el = box.querySelector(`.qpage[data-n="${p}"]`);
+      loadTaj(p);
+      try {
+        const [d] = await Promise.all([pageData(p), pageFont(p), font('QSUR', 'sura_names.woff2'), p > 1 ? font('QPC1', 'p1.woff2') : null]);
+        if (cur !== key || !el.isConnected) return;
+        el.innerHTML = html(p, layout(p, d));
+        fit(el); requestAnimationFrame(() => fit(el));
+        const t = el.querySelector('.ay.playing, .ay.hl');
+        if (t && el.classList.contains('zoomed')) t.scrollIntoView({ block: 'center' });
+        preload(p);
+      } catch (e) {
+        if (cur !== key || !el.isConnected) return;
+        const alt = window.IS_MOBILE ? '' : ' <button data-qimg>عرض صورة الصفحة</button>';
+        el.innerHTML = `<div class="tload">تعذّر تحميل الصفحة.<br>${window.IS_MOBILE ? 'يحتاج عرض الصفحة كاملة إلى الإنترنت أول مرة تُفتح فيها الصفحة،<br>أو نزّل الصفحات كلها من الإعدادات لتعمل دون إنترنت.' : 'لم تُعثر على خطوط المصحف في مجلد البرنامج، وتعذّر تنزيلها من الإنترنت.'}<br><br><button class="primary" data-qretry>إعادة المحاولة</button> <button data-qtext>العرض كنص</button>${alt}</div>`;
+        el.querySelector('[data-qretry]').onclick = () => render(pages);
+        el.querySelector('[data-qtext]').onclick = () => window.setTextMode(true);
+        const im = el.querySelector('[data-qimg]'); if (im) im.onclick = () => { store.set('pageStyle', 'img'); window.setTextMode(false); };
+      }
+    }));
   }
-  window.renderQpc = (p) => render(Math.max(1, Math.min(604, +p || 1)));
-  const refit = () => { const el = $('#textPages .qpage'); if (el) fit(el); };
+  window.renderQpc = (pages) => render((Array.isArray(pages) ? pages : [pages]).map((p) => Math.max(1, Math.min(604, +p || 1))));
+  const refit = () => $$('#textPages .qpage').forEach(fit);
   window.addEventListener('resize', refit);
   try { new ResizeObserver(refit).observe($('#textPages')); } catch {}
   document.addEventListener('viewshown', (e) => { if (e.detail === 'mushaf') setTimeout(refit, 60); });
+  document.addEventListener('fullscreenchange', () => setTimeout(refit, 300));
 
   // التكبير والتصغير في هذا الوضع
   const zoomBy = (dz) => { zoomQ = Math.max(1, Math.min(2.5, Math.round((zoomQ + dz) * 10) / 10)); store.set('qpcZoom', zoomQ); refit(); };
-  $('#zoomIn').addEventListener('click', (e) => { if (!window.textMode) { e.stopImmediatePropagation(); zoomBy(0.25); } }, true);
-  $('#zoomOut').addEventListener('click', (e) => { if (!window.textMode) { e.stopImmediatePropagation(); zoomBy(-0.25); } }, true);
+  $('#zoomIn').addEventListener('click', (e) => { if (window.qpcOn()) { e.stopImmediatePropagation(); zoomBy(0.25); } }, true);
+  $('#zoomOut').addEventListener('click', (e) => { if (window.qpcOn()) { e.stopImmediatePropagation(); zoomBy(-0.25); } }, true);
 
   // تنزيل كل الصفحات للعمل دون إنترنت (تُستدعى من الإعدادات)
   window.qpcFiles = () => { const f = ['sura_names.woff2']; for (let p = 1; p <= 604; p++) f.push(p + '.json', 'p' + p + '.woff2'); return f; };

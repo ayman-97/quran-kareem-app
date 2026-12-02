@@ -78,7 +78,7 @@ window.verseEdForName = (name) => {
   window.playVerses = (ed, s, a) => {
     store.set('verseEd', ed);
     if (!s) { const first = firstAyahOfPage(spread ? pairStart(page) : page); s = first.s; a = first.a; }
-    if (!window.textMode && !window.renderQpc) toast('تتبّع الآية يظهر في وضع «نص»');
+    if (!window.textMode && !(window.qpcOn && window.qpcOn())) toast('تتبّع الآية يظهر في وضع «نص» أو «صفحة المصحف»');
     playQueue(verseQueue(ed, s, a));
   };
   function firstAyahOfPage(p) {
@@ -136,7 +136,7 @@ window.verseEdForName = (name) => {
     window.hlAyah = { s: +it.dataset.s, a: +it.dataset.a };
     $('#searchOverlay').classList.add('hidden');
     showView('mushaf');
-    if (!window.textMode) $('#textModeBtn').click();
+    if (!window.textMode && !(window.qpcOn && window.qpcOn())) $('#textModeBtn').click();
     setPage(+it.dataset.p);
     setTimeout(applyMarks, 400);
   };

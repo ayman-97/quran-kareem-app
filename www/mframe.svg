@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<path fill-rule="evenodd" fill="#1f5f4a" d="M3 3H117V117H3Z M27 27V93H93V27Z"/>
+<rect x="1.5" y="1.5" width="117.0" height="117.0" fill="none" stroke="#b8923f" stroke-width="2.6"/>
+<rect x="4.6" y="4.6" width="110.8" height="110.8" fill="none" stroke="#e3c06a" stroke-width="0.9"/>
+<rect x="25.4" y="25.4" width="69.2" height="69.2" fill="none" stroke="#e3c06a" stroke-width="0.9"/>
+<rect x="28.2" y="28.2" width="63.6" height="63.6" fill="none" stroke="#b8923f" stroke-width="2"/>
+<rect x="31.2" y="31.2" width="57.6" height="57.6" fill="none" stroke="#c9a24b" stroke-width="0.7"/>
+<path d="M40 15.0 L45 10.5 L50 15.0 L45 19.5 Z" fill="#c9a24b" stroke="#8a6d1f" stroke-width=".4"/>
+<path d="M40 105.0 L45 100.5 L50 105.0 L45 109.5 Z" fill="#c9a24b" stroke="#8a6d1f" stroke-width=".4"/>
+<path d="M10.0 45 L15.0 40.5 L20.0 45 L15.0 49.5 Z" fill="#c9a24b" stroke="#8a6d1f" stroke-width=".4"/>
+<path d="M100.0 45 L105.0 40.5 L110.0 45 L105.0 49.5 Z" fill="#c9a24b" stroke="#8a6d1f" stroke-width=".4"/>
+<path d="M70 15.0 L75 10.5 L80 15.0 L75 19.5 Z" fill="#c9a24b" stroke="#8a6d1f" stroke-width=".4"/>
+<path d="M70 105.0 L75 100.5 L80 105.0 L75 109.5 Z" fill="#c9a24b" stroke="#8a6d1f" stroke-width=".4"/>
+<path d="M10.0 75 L15.0 70.5 L20.0 75 L15.0 79.5 Z" fill="#c9a24b" stroke="#8a6d1f" stroke-width=".4"/>
+<path d="M100.0 75 L105.0 70.5 L110.0 75 L105.0 79.5 Z" fill="#c9a24b" stroke="#8a6d1f" stroke-width=".4"/>
+<polygon points="69.00,15.00 64.57,16.89 66.36,21.36 61.89,19.57 60.00,24.00 58.11,19.57 53.64,21.36 55.43,16.89 51.00,15.00 55.43,13.11 53.64,8.64 58.11,10.43 60.00,6.00 61.89,10.43 66.36,8.64 64.57,13.11" fill="#e3c06a" stroke="#8a6d1f" stroke-width=".5"/><circle cx="60" cy="15.0" r="2.88" fill="#1f5f4a" stroke="#8a6d1f" stroke-width=".4"/>
+<polygon points="69.00,105.00 64.57,106.89 66.36,111.36 61.89,109.57 60.00,114.00 58.11,109.57 53.64,111.36 55.43,106.89 51.00,105.00 55.43,103.11 53.64,98.64 58.11,100.43 60.00,96.00 61.89,100.43 66.36,98.64 64.57,103.11" fill="#e3c06a" stroke="#8a6d1f" stroke-width=".5"/><circle cx="60" cy="105.0" r="2.88" fill="#1f5f4a" stroke="#8a6d1f" stroke-width=".4"/>
+<polygon points="24.00,60.00 19.57,61.89 21.36,66.36 16.89,64.57 15.00,69.00 13.11,64.57 8.64,66.36 10.43,61.89 6.00,60.00 10.43,58.11 8.64,53.64 13.11,55.43 15.00,51.00 16.89,55.43 21.36,53.64 19.57,58.11" fill="#e3c06a" stroke="#8a6d1f" stroke-width=".5"/><circle cx="15.0" cy="60" r="2.88" fill="#1f5f4a" stroke="#8a6d1f" stroke-width=".4"/>
+<polygon points="114.00,60.00 109.57,61.89 111.36,66.36 106.89,64.57 105.00,69.00 103.11,64.57 98.64,66.36 100.43,61.89 96.00,60.00 100.43,58.11 98.64,53.64 103.11,55.43 105.00,51.00 106.89,55.43 111.36,53.64 109.57,58.11" fill="#e3c06a" stroke="#8a6d1f" stroke-width=".5"/><circle cx="105.0" cy="60" r="2.88" fill="#1f5f4a" stroke="#8a6d1f" stroke-width=".4"/>
+<circle cx="15.0" cy="15.0" r="12.5" fill="#14533f" stroke="#e3c06a" stroke-width="1.4"/>
+<polygon points="25.50,15.00 20.34,17.21 22.42,22.42 17.21,20.34 15.00,25.50 12.79,20.34 7.58,22.42 9.66,17.21 4.50,15.00 9.66,12.79 7.58,7.58 12.79,9.66 15.00,4.50 17.21,9.66 22.42,7.58 20.34,12.79" fill="#f1d98f" stroke="#8a6d1f" stroke-width=".5"/><circle cx="15.0" cy="15.0" r="3.36" fill="#1f5f4a" stroke="#8a6d1f" stroke-width=".4"/>
+<circle cx="105.0" cy="15.0" r="12.5" fill="#14533f" stroke="#e3c06a" stroke-width="1.4"/>
+<polygon points="115.50,15.00 110.34,17.21 112.42,22.42 107.21,20.34 105.00,25.50 102.79,20.34 97.58,22.42 99.66,17.21 94.50,15.00 99.66,12.79 97.58,7.58 102.79,9.66 105.00,4.50 107.21,9.66 112.42,7.58 110.34,12.79" fill="#f1d98f" stroke="#8a6d1f" stroke-width=".5"/><circle cx="105.0" cy="15.0" r="3.36" fill="#1f5f4a" stroke="#8a6d1f" stroke-width=".4"/>
+<circle cx="15.0" cy="105.0" r="12.5" fill="#14533f" stroke="#e3c06a" stroke-width="1.4"/>
+<polygon points="25.50,105.00 20.34,107.21 22.42,112.42 17.21,110.34 15.00,115.50 12.79,110.34 7.58,112.42 9.66,107.21 4.50,105.00 9.66,102.79 7.58,97.58 12.79,99.66 15.00,94.50 17.21,99.66 22.42,97.58 20.34,102.79" fill="#f1d98f" stroke="#8a6d1f" stroke-width=".5"/><circle cx="15.0" cy="105.0" r="3.36" fill="#1f5f4a" stroke="#8a6d1f" stroke-width=".4"/>
+<circle cx="105.0" cy="105.0" r="12.5" fill="#14533f" stroke="#e3c06a" stroke-width="1.4"/>
+<polygon points="115.50,105.00 110.34,107.21 112.42,112.42 107.21,110.34 105.00,115.50 102.79,110.34 97.58,112.42 99.66,107.21 94.50,105.00 99.66,102.79 97.58,97.58 102.79,99.66 105.00,94.50 107.21,99.66 112.42,97.58 110.34,102.79" fill="#f1d98f" stroke="#8a6d1f" stroke-width=".5"/><circle cx="105.0" cy="105.0" r="3.36" fill="#1f5f4a" stroke="#8a6d1f" stroke-width=".4"/>
+</svg>
