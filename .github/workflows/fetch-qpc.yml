@@ -1,0 +1,34 @@
+name: تنزيل خطوط المصحف وبيانات صفحاته
+
+on:
+  push:
+    branches: [main]
+    paths: ['tools/qpc.trigger']
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: تنزيل
+        run: node tools/fetch-qpc.mjs out
+      - name: حفظ في فرع الصفحات
+        run: |
+          git fetch origin pages
+          git worktree add pg origin/pages
+          cd pg
+          git checkout -B pages
+          git rm -q --ignore-unmatch '*.webp'
+          mkdir -p qpc && cp ../out/* qpc/
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -qm "خطوط مصحف المدينة وبيانات الصفحات (بدل الصور)" || echo nothing
+          git push origin pages
+          ls qpc | wc -l
+          du -sh qpc
