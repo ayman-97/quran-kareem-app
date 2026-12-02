@@ -209,8 +209,10 @@
     if ($('#stMode')) $$('#stMode button').forEach((x) => x.classList.toggle('on', (x.dataset.v === 'text') === on));
     $('#textModeBtn').classList.toggle('on', on);
     $('#tajLegend').classList.toggle('hidden', !on || !store.get('legendOpen', false));
-    $('.page-frame').classList.toggle('text', on);
-    $('#textPages').classList.toggle('hidden', !on);
+    const qpc = !on && !!window.renderQpc;
+    $('.page-frame').classList.toggle('text', on || qpc);
+    $('.page-frame').classList.toggle('qpc', qpc);
+    $('#textPages').classList.toggle('hidden', !on && !qpc);
     if (typeof C !== 'undefined' && C && C.ok) setPage(page, true);
   }
   $('#textModeBtn').onclick = () => setTextMode(!window.textMode);

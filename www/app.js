@@ -114,6 +114,7 @@ function setPage(p, initial) {
   }
   $('.page-frame').classList.toggle('spread', spread);
   if (window.textMode && window.renderText) window.renderText(spread && o2 !== o ? [o, o2] : [p]);
+  else if (window.renderQpc) window.renderQpc(p);
   $('#pageInput').value = p; $('#tPage').value = p;
   const ss = pageSurahs[p] || [];
   const ssView = spread ? [...new Set([...(pageSurahs[o] || []), ...(pageSurahs[o2] || [])])] : ss;

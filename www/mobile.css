@@ -256,11 +256,24 @@ html.mobile .m-loc{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margi
 html.mobile .m-loc button{display:inline-flex;align-items:center;gap:6px}
 html.mobile .m-loc-auto{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
 
-/* عرض الصفحة كاملة كالمصحف */
-html.mobile .page-frame:not(.text){padding:4px;width:100%;height:100%}
-html.mobile .page-frame:not(.text) img{height:auto;width:auto;max-width:100%;max-height:100%;object-fit:contain}
-html.mobile .page-stage.zoomed .page-frame:not(.text) img{max-height:none;max-width:none;width:auto}
-html.mobile .page-frame:not(.text) img[data-err]{min-height:120px}
-.pg-load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:var(--muted);text-align:center;padding:20px;pointer-events:none}
-.pg-load button{pointer-events:auto}
+/* عرض الصفحة كاملة كمصحف المدينة */
+html.mobile .page-frame.qpc{padding:0}
+.qpage{display:flex;flex-direction:column;justify-content:center;height:100%;overflow:auto;padding:6px 4px 4px!important;border-width:10px!important}
+.qpage.zoomed{justify-content:flex-start;align-items:flex-start}
+.qpage.zoomed .qbody{margin:0;flex:none}
+.qpage.zoomed .qtop,.qpage.zoomed .qno{align-self:stretch}
+.qtop{display:flex;justify-content:space-between;font-family:var(--quran);color:var(--green2);font-size:13px;padding:0 10px 4px;border-bottom:1px solid rgba(201,162,75,.45);margin-bottom:4px}
+.qbody{width:var(--lw,100%);max-width:none;margin:0 auto;direction:rtl;color:#111}
+.qline{display:flex;justify-content:space-between;align-items:center;white-space:nowrap;height:1.72em;line-height:1}
+.qline.center{justify-content:center}
+.qw{display:inline-block;padding:0 .015em;border-radius:.12em;cursor:pointer;transition:background .2s}
+.qw.hl{background:rgba(201,162,75,.28)}
+.qw.playing{background:rgba(35,128,95,.22)}
+.qhd{justify-content:center;font-family:QSUR;font-size:1.2em;color:var(--green2);background:linear-gradient(90deg,transparent,rgba(201,162,75,.18),transparent);border:1px solid rgba(201,162,75,.55);border-radius:.4em;margin:.06em 0;height:1.3em}
+.qhd span{direction:rtl}
+.qbas{font-family:QPC1;justify-content:center;gap:.25em}
+.qno{text-align:center;font-family:var(--quran);color:var(--green2);font-size:13px;margin-top:2px}
+body.night .qbody{color:#f2ead6;font-palette:var(--qpal)}
+body.night .qbas{font-palette:--nQPC1}
+body.night .qw.hl{background:rgba(229,199,122,.25)}
 .pg-dl{margin-top:8px}

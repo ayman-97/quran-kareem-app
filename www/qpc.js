@@ -1,0 +1,148 @@
+'use strict';
+/* عرض الصفحة كاملة كمصحف المدينة (الهاتف): نص مرسوم بخطوط مجمع الملك فهد لكل صفحة، ملوّن بالتجويد */
+(function () {
+  if (!window.IS_MOBILE) return;
+  const REMOTE = ['https://raw.githubusercontent.com/ayman-97/quran-kareem-app/pages/qpc/', 'https://cdn.jsdelivr.net/gh/ayman-97/quran-kareem-app@pages/qpc/'];
+  const base = () => (window.qpcLocalBase && window.qpcLocalBase()) || REMOTE[0];
+  const dataC = {}, fontC = {}, tajC = {};
+  let zoomQ = store.get('qpcZoom', 1), cur = 0;
+
+  async function getJson(name) {
+    const urls = [base() + name, ...REMOTE.filter((u) => u !== base()).map((u) => u + name)];
+    for (const u of urls) { try { const r = await fetch(u); if (r.ok) return await r.json(); } catch {} }
+    throw new Error('net');
+  }
+  function font(fam, file) {
+    if (fontC[fam]) return fontC[fam];
+    const tryLoad = async () => {
+      const urls = [base() + file, ...REMOTE.filter((u) => u !== base()).map((u) => u + file)];
+      for (const u of urls) {
+        try { const f = new FontFace(fam, `url("${u}") format("woff2")`, { display: 'block' }); await f.load(); document.fonts.add(f); palette(fam); return f; } catch {}
+      }
+      delete fontC[fam]; throw new Error('font');
+    };
+    return (fontC[fam] = tryLoad());
+  }
+  // ألوان الليل الجاهزة داخل الخط (اللوحة رقم ١: نص فاتح على خلفية داكنة)
+  let palSheet = null;
+  function palette(fam) {
+    if (!/^QPC\d+$/.test(fam)) return;
+    try { if (!palSheet) { palSheet = document.createElement('style'); document.head.appendChild(palSheet); }
+      palSheet.sheet.insertRule(`@font-palette-values --n${fam} { font-family: ${fam}; base-palette: 1; }`, palSheet.sheet.cssRules.length); } catch {}
+  }
+  const pageData = (p) => dataC[p] || (dataC[p] = getJson(p + '.json').catch((e) => { delete dataC[p]; throw e; }));
+  const pageFont = (p) => font('QPC' + p, 'p' + p + '.woff2');
+  function preload(p) { [p + 1, p - 1].forEach((n) => { if (n >= 1 && n <= 604) { pageData(n).catch(() => {}); pageFont(n).catch(() => {}); } }); }
+
+  // نص الآيات الحقيقي (للنسخ ومشاركة الصورة وعلامات الوقف)
+  function loadTaj(p) {
+    if (tajC[p] || !window.api || !window.api.tajweedPage) return;
+    tajC[p] = window.api.tajweedPage(p).then((r) => { if (r && r.ok) { tajC[p] = r.ayat; } else delete tajC[p]; }).catch(() => { delete tajC[p]; });
+  }
+  window.qpcAyah = (s, a) => {
+    for (const k in tajC) {
+      const arr = tajC[k]; if (!Array.isArray(arr)) continue;
+      const x = arr.find((y) => y.s === s && y.a === a);
+      if (x) { const html = window.tajweedAyahHtml ? window.tajweedAyahHtml(x) : x.t; const d = document.createElement('div'); d.innerHTML = html; return { html, text: d.textContent }; }
+    }
+    return null;
+  };
+
+  /* توزيع الأسطر: السطور الفارغة في البيانات هي عناوين السور والبسملة */
+  function layout(p, d) {
+    const T = p <= 2 ? 8 : 15, rows = [];
+    let lastS = 0;
+    for (let i = 1; i <= T; i++) { const w = d.l[i]; if (w && w.length) lastS = w[w.length - 1][1]; }
+    let i = 1;
+    while (i <= T) {
+      if (d.l[i] && d.l[i].length) { rows.push({ t: 'w', w: d.l[i] }); i++; continue; }
+      let j = i; while (j <= T && !(d.l[j] && d.l[j].length)) j++;
+      const n = j - i, gap = [];
+      if (j <= T) { // عنوان سورة تبدأ بعد هذه الأسطر
+        const S = d.l[j][0][1];
+        const bas = S !== 1 && S !== 9;
+        for (let k = 0; k < n; k++) gap.push({ t: 'blank' });
+        if (bas && n >= 1) gap[n - 1] = { t: 'bas' };
+        const hi = bas ? n - 2 : n - 1; if (hi >= 0) gap[hi] = { t: 'hd', s: S };
+      } else { // في آخر الصفحة: عنوان السورة التالية ثم البسملة
+        const S = Math.min(114, lastS + 1);
+        for (let k = 0; k < n; k++) gap.push({ t: 'blank' });
+        gap[0] = { t: 'hd', s: S }; if (n > 1 && S !== 9) gap[1] = { t: 'bas' };
+      }
+      rows.push(...gap); i = j;
+    }
+    return rows;
+  }
+  const marks = (s, a) => ((window.playAyah && window.playAyah.s === s && window.playAyah.a === a ? ' playing' : '') + (window.hlAyah && window.hlAyah.s === s && window.hlAyah.a === a ? ' hl' : ''));
+  function html(p, rows) {
+    const s0 = (rows.find((r) => r.t === 'w') || { w: [[0, 1]] }).w[0][1];
+    const name = C.surahs[s0 - 1] ? C.surahs[s0 - 1].name : '';
+    const center = p <= 2 ? ' center' : '';
+    const body = rows.map((r) => {
+      if (r.t === 'w') return `<div class="qline${center}">${r.w.map(([c, s, a, e]) => `<span class="ay qw${e ? ' qe' : ''}${marks(s, a)}" data-s="${s}" data-a="${a}">${c}</span>`).join('')}</div>`;
+      if (r.t === 'hd') return `<div class="qline qhd"><span>surah${String(r.s).padStart(3, '0')}</span></div>`;
+      if (r.t === 'bas') return `<div class="qline qbas center"><span>ﱁ</span><span>ﱂ</span><span>ﱃ</span><span>ﱄ</span></div>`;
+      return '<div class="qline"></div>';
+    }).join('');
+    return `<div class="qtop"><span>سورة ${name}</span><span>الجزء ${AR(typeof juzOf === 'function' ? juzOf(p) : 1)}</span></div>
+      <div class="qbody" style="font-family:QPC${p};--qpal:--nQPC${p}">${body}</div><div class="qno">${AR(p)}</div>`;
+  }
+
+  /* حجم الخط: أطول سطر يملأ العرض، والصفحة كلها تسع الشاشة */
+  function fit(el) {
+    const bd = el.querySelector('.qbody'); if (!bd || el.clientWidth < 50) return;
+    bd.style.fontSize = '100px';
+    const lines = [...bd.querySelectorAll('.qline:not(.qhd):not(.qbas)')];
+    let maxW = 0;
+    lines.forEach((ln) => { let w = 0; ln.querySelectorAll('.qw').forEach((x) => { w += x.getBoundingClientRect().width; }); if (w > maxW) maxW = w; });
+    if (!maxW) return;
+    const n = bd.children.length;
+    const availW = el.clientWidth - 8;
+    const extra = (el.querySelector('.qtop').offsetHeight || 0) + (el.querySelector('.qno').offsetHeight || 0) + 16;
+    const availH = el.clientHeight - extra;
+    const fsW = 100 * availW / (maxW * 1.04), fsH = availH / (n * 1.72);
+    // الشاشة العريضة القصيرة (الهاتف بالعرض): يملأ العرض ويُمرَّر بدل تصغير الصفحة جداً
+    const scroll = fsH < fsW * 0.6;
+    let fs = (scroll ? Math.min(fsW, 34) : Math.min(fsW, fsH));
+    fs = Math.max(10, fs) * zoomQ;
+    bd.style.fontSize = fs + 'px';
+    bd.style.setProperty('--lw', (maxW * fs / 100 * 1.04) + 'px');
+    el.classList.toggle('zoomed', zoomQ > 1 || scroll);
+  }
+
+  async function render(p) {
+    cur = p;
+    const box = $('#textPages');
+    box.innerHTML = `<div class="tpage qpage" data-n="${p}"><div class="tload">جارٍ تحميل الصفحة ${AR(p)}…</div></div>`;
+    const el = box.firstChild;
+    loadTaj(p);
+    try {
+      const [d] = await Promise.all([pageData(p), pageFont(p), font('QSUR', 'sura_names.woff2'), p > 1 ? font('QPC1', 'p1.woff2') : null]);
+      if (cur !== p || !el.isConnected) return;
+      el.innerHTML = html(p, layout(p, d));
+      fit(el); requestAnimationFrame(() => fit(el));
+      const t = el.querySelector('.ay.playing, .ay.hl');
+      if (t && zoomQ > 1) t.scrollIntoView({ block: 'center' });
+      preload(p);
+    } catch (e) {
+      if (cur !== p || !el.isConnected) return;
+      el.innerHTML = `<div class="tload">تعذّر تحميل الصفحة.<br>يحتاج عرض الصفحة كاملة إلى الإنترنت أول مرة تُفتح فيها الصفحة،<br>أو نزّل الصفحات كلها من الإعدادات لتعمل دون إنترنت.<br><br><button class="primary" id="qRetry">إعادة المحاولة</button> <button id="qText">العرض كنص</button></div>`;
+      $('#qRetry').onclick = () => render(p);
+      $('#qText').onclick = () => window.setTextMode(true);
+    }
+  }
+  window.renderQpc = (p) => render(Math.max(1, Math.min(604, +p || 1)));
+  const refit = () => { const el = $('#textPages .qpage'); if (el) fit(el); };
+  window.addEventListener('resize', refit);
+  try { new ResizeObserver(refit).observe($('#textPages')); } catch {}
+  document.addEventListener('viewshown', (e) => { if (e.detail === 'mushaf') setTimeout(refit, 60); });
+
+  // التكبير والتصغير في هذا الوضع
+  const zoomBy = (dz) => { zoomQ = Math.max(1, Math.min(2.5, Math.round((zoomQ + dz) * 10) / 10)); store.set('qpcZoom', zoomQ); refit(); };
+  $('#zoomIn').addEventListener('click', (e) => { if (!window.textMode) { e.stopImmediatePropagation(); zoomBy(0.25); } }, true);
+  $('#zoomOut').addEventListener('click', (e) => { if (!window.textMode) { e.stopImmediatePropagation(); zoomBy(-0.25); } }, true);
+
+  // تنزيل كل الصفحات للعمل دون إنترنت (تُستدعى من الإعدادات)
+  window.qpcFiles = () => { const f = ['sura_names.woff2']; for (let p = 1; p <= 604; p++) f.push(p + '.json', 'p' + p + '.woff2'); return f; };
+  window.QPC_REMOTE = REMOTE;
+})();

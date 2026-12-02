@@ -78,7 +78,7 @@ window.verseEdForName = (name) => {
   window.playVerses = (ed, s, a) => {
     store.set('verseEd', ed);
     if (!s) { const first = firstAyahOfPage(spread ? pairStart(page) : page); s = first.s; a = first.a; }
-    if (!window.textMode) toast('تتبّع الآية يظهر في وضع «نص»');
+    if (!window.textMode && !window.renderQpc) toast('تتبّع الآية يظهر في وضع «نص»');
     playQueue(verseQueue(ed, s, a));
   };
   function firstAyahOfPage(p) {
@@ -168,7 +168,11 @@ window.verseEdForName = (name) => {
     if (act === 'mean') openAyahDialog(s, a, 'mean');
     if (act === 'listen') playQueue(verseQueue(curVerseEd(), s, a, true));
     if (act === 'from') playQueue(verseQueue(curVerseEd(), s, a));
-    if (act === 'copy') {
+    if (act === 'copy' && $('#textPages .qpage')) {
+      const t = ayahText(s, a); if (!t) { toast('لم يُحمَّل نص الآية بعد، حاول بعد لحظة'); return; }
+      try { await navigator.clipboard.writeText(t); } catch { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+      toast('نُسخت الآية');
+    } else if (act === 'copy') {
       const spans = $$(`#textPages .ay[data-s="${s}"][data-a="${a}"]`);
       const r = document.createRange(); r.setStartBefore(spans[0]); r.setEndAfter(spans[spans.length - 1]);
       const sl = window.getSelection(); sl.removeAllRanges(); sl.addRange(r);
@@ -181,8 +185,9 @@ window.verseEdForName = (name) => {
     if (act === 'note') openNote(C.surahs[s - 1].pages[a - 1]);
   };
 
-  const ayahHtml = (s, a) => [...$$(`#textPages .ay[data-s="${s}"][data-a="${a}"]`)].map((x) => x.innerHTML).join(' ');
-  const ayahText = (s, a) => [...$$(`#textPages .ay[data-s="${s}"][data-a="${a}"]`)].map((x) => x.textContent).join(' ');
+  const qpcAy = (s, a) => ($('#textPages .qpage') && window.qpcAyah ? window.qpcAyah(s, a) : null);
+  const ayahHtml = (s, a) => { const q = qpcAy(s, a); if (q) return q.html; return [...$$(`#textPages .ay[data-s="${s}"][data-a="${a}"]`)].map((x) => x.innerHTML).join(' '); };
+  const ayahText = (s, a) => { const q = qpcAy(s, a); if (q) return q.text; if ($('#textPages .qpage')) return ''; return [...$$(`#textPages .ay[data-s="${s}"][data-a="${a}"]`)].map((x) => x.textContent).join(' '); };
   /* ---------- share as image ---------- */
   let shareCur = null;
   async function makeCard(theme) {
