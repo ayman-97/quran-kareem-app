@@ -1212,3 +1212,4 @@ body[data-mpaper="antique"]:not(.night) .tpage.qpage{background-color:#f1e2bd;ba
 .dk-au{position:absolute;top:8px;left:8px;width:34px;height:34px;padding:0;border-radius:50%;display:grid;place-items:center;opacity:.8;min-height:0}
 .dk.dk-play{border-color:var(--gold)!important;box-shadow:0 0 0 3px rgba(201,162,75,.25)}
 .dk.dk-play .dk-au{background:var(--green2);color:#fff;border-color:var(--green2);opacity:1}
+body.no-pinfo .page-info{display:none!important}

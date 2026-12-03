@@ -21,7 +21,7 @@
     const shade = document.createElement('i'); shade.className = 'flip-shade'; sheet.appendChild(shade);
     stage.appendChild(sheet);
     const res = orig.apply(this, arguments);
-    const done = () => { sheet.remove(); fr.classList.remove('flip-in'); };
+    const done = () => { sheet.remove(); fr.classList.remove('flip-in'); if (window.qpcRefit) window.qpcRefit(); };
     if (fwd) {
       // التالية: الورقة الحالية تُقلب فوق الصفحة الجديدة
       sheet.classList.add('flip-out');

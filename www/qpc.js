@@ -100,7 +100,7 @@
     bd.style.fontSize = '100px';
     const lines = [...bd.querySelectorAll('.qline:not(.qhd):not(.qbas)')];
     let maxW = 0;
-    lines.forEach((ln) => { let w = 0; ln.querySelectorAll('.qw').forEach((x) => { w += x.getBoundingClientRect().width; }); if (w > maxW) maxW = w; });
+    lines.forEach((ln) => { let w = 0; ln.querySelectorAll('.qw').forEach((x) => { w += x.offsetWidth; }); if (w > maxW) maxW = w; });
     if (!maxW) return;
     const n = bd.children.length;
     const availW = (box.clientWidth - (nP - 1) * 12) / nP - chromeW - 4;
@@ -146,6 +146,7 @@
   }
   window.renderQpc = (pages) => render((Array.isArray(pages) ? pages : [pages]).map((p) => Math.max(1, Math.min(604, +p || 1))));
   const refit = () => $$('#textPages .qpage').forEach(fit);
+  window.qpcRefit = refit;
   window.addEventListener('resize', refit);
   try { new ResizeObserver(refit).observe($('#textPages')); } catch {}
   document.addEventListener('viewshown', (e) => { if (e.detail === 'mushaf') setTimeout(refit, 60); });

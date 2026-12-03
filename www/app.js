@@ -657,12 +657,16 @@ boot().then(() => { if (C && C.ok) { showView(store.get('startView', 'home')); a
 /* ---------- toolbar "more" menu ---------- */
 $('#moreBtn').onclick = (e) => { e.stopPropagation(); $('#mmBg').innerHTML = readBgSwatches('mmBgSw'); bindReadBg('mmBgSw'); $('#moreMenu').classList.toggle('hidden'); };
 document.addEventListener('click', (e) => { if (!e.target.closest('.more-wrap')) $('#moreMenu').classList.add('hidden'); });
-$('#legendBtn').onclick = () => {
-  const open = !store.get('legendOpen', false); store.set('legendOpen', open);
+// شريطا ألوان التجويد ومعلومات الصفحة: مخفيان افتراضياً، ويُظهَران من قائمة النقاط الثلاث
+$('#legendChk').checked = store.get('legendOpen', false);
+$('#legendChk').onchange = (e) => {
+  const open = e.target.checked; store.set('legendOpen', open);
   $('#tajLegend').classList.toggle('hidden', !(open && window.textMode));
-  if (open && !window.textMode) toast('دليل الألوان يظهر في وضع «نص»');
-  $('#moreMenu').classList.add('hidden');
+  if (open && !window.textMode) toast('شريط ألوان التجويد يظهر في وضع «نص»');
 };
+const applyPinfo = (on) => document.body.classList.toggle('no-pinfo', !on);
+$('#pinfoChk').checked = store.get('pageInfoBar', false); applyPinfo($('#pinfoChk').checked);
+$('#pinfoChk').onchange = (e) => { store.set('pageInfoBar', e.target.checked); applyPinfo(e.target.checked); setTimeout(() => window.qpcRefit && window.qpcRefit(), 50); };
 
 /* ---------- recently read ---------- */
 function trackRecent(p) {
