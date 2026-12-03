@@ -133,7 +133,7 @@
         fit(el); requestAnimationFrame(() => fit(el));
         const t = el.querySelector('.ay.playing, .ay.hl');
         if (t && el.classList.contains('zoomed')) t.scrollIntoView({ block: 'center' });
-        preload(p);
+        setTimeout(() => { if (cur === key) preload(p); }, 800);   // بعد انتهاء حركة التقليب حتى لا يثقلها تحميل الخطوط
       } catch (e) {
         if (cur !== key || !el.isConnected) return;
         const alt = window.IS_MOBILE ? '' : ' <button data-qimg>عرض صورة الصفحة</button>';
@@ -144,11 +144,14 @@
       }
     }));
   }
-  window.renderQpc = (pages) => render((Array.isArray(pages) ? pages : [pages]).map((p) => Math.max(1, Math.min(604, +p || 1))));
+  // يُحفظ وعد الرسم ليتمكن تقليب الصفحة من انتظار جاهزية الصفحة الجديدة قبل بدء الحركة
+  window.renderQpc = (pages) => (window.qpcPending = render((Array.isArray(pages) ? pages : [pages]).map((p) => Math.max(1, Math.min(604, +p || 1)))));
   const refit = () => $$('#textPages .qpage').forEach(fit);
   window.qpcRefit = refit;
   window.addEventListener('resize', refit);
-  try { new ResizeObserver(refit).observe($('#textPages')); } catch {}
+  // إعادة الضبط فقط إذا تغيّر حجم المساحة فعلاً (لا عند كل تغيير في المحتوى)
+  let lastBox = '';
+  try { new ResizeObserver((ents) => { const r = ents[0].contentRect, k = Math.round(r.width) + 'x' + Math.round(r.height); if (k !== lastBox) { lastBox = k; refit(); } }).observe($('#textPages')); } catch {}
   document.addEventListener('viewshown', (e) => { if (e.detail === 'mushaf') setTimeout(refit, 60); });
   document.addEventListener('fullscreenchange', () => setTimeout(refit, 300));
 

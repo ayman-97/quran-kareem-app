@@ -20,17 +20,24 @@
     sheet.appendChild(cl);
     const shade = document.createElement('i'); shade.className = 'flip-shade'; sheet.appendChild(shade);
     stage.appendChild(sheet);
+    window.qpcPending = null;
     const res = orig.apply(this, arguments);
-    const done = () => { sheet.remove(); fr.classList.remove('flip-in'); if (window.qpcRefit) window.qpcRefit(); };
-    if (fwd) {
-      // التالية: الورقة الحالية تُقلب فوق الصفحة الجديدة
-      sheet.classList.add('flip-out');
-    } else {
-      // السابقة: الورقة السابقة تعود فتغطي الحالية
-      sheet.classList.add('flip-under');
-      fr.classList.remove('flip-in'); void fr.offsetWidth; fr.classList.add('flip-in');
-    }
-    setTimeout(done, DUR + 60);
+    fr.classList.remove('turn-next', 'turn-prev');   // حركة الانزلاق القديمة تتعارض مع التقليب
+    const done = () => { sheet.remove(); fr.classList.remove('flip-in'); };
+    const start = () => requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (fwd) {
+        // التالية: الورقة الحالية تُقلب فوق الصفحة الجديدة
+        sheet.classList.add('flip-out');
+      } else {
+        // السابقة: الورقة السابقة تعود فتغطي الحالية
+        sheet.classList.add('flip-under');
+        fr.classList.remove('flip-in'); void fr.offsetWidth; fr.classList.add('flip-in');
+      }
+      setTimeout(done, DUR + 60);
+    }));
+    // ننتظر رسم الصفحة الجديدة (عادةً لحظة لأنها مُحمّلة مسبقاً) حتى لا يُثقل الرسمُ الحركةَ، بحد أقصى ٣٥٠ ملّي ثانية
+    const pend = window.qpcPending;
+    if (pend && pend.then) Promise.race([pend, new Promise((r) => setTimeout(r, 350))]).then(start, start); else start();
     return res;
   };
 })();
