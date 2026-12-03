@@ -85,8 +85,6 @@
       </div>
 
       <div class="home-cards">
-        <div class="hcard c-read" data-go="continue">
-          <div class="hc-ic">${ic('book-open')}</div><div class="hc-b"><div class="hc-k">تابع القراءة</div><div class="hc-v">سورة ${C.surahs[ss[0] - 1].name}</div><div class="hc-s">الصفحة ${AR(page)} · الجزء ${AR(juzOf(page))}</div></div><div class="hc-go">${ic('arrow-left')}</div></div>
         <div class="hcard c-wird" data-go="wird">
           <div class="hc-ic">${ic('target')}</div><div class="hc-b"><div class="hc-k">ورد اليوم</div><div class="hc-v">${AR(tc)} / ${AR(wird.daily)} صفحة</div>
           <div class="bar"><i style="width:${Math.min(100, tc / wird.daily * 100)}%"></i></div><div class="hc-s">الختمة: ${AR(pct)}٪${streak() ? ' · 🔥 ' + AR(streak()) + ' يوم متتالٍ' : ''}</div></div></div>
