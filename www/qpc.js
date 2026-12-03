@@ -2,6 +2,7 @@
 /* عرض الصفحة كاملة كمصحف المدينة: نص مرسوم بخطوط مجمع الملك فهد لكل صفحة، ملوّن بالتجويد */
 (function () {
   // في الحاسوب: «صفحة المصحف» (هذا العرض) أو «صورة» حسب الإعداد، وفي الهاتف دائماً هذا العرض بدل الصورة
+  document.body.dataset.mframe = store.get('mframe', 'madina'); document.body.dataset.mpaper = store.get('mpaper', 'cream');
   window.qpcOn = () => !window.textMode && (window.IS_MOBILE || store.get('pageStyle', 'qpc') === 'qpc');
   const REMOTE = ['https://raw.githubusercontent.com/ayman-97/quran-kareem-app/pages/qpc/', 'https://cdn.jsdelivr.net/gh/ayman-97/quran-kareem-app@pages/qpc/'];
   const base = () => (window.IS_MOBILE ? (window.qpcLocalBase && window.qpcLocalBase()) : 'kalam://c/qpc/') || REMOTE[0];

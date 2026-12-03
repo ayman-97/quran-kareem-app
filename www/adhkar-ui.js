@@ -24,7 +24,43 @@
   }
   $('#adhkarCats').onclick = (e) => { const it = e.target.closest('.item'); if (it) openCat(it.dataset.k); };
 
+  /* ---------- الأذكار مسموعة: تسجيلات «حصن المسلم» (hisnmuslim.com) لكل ذكر ---------- */
+  const DK_AUD = {
+    sabah: [75, 76, 76, 76, 77, 78, 79, 82, 84, 83, 86, 87, 88, 94, 92, 91, 96, 98],
+    masaa: [75, 76, 76, 76, 77, 78, 79, 82, 84, 83, 86, 87, 88, 97, 92, 91, 98],
+    nawm: [99, 100, 101, 102, 104, 105, 106, 106, 106, 111],
+    salah: [66, 66, 67, 69, 69, 69, 72, 71, 70, 70, 70]
+  };
+  const dkUrl = (id) => `https://www.hisnmuslim.com/audio/ar/${id}.mp3`;
+  let dkAu = null, dkQ = null;
+  function dkStop() {
+    try { if (dkAu) { dkAu.onended = dkAu.onerror = null; dkAu.pause(); } } catch {}
+    dkAu = null; dkQ = null; $$('#adhkarBody .dk.dk-play').forEach((c) => c.classList.remove('dk-play'));
+    const b = $('#dkPlayAll'); if (b) b.innerHTML = `${ic('play')} استماع للكل`;
+  }
+  // يشغّل الأذكار متتابعة بدءاً من الذكر i (الأذكار التي تشترك في تسجيل واحد تُشغَّل مرة واحدة)
+  function dkPlayFrom(k, i, single) {
+    dkStop();
+    const ids = DK_AUD[k]; if (!ids) return;
+    const steps = []; for (let j = i; j < ids.length; j++) { if (steps.length && steps[steps.length - 1].id === ids[j]) steps[steps.length - 1].idx.push(j); else steps.push({ id: ids[j], idx: [j] }); if (single && steps.length > 1) { steps.pop(); break; } }
+    dkQ = { k, steps, n: 0 };
+    const b = $('#dkPlayAll'); if (b && !single) b.innerHTML = `${ic('pause')} إيقاف`;
+    const next = () => {
+      if (!dkQ || cur !== k) return dkStop();
+      const st = dkQ.steps[dkQ.n++]; if (!st) return dkStop();
+      $$('#adhkarBody .dk.dk-play').forEach((c) => c.classList.remove('dk-play'));
+      const cards = st.idx.map((j) => $(`#adhkarBody .dk[data-i="${j}"]`)).filter(Boolean);
+      cards.forEach((c) => c.classList.add('dk-play')); if (cards[0]) cards[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+      dkAu = new Audio(dkUrl(st.id));
+      dkAu.onended = next;
+      dkAu.onerror = () => { toast('تعذّر تشغيل التسجيل، تأكد من الاتصال بالإنترنت'); dkStop(); };
+      dkAu.play().catch(() => { toast('تعذّر تشغيل التسجيل'); dkStop(); });
+    };
+    next();
+  }
+  window.stopAdhkarAudio = dkStop;
   function openCat(k) {
+    dkStop();
     cur = k; renderCats();
     if (k === 'tasbeeh') return renderTasbeeh();
     if (prog.date !== dayKey2()) prog = { date: dayKey2() };
@@ -33,16 +69,17 @@
     const done = cat.items.filter((_, i) => remaining(k, i) === 0).length;
     $('#adhkarHead').innerHTML = `<h2>${cat.name}</h2><span class="sub">${cat.when}</span>
       <div class="dk-bar"><div class="lbl" style="font-size:13px;color:var(--muted)">أنجزت ${AR(done)} من ${AR(total)}</div><div class="bar"><i style="width:${done / total * 100}%"></i></div></div>
-      <div class="dk-actions"><button id="dkSmall" title="تصغير الخط">أ−</button><button id="dkBig" title="تكبير الخط">أ+</button><button id="dkReset">↺ إعادة</button></div>`;
+      <div class="dk-actions">${DK_AUD[k] ? `<button id="dkPlayAll" class="primary">${ic('play')} استماع للكل</button>` : ''}<button id="dkSmall" title="تصغير الخط">أ−</button><button id="dkBig" title="تكبير الخط">أ+</button><button id="dkReset">↺ إعادة</button></div>`;
     $('#adhkarBody').style.setProperty('--dsize', fontSize + 'px');
     $('#adhkarBody').innerHTML = cat.items.map((it, i) => {
       const r = remaining(k, i);
       return `<div class="dk${r === 0 ? ' done' : ''}" data-i="${i}">${it.note ? `<div class="nt">${it.note}</div>` : ''}<div class="tx">${it.t}</div>
-        <div class="cnt"><b>${r === 0 ? '✓' : AR(r)}</b><small>${r === 0 ? 'تمّ' : 'من ' + AR(it.n)}</small></div></div>`;
+        <div class="cnt"><b>${r === 0 ? '✓' : AR(r)}</b><small>${r === 0 ? 'تمّ' : 'من ' + AR(it.n)}</small></div>${DK_AUD[k] ? `<button class="dk-au" data-au="${i}" title="استماع لهذا الذكر" aria-label="استماع لهذا الذكر">${ic('volume-2')}</button>` : ''}</div>`;
     }).join('') + '<p class="tsb-hint" style="text-align:center">اضغط على الذكر بعد كل مرة تقوله فيها لينقص العداد.</p>';
     $('#dkSmall').onclick = () => setFont(fontSize - 2);
     $('#dkBig').onclick = () => setFont(fontSize + 2);
     $('#dkReset').onclick = () => { delete prog[k]; saveProg(); openCat(k); };
+    if ($('#dkPlayAll')) $('#dkPlayAll').onclick = () => { if (dkQ && dkQ.steps.length > 1) dkStop(); else dkPlayFrom(k, 0); };
   }
   window.setAdhkarFont = (v) => setFont(v);
   function setFont(v) { fontSize = Math.max(16, Math.min(40, v)); store.set('adhkarFont', fontSize); $('#adhkarBody').style.setProperty('--dsize', fontSize + 'px'); }
@@ -50,6 +87,7 @@
 
   $('#adhkarBody').addEventListener('click', (e) => {
     if (!cur || cur === 'tasbeeh') return;
+    const au = e.target.closest('[data-au]'); if (au) { e.stopPropagation(); const i = +au.dataset.au; if (dkAu && au.closest('.dk').classList.contains('dk-play')) dkStop(); else dkPlayFrom(cur, i, true); return; }
     const card = e.target.closest('.dk'); if (!card) return;
     const i = +card.dataset.i, k = cur;
     let r = remaining(k, i);
@@ -135,5 +173,5 @@
   const tabBtn = document.querySelector('#tabs button[data-view="adhkar"]');
   tabBtn.addEventListener('click', () => { if (!cur) openCat(defaultCat()); else if (cur !== 'tasbeeh') openCat(cur); });
   if (store.get('view', '') === 'adhkar') openCat(defaultCat());
-  document.addEventListener('viewshown', (e) => { if (e.detail === 'adhkar' && !cur) openCat(defaultCat()); });
+  document.addEventListener('viewshown', (e) => { if (e.detail !== 'adhkar') dkStop(); if (e.detail === 'adhkar' && !cur) openCat(defaultCat()); });
 })();

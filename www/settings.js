@@ -28,6 +28,8 @@
         ${row('ألوان التجويد', 'تلوين أحكام التجويد في وضع النص', sw('stTaj', taj))}
         ${row('حجم خط المصحف النصي', '', stepper('stTextSize', store.get('textSize', 27), ' px'))}
         ${window.IS_MOBILE ? '' : row('عرض صفحتين متقابلتين', 'كالمصحف الورقي المفتوح', sw('stSpread', spread))}
+        ${row('شكل إطار الصفحة', 'في عرض صفحة المصحف', `<div class="mst" id="stFrame">${[['madina', 'المدينة', 'mframe.svg'], ['ottoman', 'عثماني', 'mframe-ottoman.svg'], ['maghribi', 'مغربي', 'mframe-maghribi.svg'], ['simple', 'بسيط', 'mframe-simple.svg']].map(([k, n, f]) => `<button type="button" data-fr="${k}" class="${store.get('mframe', 'madina') === k ? 'on' : ''}"><i style="border-image-source:url('${f}');${k === 'simple' ? 'border-image-slice:14;border-width:6px;' : ''}"></i><span>${n}</span></button>`).join('')}</div>`)}
+        ${row('لون الورق', 'خلفية صفحة المصحف في الوضع النهاري', `<div class="mst" id="stPaper">${[['white', 'أبيض', '#ffffff'], ['cream', 'كريمي', '#fffbef'], ['antique', 'عتيق', '#ead7a8']].map(([k, n, c]) => `<button type="button" class="pp${store.get('mpaper', 'cream') === k ? ' on' : ''}" data-pp="${k}"><i style="background:${c}"></i><span>${n}</span></button>`).join('')}</div>`)}
         ${row('تقليب الصفحة كالورق', 'حركة تقليب ورقة المصحف عند الانتقال إلى الصفحة التالية أو السابقة', sw('stFlip', store.get('pageFlip', true)))}
       </div>
 
@@ -83,6 +85,8 @@
     $('#stTaj').onchange = (e) => setTajColors(e.target.checked);
     if ($('#stSpread')) $('#stSpread').onchange = (e) => applySpread(e.target.checked);
     if ($('#stFlip')) $('#stFlip').onchange = (e) => store.set('pageFlip', e.target.checked);
+    if ($('#stFrame')) $('#stFrame').onclick = (e) => { const b = e.target.closest('[data-fr]'); if (!b) return; store.set('mframe', b.dataset.fr); document.body.dataset.mframe = b.dataset.fr; $$('#stFrame button').forEach((x) => x.classList.toggle('on', x === b)); };
+    if ($('#stPaper')) $('#stPaper').onclick = (e) => { const b = e.target.closest('[data-pp]'); if (!b) return; store.set('mpaper', b.dataset.pp); document.body.dataset.mpaper = b.dataset.pp; $$('#stPaper button').forEach((x) => x.classList.toggle('on', x === b)); };
     $('#stReciter').value = $('#reciterSel').value;
     $('#stReciter').onchange = (e) => { $('#reciterSel').value = e.target.value; store.set('reciter', e.target.value); };
     $('#stVerse').onchange = (e) => store.set('verseEd', e.target.value);

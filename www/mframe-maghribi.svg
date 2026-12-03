@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<path fill-rule="evenodd" fill="#1d3f6e" d="M3 3H117V117H3Z M27 27V93H93V27Z"/>
+<rect x="1.5" y="1.5" width="117.0" height="117.0" fill="none" stroke="#c8743a" stroke-width="2.6"/>
+<rect x="4.6" y="4.6" width="110.8" height="110.8" fill="none" stroke="#f0b56a" stroke-width="0.9"/>
+<rect x="25.4" y="25.4" width="69.2" height="69.2" fill="none" stroke="#f0b56a" stroke-width="0.9"/>
+<rect x="28.2" y="28.2" width="63.6" height="63.6" fill="none" stroke="#c8743a" stroke-width="2"/>
+<rect x="31.2" y="31.2" width="57.6" height="57.6" fill="none" stroke="#c8743a" stroke-width="0.7"/>
+<circle cx="45" cy="15.0" r="3.2" fill="#f0b56a" stroke="#0f2340" stroke-width=".4"/>
+<circle cx="45" cy="105.0" r="3.2" fill="#f0b56a" stroke="#0f2340" stroke-width=".4"/>
+<circle cx="15.0" cy="45" r="3.2" fill="#f0b56a" stroke="#0f2340" stroke-width=".4"/>
+<circle cx="105.0" cy="45" r="3.2" fill="#f0b56a" stroke="#0f2340" stroke-width=".4"/>
+<circle cx="75" cy="15.0" r="3.2" fill="#f0b56a" stroke="#0f2340" stroke-width=".4"/>
+<circle cx="75" cy="105.0" r="3.2" fill="#f0b56a" stroke="#0f2340" stroke-width=".4"/>
+<circle cx="15.0" cy="75" r="3.2" fill="#f0b56a" stroke="#0f2340" stroke-width=".4"/>
+<circle cx="105.0" cy="75" r="3.2" fill="#f0b56a" stroke="#0f2340" stroke-width=".4"/>
+<rect x="53" y="8.0" width="14" height="14" fill="#f0b56a" stroke="#0f2340" stroke-width=".5" transform="rotate(0 60 15.0)"/>
+<rect x="53" y="8.0" width="14" height="14" fill="#f0b56a" stroke="#0f2340" stroke-width=".5" transform="rotate(45 60 15.0)"/>
+<circle cx="60" cy="15.0" r="3" fill="#1d3f6e"/>
+<rect x="53" y="98.0" width="14" height="14" fill="#f0b56a" stroke="#0f2340" stroke-width=".5" transform="rotate(0 60 105.0)"/>
+<rect x="53" y="98.0" width="14" height="14" fill="#f0b56a" stroke="#0f2340" stroke-width=".5" transform="rotate(45 60 105.0)"/>
+<circle cx="60" cy="105.0" r="3" fill="#1d3f6e"/>
+<rect x="8.0" y="53" width="14" height="14" fill="#f0b56a" stroke="#0f2340" stroke-width=".5" transform="rotate(0 15.0 60)"/>
+<rect x="8.0" y="53" width="14" height="14" fill="#f0b56a" stroke="#0f2340" stroke-width=".5" transform="rotate(45 15.0 60)"/>
+<circle cx="15.0" cy="60" r="3" fill="#1d3f6e"/>
+<rect x="98.0" y="53" width="14" height="14" fill="#f0b56a" stroke="#0f2340" stroke-width=".5" transform="rotate(0 105.0 60)"/>
+<rect x="98.0" y="53" width="14" height="14" fill="#f0b56a" stroke="#0f2340" stroke-width=".5" transform="rotate(45 105.0 60)"/>
+<circle cx="105.0" cy="60" r="3" fill="#1d3f6e"/>
+<circle cx="15.0" cy="15.0" r="12.5" fill="#0f2340" stroke="#f0b56a" stroke-width="1.4"/>
+<polygon points="25.50,15.00 20.34,17.21 22.42,22.42 17.21,20.34 15.00,25.50 12.79,20.34 7.58,22.42 9.66,17.21 4.50,15.00 9.66,12.79 7.58,7.58 12.79,9.66 15.00,4.50 17.21,9.66 22.42,7.58 20.34,12.79" fill="#f0b56a" stroke="#0f2340" stroke-width=".5"/><circle cx="15.0" cy="15.0" r="3.36" fill="#1d3f6e" stroke="#0f2340" stroke-width=".4"/>
+<circle cx="105.0" cy="15.0" r="12.5" fill="#0f2340" stroke="#f0b56a" stroke-width="1.4"/>
+<polygon points="115.50,15.00 110.34,17.21 112.42,22.42 107.21,20.34 105.00,25.50 102.79,20.34 97.58,22.42 99.66,17.21 94.50,15.00 99.66,12.79 97.58,7.58 102.79,9.66 105.00,4.50 107.21,9.66 112.42,7.58 110.34,12.79" fill="#f0b56a" stroke="#0f2340" stroke-width=".5"/><circle cx="105.0" cy="15.0" r="3.36" fill="#1d3f6e" stroke="#0f2340" stroke-width=".4"/>
+<circle cx="15.0" cy="105.0" r="12.5" fill="#0f2340" stroke="#f0b56a" stroke-width="1.4"/>
+<polygon points="25.50,105.00 20.34,107.21 22.42,112.42 17.21,110.34 15.00,115.50 12.79,110.34 7.58,112.42 9.66,107.21 4.50,105.00 9.66,102.79 7.58,97.58 12.79,99.66 15.00,94.50 17.21,99.66 22.42,97.58 20.34,102.79" fill="#f0b56a" stroke="#0f2340" stroke-width=".5"/><circle cx="15.0" cy="105.0" r="3.36" fill="#1d3f6e" stroke="#0f2340" stroke-width=".4"/>
+<circle cx="105.0" cy="105.0" r="12.5" fill="#0f2340" stroke="#f0b56a" stroke-width="1.4"/>
+<polygon points="115.50,105.00 110.34,107.21 112.42,112.42 107.21,110.34 105.00,115.50 102.79,110.34 97.58,112.42 99.66,107.21 94.50,105.00 99.66,102.79 97.58,97.58 102.79,99.66 105.00,94.50 107.21,99.66 112.42,97.58 110.34,102.79" fill="#f0b56a" stroke="#0f2340" stroke-width=".5"/><circle cx="105.0" cy="105.0" r="3.36" fill="#1d3f6e" stroke="#0f2340" stroke-width=".4"/>
+</svg>

@@ -1164,3 +1164,51 @@ body.night .qw.hl{background:rgba(229,199,122,.25)}
 @keyframes fadeUnder{0%,70%{opacity:1}100%{opacity:0}}
 .page-frame.flip-in{position:relative;z-index:7;transform-origin:100% 50%;animation:flipIn .52s cubic-bezier(.45,.05,.35,1)}
 @keyframes flipIn{0%{transform:rotateY(105deg);opacity:0}40%{opacity:1}100%{transform:rotateY(0)}}
+/* أشكال المصحف: الإطار ولون الورق */
+body[data-mframe="ottoman"] .tpage.qpage{border-image:url("mframe-ottoman.svg") 30 round}
+body[data-mframe="ottoman"] .qhd{background-image:url("qhd-ottoman.svg")}
+body[data-mframe="ottoman"] .qtop,body[data-mframe="ottoman"] .qno{color:#7a1f22}
+body[data-mframe="maghribi"] .tpage.qpage{border-image:url("mframe-maghribi.svg") 30 round}
+body[data-mframe="maghribi"] .qhd{background-image:url("qhd-maghribi.svg")}
+body[data-mframe="maghribi"] .qtop,body[data-mframe="maghribi"] .qno{color:#1d3f6e}
+body[data-mframe="simple"] .tpage.qpage{border-width:14px;border-image:url("mframe-simple.svg") 14 round}
+body[data-mframe="simple"] .qhd{background-image:url("qhd-simple.svg");color:#14533f}
+body[data-mpaper="white"]:not(.night) .tpage.qpage{background:#ffffff;background-clip:padding-box}
+body[data-mpaper="antique"]:not(.night) .tpage.qpage{background-color:#f1e2bd;background-clip:padding-box;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .33 0 0 0 0 .12 0 0 0 .1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),radial-gradient(circle at 50% 40%,rgba(255,248,225,.55),rgba(150,110,40,.18))}
+.mst{display:flex;flex-wrap:wrap;gap:8px}
+.mst button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px;border:2px solid transparent;border-radius:10px;background:transparent;min-height:0}
+.mst button i{display:block;width:46px;height:58px;border:9px solid transparent;border-image-slice:30;border-image-repeat:round;background:#fffbef;background-clip:padding-box}
+.mst button span{font-size:12px;color:var(--ink)}
+.mst button.on{border-color:var(--gold);background:rgba(201,162,75,.12)}
+.mst .pp i{border:2px solid var(--line);width:40px;height:40px;border-radius:50%}
+/* القاعدة النورانية */
+.nr-head{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 20px;margin-bottom:14px}
+.nr-head h2{margin:0 0 4px}.nr-head p{margin:0 0 10px;color:var(--muted)}
+.nr-prog{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-bottom:4px}.nr-prog i{display:block;height:100%;background:var(--gold)}
+.nr-list{display:flex;flex-direction:column;gap:8px}
+.nr-it{display:flex;align-items:center;gap:12px;justify-content:flex-start;text-align:right;padding:12px 14px;border-radius:14px}
+.nr-it .nr-n{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--green2);color:#fff;font-weight:700}
+.nr-it.ok .nr-n{background:var(--gold)}
+.nr-it .nr-t{flex:1;display:flex;flex-direction:column;gap:2px}.nr-it small{color:var(--muted);font-weight:400}
+.nr-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;color:var(--muted)}
+.nr-lesson{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.nr-lesson h2{margin:0 0 6px}.nr-d{line-height:1.9;color:var(--ink);background:rgba(201,162,75,.1);border-radius:10px;padding:10px 12px}
+.nr-sub{margin:14px 0 6px;color:var(--green2)}
+.nr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.nr-grid.letters{grid-template-columns:repeat(auto-fill,minmax(74px,1fr))}
+.nr-w,.nr-l{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;border-radius:12px;min-height:0}
+.nr-w b{font-family:var(--quran);font-size:30px;font-weight:400;line-height:1.6}
+.nr-l b{font-family:var(--quran);font-size:38px;font-weight:400;line-height:1.9;height:1.6em;display:flex;align-items:center;color:var(--green2)}
+.nr-l span{font-weight:700}
+.nr-cl{font-family:var(--quran);font-size:20px;color:var(--gold2);letter-spacing:.15em;direction:rtl}
+.nr-w small,.nr-l small{color:var(--muted);font-size:12px;font-family:var(--quran)}
+.nr-w.playing,.nr-l.playing,.nr-ay.playing{border-color:var(--gold);background:rgba(201,162,75,.18)}
+.nr-ayat{display:flex;flex-direction:column;gap:6px}
+.nr-ay{justify-content:flex-start;text-align:right;font-family:var(--quran);font-size:24px;line-height:1.9;padding:8px 12px;font-weight:400}
+.nr-ay i{font-style:normal;color:var(--gold2)}
+.nr-foot{display:flex;justify-content:space-between;gap:8px;margin-top:16px}
+/* الأذكار مسموعة */
+.dk{position:relative}
+.dk-au{position:absolute;top:8px;left:8px;width:34px;height:34px;padding:0;border-radius:50%;display:grid;place-items:center;opacity:.8;min-height:0}
+.dk.dk-play{border-color:var(--gold)!important;box-shadow:0 0 0 3px rgba(201,162,75,.25)}
+.dk.dk-play .dk-au{background:var(--green2);color:#fff;border-color:var(--green2);opacity:1}

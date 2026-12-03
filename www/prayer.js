@@ -18,6 +18,9 @@
     ]]
   ];
   const METHODS = {
+    // ديوان الوقف السني العراقي: فجر ١٨° وعشاء ١٧°، مع دقائق تمكين بعد الزوال (٤٫٥) والعصر (٤) والمغرب (٣)
+    // (طابقت جداوله المنشورة لبغداد ضمن دقيقة واحدة)
+    iraqSunni: ['ديوان الوقف السني (العراق)', { fajr: 18, isha: 17, off: { dhuhr: 4.5, asr: 4, maghrib: 3, isha: -0.5 } }],
     mwl: ['رابطة العالم الإسلامي', { fajr: 18, isha: 17 }],
     egypt: ['الهيئة المصرية العامة للمساحة', { fajr: 19.5, isha: 17.5 }],
     makkah: ['أم القرى (مكة)', { fajr: 18.5, ishaMin: 90 }],
@@ -30,9 +33,11 @@
   const PRAYERS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
   const KAABA = [21.4225, 39.8262];
 
-  const DEF = { city: 'بغداد', lat: 33.3152, lng: 44.3661, tz: 'Asia/Baghdad', method: 'mwl', asr: 1, h24: false, alert: { fajr: 1, dhuhr: 1, asr: 1, maghrib: 1, isha: 1 }, before: 0, sound: window.IS_MOBILE ? 'file' : 'chime', adj: { fajr: 0, sunrise: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 } };
+  const DEF = { city: 'بغداد', lat: 33.3152, lng: 44.3661, tz: 'Asia/Baghdad', method: 'iraqSunni', asr: 1, h24: false, alert: { fajr: 1, dhuhr: 1, asr: 1, maghrib: 1, isha: 1 }, before: 0, sound: window.IS_MOBILE ? 'file' : 'chime', adj: { fajr: 0, sunrise: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 } };
   let P = Object.assign({}, DEF, store.get('prayer', {}));
   P.alert = Object.assign({}, DEF.alert, P.alert); P.adj = Object.assign({}, DEF.adj, P.adj);
+  // من كان في العراق على الطريقة الافتراضية القديمة يُنقل مرة واحدة إلى طريقة الوقف السني
+  if (!P.migIQ) { if (P.tz === 'Asia/Baghdad' && (!P.method || P.method === 'mwl')) P.method = 'iraqSunni'; P.migIQ = 1; }
   const save = () => store.set('prayer', P);
 
   /* ---------- الحساب الفلكي ---------- */
@@ -88,7 +93,7 @@
     const off = tzOffset(P.tz, new Date(Date.UTC(y, m - 1, d, 12)));
     const out = { hours: {}, ts: {} };
     for (const k of ORDER) {
-      let h = g[k] + off - lng / 15 + (P.adj[k] || 0) / 60;
+      let h = g[k] + off - lng / 15 + ((P.adj[k] || 0) + ((M.off && M.off[k]) || 0)) / 60;
       out.hours[k] = h;
       out.ts[k] = Date.UTC(y, m - 1, d) + Math.round((h - off) * 3600) * 1000;
     }
