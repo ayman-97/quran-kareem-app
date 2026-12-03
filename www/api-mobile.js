@@ -223,7 +223,9 @@
       const nn = String(parseInt(n, 10)).padStart(3, '0'), path = `_online/${parseInt(id, 10)}/${nn}.mp3`;
       try {
         const h = FS().addListener ? await FS().addListener('progress', (p) => { if (p.url === server + nn + '.mp3' && p.contentLength) dlCbs.forEach((cb) => cb(id, n, p.bytes / p.contentLength)); }) : null;
+        try { await FS().mkdir({ path: `_online/${parseInt(id, 10)}`, directory: 'DATA', recursive: true }); } catch {}
         try { await FS().downloadFile({ url: server + nn + '.mp3', path, directory: 'DATA', recursive: true, progress: true }); }
+        catch (e) { try { await FS().deleteFile({ path, directory: 'DATA' }); } catch {} throw e; }
         finally { if (h && h.remove) h.remove(); }
         return { ok: true };
       } catch (e) { return err(e); }

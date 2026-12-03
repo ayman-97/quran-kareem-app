@@ -212,7 +212,7 @@ html.mobile #toast,html.mobile .toast{bottom:calc(var(--bnav) + var(--safe-b) + 
 /* ---------- الجهاز اللوحي والوضع الأفقي ---------- */
 @media (min-width:700px){
   html.mobile .tiles{grid-template-columns:repeat(3,1fr)}
-  html.mobile .home-cards{grid-template-columns:repeat(3,1fr)}
+  html.mobile .home-cards{grid-template-columns:repeat(4,1fr)}
   html.mobile .tracks{grid-template-columns:1fr 1fr}
   html.mobile .bd-grid{grid-template-columns:repeat(3,1fr)}
   html.mobile .pr-times{grid-template-columns:repeat(6,1fr)}

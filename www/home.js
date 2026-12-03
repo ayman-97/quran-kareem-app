@@ -85,6 +85,8 @@
       </div>
 
       <div class="home-cards">
+        <div class="hcard c-read" data-go="continue">
+          <div class="hc-ic">${ic('book-open')}</div><div class="hc-b"><div class="hc-k">تابع القراءة</div><div class="hc-v">سورة ${C.surahs[ss[0] - 1].name}</div><div class="hc-s">الصفحة ${AR(page)} · الجزء ${AR(juzOf(page))}</div></div><div class="hc-go">${ic('arrow-left')}</div></div>
         <div class="hcard c-wird" data-go="wird">
           <div class="hc-ic">${ic('target')}</div><div class="hc-b"><div class="hc-k">ورد اليوم</div><div class="hc-v">${AR(tc)} / ${AR(wird.daily)} صفحة</div>
           <div class="bar"><i style="width:${Math.min(100, tc / wird.daily * 100)}%"></i></div><div class="hc-s">الختمة: ${AR(pct)}٪${streak() ? ' · 🔥 ' + AR(streak()) + ' يوم متتالٍ' : ''}</div></div></div>
@@ -101,7 +103,6 @@
       ${(() => { if (!window.gardenToday) return ''; const g = gardenToday(); return `<div class="pr-strip gd-strip" data-go="garden"><div class="gd-mini">${g.svg}</div><div class="bd-s-t"><b>حديقتك: شجرة اليوم ${g.name}</b><span>تنمو بقراءتك وصلاتك وأذكارك</span></div><div class="hc-go">${ic('arrow-left')}</div></div>`; })()}
       <div class="ayah-day" id="hmAyah" data-go="ayah"><div class="ad-lbl">آية اليوم</div><div class="tx">…</div><div class="ref"></div></div>
 
-      ${recentHtml()}
       <h2 class="home-h">أقسام البرنامج</h2>
       <div class="tiles">${TILES.map(([k, ic, t, d]) => `<div class="tile" data-go="${k}"><div class="t-ic">${window.ic(ic)}</div><div class="t-t">${t}</div><div class="t-d">${d}</div></div>`).join('')}</div>
       <div class="home-foot">اللهم اجعل القرآن ربيع قلوبنا ونور صدورنا</div>`;

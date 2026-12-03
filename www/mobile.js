@@ -384,13 +384,14 @@
     if (pgBusy || !native || !FS() || !window.qpcFiles) return 1; pgBusy = true;
     const S = window.QPC_REMOTE, files = window.qpcFiles(); let done = 0, fail = 0;
     const exists = async (f) => { try { const r = await FS().stat({ path: `_qpc/${f}`, directory: 'DATA' }); return r.size > 0; } catch { return false; } };
+    try { await FS().mkdir({ path: '_qpc', directory: 'DATA', recursive: true }); } catch {}
     const queue = files.slice();
     const worker = async () => {
       while (queue.length) {
         const f = queue.shift();
         if (!(await exists(f))) {
           let ok = false;
-          for (const base of S) { try { await FS().downloadFile({ url: base + f, path: `_qpc/${f}`, directory: 'DATA', recursive: true }); ok = true; break; } catch {} }
+          for (const base of S) { try { await FS().downloadFile({ url: base + f, path: `_qpc/${f}`, directory: 'DATA', recursive: true }); ok = await exists(f); if (ok) break; } catch { try { await FS().deleteFile({ path: `_qpc/${f}`, directory: 'DATA' }); } catch {} } }
           if (!ok) fail++;
         }
         done++; onProg(done, files.length, fail);
@@ -411,6 +412,7 @@
         <div class="pg-dl"><button id="pgDlBtn"${local ? ' class="hidden"' : ''}>${ic('download')} تنزيل الصفحات</button><div class="upd-bar hidden" id="pgDlBar"><i></i></div><div class="upd-st" id="pgDlSt"></div></div>`;
       row.after(r);
       $('#pgDlBtn').onclick = async () => {
+        if (navigator.onLine === false) { $('#pgDlSt').textContent = 'لا يوجد اتصال بالإنترنت. اتصل بالإنترنت ثم اضغط «تنزيل الصفحات»، وبعد اكتمال التنزيل تعمل الصفحات دون إنترنت.'; return; }
         $('#pgDlBtn').disabled = true; $('#pgDlBar').classList.remove('hidden');
         const fail = await downloadPages((d, n, f) => { $('#pgDlBar i').style.width = (d / n * 100) + '%'; $('#pgDlSt').textContent = `جارٍ التنزيل… ${AR(Math.round(d / n * 100))}٪${f ? ` (تعذّر ${AR(f)} ملفاً)` : ''}`; });
         $('#pgDlBtn').disabled = false;
