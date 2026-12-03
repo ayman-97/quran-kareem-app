@@ -15,6 +15,7 @@
     ['garden', 'sprout', 'حديقتك', 'شجرة كل يوم تنمو بأعمالك'],
     ['thread', 'git-branch', 'خيط الآيات', 'تنقّل بين الآيات المرتبطة في المعنى'],
     ['salah', 'mosque', 'صفة الصلاة', 'الصلاة والوضوء خطوة بخطوة بالصور'],
+    ['maarifa', 'heart', 'اعرف ربك', 'من هو ربك، ولماذا خلقك، وكيف تعبده حق عبادته'],
     ['nooraniya', 'graduation-cap', 'القاعدة النورانية', 'تعلّم قراءة القرآن من الحروف إلى الآيات'],
     ['istikhara', 'compass', 'صلاة الاستخارة', 'طريقتها ودعاؤها مع اسم حاجتك'],
     ['sahw', 'refresh-cw', 'سجود السهو', 'ماذا حدث في صلاتك؟ اعرف ما تفعل'],
@@ -95,6 +96,7 @@
           <div class="hc-ic">${ic('circle-dot')}</div><div class="hc-b"><div class="hc-k">وقت الذكر</div><div class="hc-v">${adkName}</div><div class="hc-s">${gt}، اذكر الله يذكرك</div></div><div class="hc-go">${ic('arrow-left')}</div></div>
       </div>
 
+      ${window.maarifaStrip ? maarifaStrip() : ''}
       ${(() => { const [n, t] = window.badgeSummary ? badgeSummary() : [0, 0]; return t ? `<div class="bd-strip" data-go="badges"><div class="medal">${ic('star')}</div><div class="bd-s-t"><b>أوسمتي</b><span>حصلت على ${AR(n)} من ${AR(t)} وساماً — اضغط لعرضها</span></div><div class="bar"><i style="width:${n / t * 100}%"></i></div></div>` : ''; })()}
       ${(() => { const r = window.ramadanInfo && ramadanInfo(); if (!r) return ''; if (r.inR) return `<div class="pr-strip rm-strip" data-go="ramadan"><div class="medal">${ic('lamp')}</div><div class="bd-s-t"><b>اليوم ${AR(r.day)} من رمضان — الإفطار ${r.iftar}</b><span>${r.left ? 'بقي على الإفطار ' + r.left : 'تقبّل الله صيامك'}</span></div><div class="hc-go">${ic('arrow-left')}</div></div>`; if (r.daysTo && r.daysTo <= 30) return `<div class="pr-strip rm-strip" data-go="ramadan"><div class="medal">${ic('lamp')}</div><div class="bd-s-t"><b>بقي ${AR(r.daysTo)} يوماً على رمضان</b><span>جهّز خطة الختمة وتنبيهات السحور والإفطار</span></div><div class="hc-go">${ic('arrow-left')}</div></div>`; return ''; })()}
       ${(() => { if (!window.prayerNext) return ''; const n = prayerNext(); return `<div class="pr-strip" data-go="prayer"><div class="medal">${ic('clock')}</div><div class="bd-s-t"><b>الصلاة القادمة: ${n.name} — ${n.at}</b><span>بعد ${n.left} · ${n.city}</span></div><div class="hc-go">${ic('arrow-left')}</div></div>`; })()}

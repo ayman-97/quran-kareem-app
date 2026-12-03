@@ -73,6 +73,9 @@
       ['seerahAll', 'scroll-text', 'السيرة كاملة', 'اقرأ فصول السيرة النبوية كلها', (s) => [s.seerah, s.seerahN]],
       ['garden10', 'sprout', 'البستاني', 'ازرع عشر أشجار كبيرة في حديقتك', (s) => [s.trees, 10]],
       ['garden30', 'sprout', 'الحديقة المزهرة', 'ازرع ثلاثين شجرة مزهرة', (s) => [s.flowers, 30]],
+      ['mf1', 'heart', 'من ربك؟', 'أتمم المرحلة الأولى من «اعرف ربك»', (s) => [s.mfStage1, 1]],
+      ['mfAll', 'heart', 'عرفتُ ربي', 'أتمم دروس «اعرف ربك» كلها', (s) => [s.mfDone, s.mfTotal]],
+      ['mfAct10', 'sun', 'العلم والعمل', 'طبّق عشرة أعمال من «اعرف ربك»', (s) => [s.mfActs, 10]],
       ['collector', 'trophy', 'جامع الأوسمة', 'احصل على عشرين وساماً', (s) => [s.earned, 20]]
     ]]
   ];
@@ -113,6 +116,7 @@
       ...(window.sunnahStats ? sunnahStats() : { snFull: 0, snBest: 0, duha: 0, witr: 0 }),
       ...(window.growthStats ? growthStats() : { chDone: 0, chKinds: 0, mDays: 0, mBest: 0 }),
       ...(window.gardenStats ? gardenStats() : { trees: 0, flowers: 0 }),
+      ...(window.maarifaStats ? maarifaStats() : { mfDone: 0, mfStage1: 0, mfActs: 0, mfTotal: 15 }),
       seerah: Object.keys(store.get('seerahRead', {})).length, seerahN: window.seerahCount ? seerahCount()[1] : 32,
       earned: Object.keys(store.get('badgesEarned', {})).filter((k) => k !== 'collector').length
     };
