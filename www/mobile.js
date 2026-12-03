@@ -45,7 +45,7 @@
   stage.addEventListener('touchend', (e) => {
     const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
     const sel = window.getSelection && String(window.getSelection());
-    if (sel || Date.now() - st > 700 || Math.abs(dx) < 60 || Math.abs(dy) > Math.abs(dx) * 0.6) return;
+    if (window.aySelecting || sel || Date.now() - st > 700 || Math.abs(dx) < 60 || Math.abs(dy) > Math.abs(dx) * 0.6) return;
     const q = qpg(); if (q && sl !== null && Math.abs(q.scrollLeft - sl) > 4) return;   // كان تحريكاً للصفحة المكبّرة لا تقليباً
     if (dx > 0) stepNext(); else stepPrev();   // المصحف يُقلَّب من اليسار إلى اليمين
   }, { passive: true });
@@ -72,7 +72,8 @@
       if (!$('#ayahMenu')?.classList.contains('hidden') && $('#ayahMenu')) { $('#ayahMenu').classList.add('hidden'); return; }
       if (body.classList.contains('drawer-open')) { closeDrawer(); return; }
       if (top.classList.contains('searching')) { qIn.value = ''; top.classList.remove('searching'); return; }
-      if (document.fullscreenElement || body.classList.contains('focus')) { $('#focusBtn') && $('#focusBtn').click(); return; }
+      if (window.clearAyahSel && $('.sel-bar:not(.hidden)')) { window.clearAyahSel(); return; }
+      if (document.fullscreenElement || body.classList.contains('focus')) { $('#focusExit') && $('#focusExit').click(); return; }
       const cur = body.dataset.view || 'home';
       if (cur !== 'home') { showView('home'); return; }
       App.minimizeApp();
@@ -302,6 +303,78 @@
     $('#updLater').onclick = () => o.remove();
     $('#updNow').onclick = async () => { $('#updNow').disabled = true; $('#updSt2').textContent = 'جارٍ التنزيل…'; await doUpdate(); $('#updSt2').textContent = $('#updSt') ? $('#updSt').textContent : 'اضغط «تحديث» في نافذة التثبيت.'; $('#updNow').disabled = false; };
   }
+  /* ---------- تحديد عدة آيات بالضغط المستمر ثم السحب ---------- */
+  (function ayahSelect() {
+    const box = $('#textPages'); if (!box) return;
+    let timer = null, sx = 0, sy = 0, on = false, eat = false, startK = null, endK = null, ord = [];
+    const keyAt = (cx, cy) => { const el = document.elementFromPoint(cx, cy); const ay = el && el.closest && el.closest('#textPages .ay'); return ay ? ay.dataset.s + ':' + ay.dataset.a : null; };
+    const order = () => { const o = [], seen = new Set(); $$('#textPages .ay').forEach((e) => { const k = e.dataset.s + ':' + e.dataset.a; if (!seen.has(k)) { seen.add(k); o.push(k); } }); return o; };
+    const range = () => { const i = ord.indexOf(startK), j = ord.indexOf(endK); return i < 0 || j < 0 ? [] : ord.slice(Math.min(i, j), Math.max(i, j) + 1); };
+    const paint = () => { const set = new Set(range()); $$('#textPages .ay').forEach((e) => e.classList.toggle('sel', set.has(e.dataset.s + ':' + e.dataset.a))); };
+    const bar = document.createElement('div'); bar.className = 'sel-bar hidden'; document.body.appendChild(bar);
+    const showBar = () => {
+      const n = range().length; if (!n) return clear();
+      bar.innerHTML = `<span class="sel-n">${n === 1 ? 'آية واحدة' : n === 2 ? 'آيتان' : AR(n) + (n <= 10 ? ' آيات' : ' آية')}</span><button data-sv class="primary">${ic('video')} فيديو</button><button data-sc>${ic('copy')} نسخ</button><button data-sx aria-label="إلغاء التحديد">${ic('x')}</button>`;
+      bar.classList.remove('hidden');
+    };
+    function clear() { startK = endK = null; ord = []; $$('#textPages .ay.sel').forEach((e) => e.classList.remove('sel')); bar.classList.add('hidden'); }
+    window.clearAyahSel = clear;
+    box.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) { clearTimeout(timer); return; }
+      const t = e.touches[0], k = keyAt(t.clientX, t.clientY); if (!k) return;
+      sx = t.clientX; sy = t.clientY; clearTimeout(timer);
+      timer = setTimeout(() => {
+        on = true; window.aySelecting = true; ord = order(); startK = endK = k; paint(); bar.classList.add('hidden');
+        body.classList.add('ay-selecting');
+        try { const Hp = P('Haptics'); Hp && Hp.impact({ style: 'MEDIUM' }); } catch {}
+      }, 420);
+    }, { passive: true });
+    box.addEventListener('touchmove', (e) => {
+      const t = e.touches[0];
+      if (!on) { if (Math.hypot(t.clientX - sx, t.clientY - sy) > 10) clearTimeout(timer); return; }
+      e.preventDefault();
+      const k = keyAt(t.clientX, t.clientY); if (k && k !== endK && ord.includes(k)) { endK = k; paint(); }
+    }, { passive: false });
+    const end = () => {
+      clearTimeout(timer); if (!on) return;
+      on = false; eat = true; body.classList.remove('ay-selecting');
+      setTimeout(() => { eat = false; window.aySelecting = false; }, 450);
+      showBar();
+    };
+    box.addEventListener('touchend', end); box.addEventListener('touchcancel', end);
+    box.addEventListener('contextmenu', (e) => e.preventDefault());
+    box.addEventListener('click', (e) => {
+      if (eat) { e.stopImmediatePropagation(); e.preventDefault(); return; }
+      if (!bar.classList.contains('hidden')) { e.stopImmediatePropagation(); e.preventDefault(); clear(); }
+    }, true);
+    new MutationObserver(() => { if (!on && !bar.classList.contains('hidden') && !$('#textPages .ay.sel')) clear(); }).observe(box, { childList: true });
+    bar.addEventListener('click', async (e) => {
+      const r = range().map((k) => k.split(':').map(Number)); if (!r.length) return clear();
+      if (e.target.closest('[data-sx]')) return clear();
+      if (e.target.closest('[data-sv]')) { clear(); window.openAyahVideo(r[0][0], r[0][1], r); return; }
+      if (e.target.closest('[data-sc]')) {
+        try {
+          const parts = []; for (const [s, a] of r) { const x = await window.getAyahText(s, a); parts.push(`${x.plain} ﴿${AR(a)}﴾`); }
+          const f = r[0], l = r[r.length - 1], nm = (n) => C.surahs[n - 1].name;
+          const txt = parts.join(' ') + `\n[${nm(f[0])} ${AR(f[1])}${r.length > 1 ? (l[0] === f[0] ? '–' + AR(l[1]) : ' – ' + nm(l[0]) + ' ' + AR(l[1])) : ''}]`;
+          try { await navigator.clipboard.writeText(txt); } catch { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+          toast('نُسخت الآيات'); clear();
+        } catch { toast('تعذّر نسخ الآيات الآن'); }
+      }
+    });
+  })();
+
+  /* ---------- ملء الشاشة: الصفحة وحدها دون أزرار ---------- */
+  (function fullPage() {
+    const fb = $('#focusBtn'), fx = $('#focusExit'); if (!fb || !fx) return;
+    let hideT = null;
+    fb.addEventListener('click', () => { setTimeout(() => toast('للخروج: زر الرجوع، أو المس طرف الصفحة'), 400); });
+    $('#pageStage').addEventListener('click', (e) => {
+      if (!body.classList.contains('focus') || e.target.closest('.ay') || window.aySelecting) return;
+      fx.classList.add('peek'); clearTimeout(hideT); hideT = setTimeout(() => fx.classList.remove('peek'), 2500);
+    });
+  })();
+
   /* ---------- تنزيل صفحات المصحف (الخطوط والبيانات) للعمل دون إنترنت ---------- */
   let pgBusy = false;
   async function downloadPages(onProg) {

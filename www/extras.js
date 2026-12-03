@@ -225,51 +225,82 @@
     dawn: { g: ['#7a4a6a', '#1f2a4a'], fg: '#fff4ea', ac: '#ffd9a8', bd: '#e5b48a' },
     sand: { g: ['#f3e3bf', '#c9a66b'], fg: '#2b2416', ac: '#14533f', bd: '#8a6d1f' }
   };
-  let vBlob = null, vName = '', vBusy = false;
-  function openVideo(s, a) {
+  let vBlob = null, vName = '', vBusy = false, vList = [];
+  const MAXV = 30;
+  const nAyat = (s) => C.surahs[s - 1].pages.length;
+  function vidTitle() {
+    const f = vList[0], l = vList[vList.length - 1];
+    if (vList.length === 1) return `فيديو الآية — سورة ${sName(f[0])} ${AR(f[1])}`;
+    if (f[0] === l[0]) return `فيديو الآيات — سورة ${sName(f[0])} ${AR(f[1])}–${AR(l[1])}`;
+    return `فيديو الآيات — ${sName(f[0])} ${AR(f[1])} إلى ${sName(l[0])} ${AR(l[1])}`;
+  }
+  // list: قائمة [سورة، آية] اختيارية (من التحديد بالسحب)
+  function openVideo(s, a, list) {
+    vList = Array.isArray(list) && list.length ? list.slice(0, MAXV) : [[s, a]];
     $('#vidOverlay').classList.remove('hidden');
-    $('#vidOverlay').dataset.sa = s + ':' + a;
-    $('#vidTitle').textContent = `فيديو الآية — سورة ${sName(s)} ${AR(a)}`;
+    const multi = Array.isArray(list) && list.length > 1;
+    const toSel = $('#vidTo');
+    if (multi) { toSel.parentElement.classList.add('hidden'); }
+    else {
+      const n = nAyat(s), hi = Math.min(n, a + MAXV - 1);
+      toSel.innerHTML = Array.from({ length: hi - a + 1 }, (_, i) => `<option value="${a + i}">${AR(a + i)}</option>`).join('');
+      toSel.parentElement.classList.toggle('hidden', hi === a);
+      toSel.onchange = () => { const to = +toSel.value; vList = []; for (let k = a; k <= to; k++) vList.push([s, k]); $('#vidTitle').textContent = vidTitle(); };
+    }
+    $('#vidTitle').textContent = vidTitle();
     $('#vidRec').innerHTML = VERSE_RECITERS.map(([id, n]) => `<option value="${id}"${id === verseEd() ? ' selected' : ''}>${n}</option>`).join('');
-    $('#vidOut').innerHTML = ''; $('#vidSave').classList.add('hidden'); $('#vidSt').textContent = 'اختر القارئ والنمط ثم اضغط «إنشاء الفيديو». يستغرق الإنشاء مدة تلاوة الآية.';
+    $('#vidOut').innerHTML = ''; $('#vidSave').classList.add('hidden');
+    $('#vidSt').textContent = (multi ? `${AR(vList.length)} آيات محددة. ` : '') + 'اختر القارئ والنمط ثم اضغط «إنشاء الفيديو». يستغرق الإنشاء مدة التلاوة.' + (Array.isArray(list) && list.length > MAXV ? ` (يُكتفى بأول ${AR(MAXV)} آية)` : '');
     vBlob = null;
   }
   window.openAyahVideo = openVideo;
   function b64ToBuf(b64) { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; }
   async function makeVideo() {
     if (vBusy) return; vBusy = true;
-    const [s, a] = $('#vidOverlay').dataset.sa.split(':').map(Number), ed = $('#vidRec').value, th = VTH[$('#vidTheme .on')?.dataset.vt || 'green'];
+    const list = vList.slice(), ed = $('#vidRec').value, th = VTH[$('#vidTheme .on')?.dataset.vt || 'green'];
     const st = (t) => { $('#vidSt').textContent = t; };
     $('#vidGo').disabled = true; $('#vidSave').classList.add('hidden');
+    let ac = null;
     try {
-      st('جارٍ تجهيز نص الآية والتلاوة…');
-      const { plain } = await getAyah(s, a);
-      const r = await window.api.fetchBin(verseUrl(ed, s, a));
-      if (!r.ok) throw new Error('تعذّر تنزيل التلاوة، تأكد من الاتصال بالإنترنت');
-      const ac = new (window.AudioContext || window.webkitAudioContext)();
-      const buf = await ac.decodeAudioData(b64ToBuf(r.data));
+      ac = new (window.AudioContext || window.webkitAudioContext)();
       const W = 720, H = 1280, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
       const x = cv.getContext('2d');
       await document.fonts.load('40px AmiriQ').catch(() => {});
-      const words = plain.split(/\s+/).filter(Boolean);
-      // تخطيط الأسطر
-      let fs = 64; const maxW = W - 120;
-      const layout = () => {
-        x.font = `${fs}px AmiriQ, "Noto Naskh Arabic", serif`; x.direction = 'rtl';
-        const sp = x.measureText(' ').width, lines = []; let cur = [], w = 0;
-        for (const wd of words) { const ww = x.measureText(wd).width; if (cur.length && w + sp + ww > maxW) { lines.push({ ws: cur, w }); cur = []; w = 0; } w += (cur.length ? sp : 0) + ww; cur.push({ t: wd, w: ww }); }
-        if (cur.length) lines.push({ ws: cur, w });
-        return { lines, sp };
-      };
-      let L = layout();
-      while (L.lines.length * fs * 1.9 > H - 520 && fs > 30) { fs -= 4; L = layout(); }
-      const lh = fs * 1.9, top = (H - L.lines.length * lh) / 2 + lh / 2;
-      const pos = []; let ci = 0;
-      L.lines.forEach((ln, li) => { let xr = W / 2 + ln.w / 2; ln.ws.forEach((wd) => { pos.push({ t: wd.t, x: xr, y: top + li * lh, c: ci }); ci += wd.t.length; xr -= wd.w + L.sp; }); });
-      const totalC = ci || 1, dur = buf.duration, lead = 0.4, hold = 1.6;
-      const appear = (p) => lead + (p.c / totalC) * Math.max(0.5, dur - lead - 0.3);
-      const surah = `سورة ${sName(s)} — الآية ${AR(a)}`, reciter = (VERSE_RECITERS.find((z) => z[0] === ed) || VERSE_RECITERS[0])[1];
+      // تجهيز كل آية: نصها وتلاوتها وتخطيط أسطرها
+      const GAP = 0.35, segs = []; let tcur = 0.4;
+      for (let i = 0; i < list.length; i++) {
+        const [s, a] = list[i];
+        st(list.length > 1 ? `جارٍ تجهيز الآية ${AR(i + 1)} من ${AR(list.length)}…` : 'جارٍ تجهيز نص الآية والتلاوة…');
+        const { plain } = await getAyah(s, a);
+        const r = await window.api.fetchBin(verseUrl(ed, s, a));
+        if (!r.ok) throw new Error('تعذّر تنزيل التلاوة، تأكد من الاتصال بالإنترنت');
+        const buf = await ac.decodeAudioData(b64ToBuf(r.data));
+        const words = plain.split(/\s+/).filter(Boolean);
+        let fs = 64; const maxW = W - 120;
+        const layout = () => {
+          x.font = `${fs}px AmiriQ, "Noto Naskh Arabic", serif`; x.direction = 'rtl';
+          const sp = x.measureText(' ').width, lines = []; let cur = [], w = 0;
+          for (const wd of words) { const ww = x.measureText(wd).width; if (cur.length && w + sp + ww > maxW) { lines.push({ ws: cur, w }); cur = []; w = 0; } w += (cur.length ? sp : 0) + ww; cur.push({ t: wd, w: ww }); }
+          if (cur.length) lines.push({ ws: cur, w });
+          return { lines, sp };
+        };
+        let L = layout();
+        while (L.lines.length * fs * 1.9 > H - 520 && fs > 26) { fs -= 4; L = layout(); }
+        const lh = fs * 1.9, top = (H - L.lines.length * lh) / 2 + lh / 2;
+        const pos = []; let ci = 0;
+        L.lines.forEach((ln, li) => { let xr = W / 2 + ln.w / 2; ln.ws.forEach((wd) => { pos.push({ t: wd.t, x: xr, y: top + li * lh, c: ci }); ci += wd.t.length; xr -= wd.w + L.sp; }); });
+        segs.push({ s, a, buf, fs, pos, total: ci || 1, start: tcur, dur: buf.duration });
+        tcur += buf.duration + (i < list.length - 1 ? GAP : 0);
+      }
+      const hold = 1.6, END = tcur + hold;
+      // دمج التلاوات في مقطع صوتي واحد
+      const sr = ac.sampleRate, ch = Math.max(...segs.map((g) => g.buf.numberOfChannels));
+      const all = ac.createBuffer(ch, Math.ceil(END * sr), sr);
+      for (const g of segs) for (let c = 0; c < ch; c++) all.getChannelData(c).set(g.buf.getChannelData(Math.min(c, g.buf.numberOfChannels - 1)), Math.floor(g.start * sr));
+      const reciter = (VERSE_RECITERS.find((z) => z[0] === ed) || VERSE_RECITERS[0])[1];
+      const segAt = (t) => { let k = 0; for (let i = 0; i < segs.length; i++) if (t >= segs[i].start - 0.2) k = i; return segs[k]; };
       function frame(t) {
+        const g = segAt(t);
         const gr = x.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, th.g[0]); gr.addColorStop(1, th.g[1]);
         x.fillStyle = gr; x.fillRect(0, 0, W, H);
         x.globalAlpha = 0.07; x.strokeStyle = th.bd; x.lineWidth = 1;
@@ -277,22 +308,25 @@
         x.globalAlpha = 1; x.strokeStyle = th.bd; x.lineWidth = 3; x.strokeRect(28, 28, W - 56, H - 56); x.globalAlpha = 0.5; x.lineWidth = 1; x.strokeRect(40, 40, W - 80, H - 80); x.globalAlpha = 1;
         x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl';
         x.fillStyle = th.bd; x.font = '54px AmiriQ, serif'; x.fillText('۞', W / 2, 150);
-        x.fillStyle = th.ac; x.font = '40px AmiriQ, serif'; x.fillText(surah, W / 2, 230);
-        x.font = `${fs}px AmiriQ, "Noto Naskh Arabic", serif`; x.textAlign = 'right';
-        for (const p of pos) {
+        x.fillStyle = th.ac; x.font = '40px AmiriQ, serif'; x.fillText(`سورة ${sName(g.s)} — الآية ${AR(g.a)}`, W / 2, 230);
+        // ظهور الكلمات مع التلاوة، واختفاء الآية بهدوء قبل التالية
+        const isLast = g === segs[segs.length - 1];
+        const fadeOut = isLast ? 1 : Math.max(0, Math.min(1, (g.start + g.dur + GAP - t) / 0.3));
+        const appear = (p) => g.start + (p.c / g.total) * Math.max(0.5, g.dur - 0.3);
+        x.font = `${g.fs}px AmiriQ, "Noto Naskh Arabic", serif`; x.textAlign = 'right';
+        for (const p of g.pos) {
           const k = Math.max(0, Math.min(1, (t - appear(p)) / 0.35)); if (!k) continue;
-          x.globalAlpha = k; x.fillStyle = th.fg; x.fillText(p.t, p.x, p.y + (1 - k) * 14);
+          x.globalAlpha = k * fadeOut; x.fillStyle = th.fg; x.fillText(p.t, p.x, p.y + (1 - k) * 14);
         }
         x.globalAlpha = 1; x.textAlign = 'center';
         x.fillStyle = th.ac; x.font = '28px Plex, sans-serif'; x.fillText('بصوت ' + reciter, W / 2, H - 170);
         x.globalAlpha = 0.85; x.fillText('القرآن الكريم', W / 2, H - 120); x.globalAlpha = 1;
-        const pr = Math.min(1, t / (dur + hold)); x.fillStyle = th.bd; x.fillRect(80, H - 80, (W - 160) * pr, 4);
+        const pr = Math.min(1, t / END); x.fillStyle = th.bd; x.fillRect(80, H - 80, (W - 160) * pr, 4);
       }
       frame(0);
-      const preview = document.createElement('canvas'); preview.width = W; preview.height = H; preview.className = 'vid-prev';
       $('#vidOut').innerHTML = ''; $('#vidOut').appendChild(cv); cv.className = 'vid-prev';
       const vstream = cv.captureStream(30), dest = ac.createMediaStreamDestination();
-      const src = ac.createBufferSource(); src.buffer = buf; src.connect(dest);
+      const src = ac.createBufferSource(); src.buffer = all; src.connect(dest);
       const stream = new MediaStream([...vstream.getVideoTracks(), ...dest.stream.getAudioTracks()]);
       const types = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
       const mime = types.find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
@@ -304,18 +338,19 @@
       const t0 = ac.currentTime + 0.15; src.start(t0);
       st('جارٍ إنشاء الفيديو… أبقِ الشاشة مفتوحة');
       await new Promise((res) => {
-        const loop = () => { const t = ac.currentTime - t0; frame(Math.max(0, t)); if (t < dur + hold) requestAnimationFrame(loop); else res(); };
+        const loop = () => { const t = ac.currentTime - t0; frame(Math.max(0, t)); if (t < END) requestAnimationFrame(loop); else res(); };
         requestAnimationFrame(loop);
       });
-      rec.stop(); await done; ac.close();
+      rec.stop(); await done;
       vBlob = new Blob(chunks, { type: mime.split(';')[0] });
-      vName = `آية-${sName(s)}-${a}.${mime.includes('mp4') ? 'mp4' : 'webm'}`;
+      const f = list[0], l = list[list.length - 1];
+      vName = `${list.length > 1 ? 'آيات' : 'آية'}-${sName(f[0])}-${f[1]}${list.length > 1 ? '-' + (l[0] === f[0] ? '' : sName(l[0]) + '-') + l[1] : ''}.${mime.includes('mp4') ? 'mp4' : 'webm'}`;
       const url = URL.createObjectURL(vBlob);
       $('#vidOut').innerHTML = `<video class="vid-prev" src="${url}" controls playsinline></video>`;
       $('#vidSave').classList.remove('hidden');
       st(`اكتمل الفيديو (${AR(Math.round(vBlob.size / 1e5) / 10)} ميغابايت).${mime.includes('mp4') ? '' : ' صيغته WebM؛ بعض التطبيقات قد لا تقبله.'}`);
     } catch (e) { st('تعذّر إنشاء الفيديو: ' + ((e && e.message) || e)); }
-    finally { vBusy = false; $('#vidGo').disabled = false; }
+    finally { vBusy = false; $('#vidGo').disabled = false; if (ac) ac.close().catch(() => {}); }
   }
   $('#vidGo').onclick = makeVideo;
   $('#vidClose').onclick = () => { if (!vBusy) $('#vidOverlay').classList.add('hidden'); };

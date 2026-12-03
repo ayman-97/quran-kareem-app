@@ -112,6 +112,9 @@
     fs = Math.max(10, fs) * zoomQ;
     bd.style.fontSize = fs + 'px';
     bd.style.setProperty('--lw', (maxW * fs / 100 * 1.04) + 'px');
+    // تتباعد الأسطر لتملأ ارتفاع الصفحة كالمصحف الورقي (دون تجاوز حدّ معقول)
+    const lh = scroll || zoomQ > 1 ? fs * 1.72 : Math.max(fs * 1.72, Math.min(availH / n, fs * 2.5));
+    bd.style.setProperty('--lh', lh + 'px');
     el.classList.toggle('zoomed', zoomQ > 1 || scroll);
   }
 

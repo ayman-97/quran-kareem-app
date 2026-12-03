@@ -107,7 +107,7 @@ html.mobile .mtool .group:nth-child(3){flex:1 1 0;min-width:0}
 html.mobile .mtool .group:nth-child(3) #reciterSel{flex:1 1 0;min-width:0;max-width:none;width:0}
 html.mobile .mtool .group:nth-child(2){display:none}
 html.mobile .mtool .tool-spacer{display:none}
-html.mobile #spreadBtn,html.mobile #tafsirToggle,html.mobile #focusBtn,html.mobile .edge{display:none!important}
+html.mobile #spreadBtn,html.mobile #tafsirToggle,html.mobile .edge{display:none!important}
 html.mobile .mtool .group.icons{flex:1 1 100%;justify-content:space-around;border-top:1px solid var(--line);padding-top:4px}
 html.mobile .mtool .ib{width:38px;height:38px;padding:0;display:flex;align-items:center;justify-content:center}
 html.mobile .mtool .pg input{width:52px}
@@ -260,3 +260,19 @@ html.mobile .m-loc-auto{display:flex;align-items:center;gap:6px;font-size:13px;c
 html.mobile .page-frame.qpc{padding:0}
 html.mobile .tpage.qpage{width:100%;border-width:16px;padding:4px 4px 2px}
 .pg-dl{margin-top:8px}
+
+/* تحديد عدة آيات */
+html.mobile #textPages{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.ay.sel{background:rgba(35,128,95,.24)!important;border-radius:.15em;box-shadow:0 0 0 2px rgba(35,128,95,.18)}
+body.night .ay.sel{background:rgba(229,199,122,.28)!important}
+.sel-bar{position:fixed;left:10px;right:10px;bottom:calc(64px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:16px;background:var(--card);border:1px solid var(--gold);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.sel-bar .sel-n{flex:1;font-weight:700;color:var(--green2)}
+.sel-bar button{padding:8px 12px;display:inline-flex;align-items:center;gap:6px}
+body.focus .sel-bar{bottom:calc(12px + env(safe-area-inset-bottom))}
+/* ملء الشاشة في الهاتف: الصفحة وحدها */
+html.mobile body.focus .topbar,html.mobile body.focus .mtool,html.mobile body.focus .page-info,html.mobile body.focus .bnav,html.mobile body.focus .player{display:none!important}
+html.mobile body.focus .page-stage{padding:0;height:100vh;height:100dvh}
+html.mobile body.focus .main,html.mobile body.focus #view-mushaf{padding:0!important;margin:0!important;height:100dvh}
+html.mobile body.focus .tpage.qpage{border-width:12px}
+html.mobile .focus-exit{opacity:0;pointer-events:none;transition:opacity .25s;top:calc(10px + env(safe-area-inset-top))}
+html.mobile .focus-exit.peek{opacity:.9;pointer-events:auto}
