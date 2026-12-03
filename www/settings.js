@@ -28,6 +28,7 @@
         ${row('ألوان التجويد', 'تلوين أحكام التجويد في وضع النص', sw('stTaj', taj))}
         ${row('حجم خط المصحف النصي', '', stepper('stTextSize', store.get('textSize', 27), ' px'))}
         ${window.IS_MOBILE ? '' : row('عرض صفحتين متقابلتين', 'كالمصحف الورقي المفتوح', sw('stSpread', spread))}
+        ${row('تقليب الصفحة كالورق', 'حركة تقليب ورقة المصحف عند الانتقال إلى الصفحة التالية أو السابقة', sw('stFlip', store.get('pageFlip', true)))}
       </div>
 
       <div class="set-sec"><h3>${ic('headphones')} التلاوة</h3>
@@ -81,6 +82,7 @@
     if ($('#stMode')) $('#stMode').onclick = (e) => { const b = e.target.closest('[data-v]'); if (!b) return; if (b.dataset.v !== 'text' && !window.IS_MOBILE) store.set('pageStyle', b.dataset.v); setTextMode(b.dataset.v === 'text'); $$('#stMode button').forEach((x) => x.classList.toggle('on', x === b)); };
     $('#stTaj').onchange = (e) => setTajColors(e.target.checked);
     if ($('#stSpread')) $('#stSpread').onchange = (e) => applySpread(e.target.checked);
+    if ($('#stFlip')) $('#stFlip').onchange = (e) => store.set('pageFlip', e.target.checked);
     $('#stReciter').value = $('#reciterSel').value;
     $('#stReciter').onchange = (e) => { $('#reciterSel').value = e.target.value; store.set('reciter', e.target.value); };
     $('#stVerse').onchange = (e) => store.set('verseEd', e.target.value);

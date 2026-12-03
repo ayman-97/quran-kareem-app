@@ -219,12 +219,52 @@
   });
 
   /* ================= ٥) الآية المتحركة (فيديو) ================= */
+  // الخلفيات: تدرّج الألوان، ولون النص، ولون التمييز، ولون الزخرفة
   const VTH = {
-    green: { g: ['#1d6b52', '#0b2e24'], fg: '#fff8e6', ac: '#f6e3a1', bd: '#d9b25a' },
-    night: { g: ['#22304a', '#0a0f17'], fg: '#f2ead6', ac: '#e5c77a', bd: '#8a6d1f' },
-    dawn: { g: ['#7a4a6a', '#1f2a4a'], fg: '#fff4ea', ac: '#ffd9a8', bd: '#e5b48a' },
-    sand: { g: ['#f3e3bf', '#c9a66b'], fg: '#2b2416', ac: '#14533f', bd: '#8a6d1f' }
+    green: { n: 'أخضر', g: ['#1d6b52', '#0b2e24'], fg: '#fff8e6', ac: '#f6e3a1', bd: '#d9b25a' },
+    night: { n: 'ليلي', g: ['#22304a', '#0a0f17'], fg: '#f2ead6', ac: '#e5c77a', bd: '#8a6d1f' },
+    dawn: { n: 'فجر', g: ['#7a4a6a', '#1f2a4a'], fg: '#fff4ea', ac: '#ffd9a8', bd: '#e5b48a' },
+    sand: { n: 'رملي', g: ['#f3e3bf', '#c9a66b'], fg: '#2b2416', ac: '#14533f', bd: '#8a6d1f' },
+    gold: { n: 'أسود وذهبي', g: ['#1c1a16', '#050504'], fg: '#f7e7b4', ac: '#e9c46a', bd: '#c9a24b' },
+    ocean: { n: 'بحر', g: ['#0f5c73', '#062433'], fg: '#eefbff', ac: '#9fe7f5', bd: '#5fc4d9' },
+    royal: { n: 'ملكي', g: ['#4a2a6e', '#160b26'], fg: '#f6eefe', ac: '#e7c6ff', bd: '#c9a24b' },
+    rose: { n: 'وردي', g: ['#8a3b55', '#2e1020'], fg: '#fff0f4', ac: '#ffc9d6', bd: '#e39bb0' },
+    sunset: { n: 'غروب', g: ['#e0874a', '#5a2346', '#1d1030'], fg: '#fff6ea', ac: '#ffe0a8', bd: '#ffcf8a' },
+    sky: { n: 'سماء', g: ['#dff1fb', '#9ccbe6'], fg: '#0f2c40', ac: '#0b6d8f', bd: '#3d8fb3' },
+    paper: { n: 'ورقي', g: ['#fffaf0', '#efe3c8'], fg: '#1b1b1b', ac: '#14533f', bd: '#b8923f' },
+    forest: { n: 'غابة', g: ['#3d5a2a', '#141f0d'], fg: '#f3f7e6', ac: '#d7e8a0', bd: '#a9c46a' }
   };
+  const VPAT = { lattice: 'شبكة', stars: 'نجوم إسلامية', sky: 'سماء مرصّعة', arches: 'أقواس', none: 'بلا زخرفة' };
+  const VFX = { word: 'كلمة كلمة', karaoke: 'تلوين مع التلاوة', whole: 'الآية كاملة' };
+  let vOpt = Object.assign({ th: 'green', pat: 'lattice', fx: 'word' }, store.get('vidOpts', {}));
+  function vOptsUi() {
+    const chip = (k, v, cur, attr) => `<button type="button" class="vchip${k === cur ? ' on' : ''}" ${attr}="${k}">${v}</button>`;
+    $('#vidTheme').innerHTML = Object.entries(VTH).map(([k, t]) => `<button type="button" class="vsw${k === vOpt.th ? ' on' : ''}" data-vt="${k}" title="${t.n}"><i style="background:linear-gradient(160deg,${t.g.join(',')});color:${t.fg};border-color:${t.bd}">ب</i><span>${t.n}</span></button>`).join('');
+    $('#vidPat').innerHTML = Object.entries(VPAT).map(([k, v]) => chip(k, v, vOpt.pat, 'data-vp')).join('');
+    $('#vidFx').innerHTML = Object.entries(VFX).map(([k, v]) => chip(k, v, vOpt.fx, 'data-vf')).join('');
+  }
+  // رسم الزخرفة على الخلفية
+  function drawPattern(x, W, H, th, pat, t) {
+    x.save(); x.strokeStyle = th.bd; x.fillStyle = th.bd;
+    if (pat === 'lattice') {
+      x.globalAlpha = 0.07; x.lineWidth = 1;
+      for (let k = -H; k < W; k += 36) { x.beginPath(); x.moveTo(k, 0); x.lineTo(k + H, H); x.stroke(); x.beginPath(); x.moveTo(k + H, 0); x.lineTo(k, H); x.stroke(); }
+    } else if (pat === 'stars') {
+      x.globalAlpha = 0.1; x.lineWidth = 1.5;
+      const st = (cx, cy, r) => { for (const rot of [0, Math.PI / 4]) { x.beginPath(); for (let i = 0; i < 4; i++) { const a = rot + i * Math.PI / 2 + Math.PI / 4; const px = cx + r * Math.cos(a), py = cy + r * Math.sin(a); i ? x.lineTo(px, py) : x.moveTo(px, py); } x.closePath(); x.stroke(); } x.beginPath(); x.arc(cx, cy, r * 0.35, 0, 7); x.stroke(); };
+      for (let yy = 0, row = 0; yy < H + 90; yy += 90, row++) for (let xx = row % 2 ? 45 : 0; xx < W + 90; xx += 90) st(xx, yy, 30);
+    } else if (pat === 'sky') {
+      let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      for (let i = 0; i < 140; i++) { const px = rnd() * W, py = rnd() * H, r = rnd() * 2.2 + 0.4, ph = rnd() * 6; x.globalAlpha = 0.25 + 0.35 * (0.5 + 0.5 * Math.sin(t * 2 + ph)); x.beginPath(); x.arc(px, py, r, 0, 7); x.fill(); }
+      x.save(); x.beginPath(); x.rect(0, 0, W, H); x.arc(W - 102, 118, 37, 0, 7); x.clip('evenodd'); x.globalAlpha = 0.22; x.beginPath(); x.arc(W - 118, 128, 40, 0, 7); x.fill(); x.restore();
+    } else if (pat === 'arches') {
+      x.globalAlpha = 0.14; x.lineWidth = 2;
+      const arch = (cx, by, w, h) => { x.beginPath(); x.moveTo(cx - w / 2, by); x.lineTo(cx - w / 2, by - h * 0.55); x.quadraticCurveTo(cx - w / 2, by - h, cx, by - h * 1.08); x.quadraticCurveTo(cx + w / 2, by - h, cx + w / 2, by - h * 0.55); x.lineTo(cx + w / 2, by); x.stroke(); };
+      for (let i = 0; i < 6; i++) arch(60 + i * 120, H - 40, 96, 210);
+      x.globalAlpha = 0.1; arch(W / 2, H - 40, 560, 1100);
+    }
+    x.restore();
+  }
   let vBlob = null, vName = '', vBusy = false, vList = [];
   const MAXV = 30;
   const nAyat = (s) => C.surahs[s - 1].pages.length;
@@ -248,6 +288,7 @@
       toSel.onchange = () => { const to = +toSel.value; vList = []; for (let k = a; k <= to; k++) vList.push([s, k]); $('#vidTitle').textContent = vidTitle(); };
     }
     $('#vidTitle').textContent = vidTitle();
+    vOptsUi();
     $('#vidRec').innerHTML = VERSE_RECITERS.map(([id, n]) => `<option value="${id}"${id === verseEd() ? ' selected' : ''}>${n}</option>`).join('');
     $('#vidOut').innerHTML = ''; $('#vidSave').classList.add('hidden');
     $('#vidSt').textContent = (multi ? `${AR(vList.length)} آيات محددة. ` : '') + 'اختر القارئ والنمط ثم اضغط «إنشاء الفيديو». يستغرق الإنشاء مدة التلاوة.' + (Array.isArray(list) && list.length > MAXV ? ` (يُكتفى بأول ${AR(MAXV)} آية)` : '');
@@ -257,7 +298,7 @@
   function b64ToBuf(b64) { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; }
   async function makeVideo() {
     if (vBusy) return; vBusy = true;
-    const list = vList.slice(), ed = $('#vidRec').value, th = VTH[$('#vidTheme .on')?.dataset.vt || 'green'];
+    const list = vList.slice(), ed = $('#vidRec').value, th = VTH[vOpt.th] || VTH.green, pat = vOpt.pat, fx = vOpt.fx;
     const st = (t) => { $('#vidSt').textContent = t; };
     $('#vidGo').disabled = true; $('#vidSave').classList.add('hidden');
     let ac = null;
@@ -301,10 +342,9 @@
       const segAt = (t) => { let k = 0; for (let i = 0; i < segs.length; i++) if (t >= segs[i].start - 0.2) k = i; return segs[k]; };
       function frame(t) {
         const g = segAt(t);
-        const gr = x.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, th.g[0]); gr.addColorStop(1, th.g[1]);
+        const gr = x.createLinearGradient(0, 0, 0, H); th.g.forEach((c, i) => gr.addColorStop(i / (th.g.length - 1), c));
         x.fillStyle = gr; x.fillRect(0, 0, W, H);
-        x.globalAlpha = 0.07; x.strokeStyle = th.bd; x.lineWidth = 1;
-        for (let k = -H; k < W; k += 36) { x.beginPath(); x.moveTo(k, 0); x.lineTo(k + H, H); x.stroke(); x.beginPath(); x.moveTo(k + H, 0); x.lineTo(k, H); x.stroke(); }
+        drawPattern(x, W, H, th, pat, t);
         x.globalAlpha = 1; x.strokeStyle = th.bd; x.lineWidth = 3; x.strokeRect(28, 28, W - 56, H - 56); x.globalAlpha = 0.5; x.lineWidth = 1; x.strokeRect(40, 40, W - 80, H - 80); x.globalAlpha = 1;
         x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl';
         x.fillStyle = th.bd; x.font = '54px AmiriQ, serif'; x.fillText('۞', W / 2, 150);
@@ -314,9 +354,19 @@
         const fadeOut = isLast ? 1 : Math.max(0, Math.min(1, (g.start + g.dur + GAP - t) / 0.3));
         const appear = (p) => g.start + (p.c / g.total) * Math.max(0.5, g.dur - 0.3);
         x.font = `${g.fs}px AmiriQ, "Noto Naskh Arabic", serif`; x.textAlign = 'right';
+        const segIn = Math.max(0, Math.min(1, (t - g.start + 0.2) / 0.5));
         for (const p of g.pos) {
-          const k = Math.max(0, Math.min(1, (t - appear(p)) / 0.35)); if (!k) continue;
-          x.globalAlpha = k * fadeOut; x.fillStyle = th.fg; x.fillText(p.t, p.x, p.y + (1 - k) * 14);
+          if (fx === 'karaoke') {
+            // الآية ظاهرة كلها خافتة، وتتلوّن الكلمة حين تُتلى
+            const k = Math.max(0, Math.min(1, (t - appear(p)) / 0.25));
+            x.globalAlpha = segIn * fadeOut; x.fillStyle = th.fg; x.globalAlpha *= 0.38 + 0.62 * k;
+            x.fillStyle = k > 0.5 ? th.ac : th.fg; x.fillText(p.t, p.x, p.y);
+          } else if (fx === 'whole') {
+            x.globalAlpha = segIn * fadeOut; x.fillStyle = th.fg; x.fillText(p.t, p.x, p.y + (1 - segIn) * 18);
+          } else {
+            const k = Math.max(0, Math.min(1, (t - appear(p)) / 0.35)); if (!k) continue;
+            x.globalAlpha = k * fadeOut; x.fillStyle = th.fg; x.fillText(p.t, p.x, p.y + (1 - k) * 14);
+          }
         }
         x.globalAlpha = 1; x.textAlign = 'center';
         x.fillStyle = th.ac; x.font = '28px Plex, sans-serif'; x.fillText('بصوت ' + reciter, W / 2, H - 170);
@@ -354,7 +404,8 @@
   }
   $('#vidGo').onclick = makeVideo;
   $('#vidClose').onclick = () => { if (!vBusy) $('#vidOverlay').classList.add('hidden'); };
-  $('#vidTheme').onclick = (e) => { const b = e.target.closest('[data-vt]'); if (b) $$('#vidTheme button').forEach((x) => x.classList.toggle('on', x === b)); };
+  const vPick = (box, attr, key) => $(box).addEventListener('click', (e) => { const b = e.target.closest(`[${attr}]`); if (!b || vBusy) return; vOpt[key] = b.getAttribute(attr); store.set('vidOpts', vOpt); $$(`${box} button`).forEach((x) => x.classList.toggle('on', x === b)); });
+  vPick('#vidTheme', 'data-vt', 'th'); vPick('#vidPat', 'data-vp', 'pat'); vPick('#vidFx', 'data-vf', 'fx');
   $('#vidSave').onclick = async () => {
     if (!vBlob) return;
     const b64 = await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.readAsDataURL(vBlob); });

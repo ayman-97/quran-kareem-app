@@ -143,9 +143,12 @@ window.verseEdForName = (name) => {
 
   /* ---------- per-ayah menu ---------- */
   let menuAyah = null;
-  $('#textPages').addEventListener('click', (e) => {
+  // في الهاتف تظهر القائمة بالضغط المستمر فقط (window.openAyahMenu من mobile.js)، لا بالنقر العابر
+  window.openAyahMenu = (el, x, y) => openMenu({ target: el, clientX: x, clientY: y, viaLong: true });
+  $('#textPages').addEventListener('click', (e) => { if (!window.IS_MOBILE) openMenu(e); });
+  function openMenu(e) {
     const sel = window.getSelection();
-    if (sel && !sel.isCollapsed) return;
+    if (!e.viaLong && sel && !sel.isCollapsed) return;
     const el = e.target.closest('.ay'); if (!el) return;
     menuAyah = { s: +el.dataset.s, a: +el.dataset.a, el };
     window.hlAyah = { s: menuAyah.s, a: menuAyah.a }; applyMarks();
@@ -157,7 +160,7 @@ window.verseEdForName = (name) => {
     const w = m.offsetWidth, h = m.offsetHeight;
     m.style.left = Math.max(8, Math.min(innerWidth - w - 8, e.clientX - w / 2)) + 'px';
     m.style.top = (e.clientY + h + 20 > innerHeight ? e.clientY - h - 12 : e.clientY + 16) + 'px';
-  });
+  }
   document.addEventListener('mousedown', (e) => { if (!e.target.closest('#ayahMenu') && !e.target.closest('#textPages .ay')) $('#ayahMenu').classList.add('hidden'); });
   $('#ayahMenu').onclick = async (e) => {
     const b = e.target.closest('[data-am]'); if (!b || !menuAyah) return;

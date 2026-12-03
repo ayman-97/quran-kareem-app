@@ -6,7 +6,7 @@ html.mobile input,html.mobile textarea,html.mobile .tpage-body,html.mobile .tf-b
 html.mobile button,html.mobile select,html.mobile input{font-size:15px}
 html.mobile button{min-height:38px}
 html.mobile :root,html.mobile{--quran:"AmiriQ","Noto Naskh Arabic","Amiri",serif}
-html.mobile button:hover{border-color:var(--line);background:var(--card)}
+html.mobile button:not(.on):not(.primary):hover{border-color:var(--line);background:var(--card)}
 html.mobile button.primary:hover{background:var(--green2)}
 
 /* ---------- الشريط العلوي ---------- */

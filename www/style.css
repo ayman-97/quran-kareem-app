@@ -67,7 +67,7 @@ input[type=number]{width:70px;text-align:center}
 .page-info{flex:none;padding:6px 16px;font-size:13px;color:var(--muted);border-bottom:1px solid var(--line);background:var(--paper)}
 .page-info b{color:var(--green2);font-family:var(--quran);font-size:19px}
 .reader-body{flex:1;display:flex;min-height:0}
-.page-stage{flex:1;display:flex;align-items:center;justify-content:center;gap:10px;overflow:auto;padding:14px;background:radial-gradient(circle at center,var(--stage1),var(--stage2))}
+.page-stage{position:relative;perspective:2200px;flex:1;display:flex;align-items:center;justify-content:center;gap:10px;overflow:auto;padding:14px;background:radial-gradient(circle at center,var(--stage1),var(--stage2))}
 .page-frame{background:var(--card);padding:8px;border-radius:6px;box-shadow:0 6px 24px rgba(60,40,0,.18),0 0 0 1px var(--gold) inset;height:100%;display:flex;align-items:center;justify-content:center}
 .page-frame img{height:100%;width:auto;display:block;image-rendering:auto}
 .page-stage.zoomed{align-items:flex-start}
@@ -1142,3 +1142,25 @@ body.night .qbody{color:#f2ead6;font-palette:var(--qpal)}
 body.night .qbas{font-palette:--nQPC1}
 body.night .qtop{color:#e5c77a}
 body.night .qw.hl{background:rgba(229,199,122,.25)}
+.vid-sec{margin:0 0 10px}
+.vid-sec>b{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+.vsws{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:6px}
+.vsw{display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 2px;border:2px solid transparent;border-radius:12px;background:transparent;min-width:0}
+.vsw i{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:2px solid;font-style:normal;font-family:var(--quran);font-size:18px}
+.vsw span{font-size:12px;color:var(--text)}
+.vsw.on{border-color:var(--gold);background:rgba(201,162,75,.12)}
+.vchips{display:flex;flex-wrap:wrap;gap:6px}
+.vchip{padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:13px}
+.vchip.on{background:var(--green2);border-color:var(--green2);color:#fff}
+/* تقليب الصفحة */
+.flip-sheet{position:absolute;z-index:6;pointer-events:none;transform-origin:100% 50%;backface-visibility:hidden;will-change:transform}
+.flip-sheet>.page-frame{position:absolute;inset:0}
+.flip-shade{position:absolute;inset:0;pointer-events:none;opacity:0;background:linear-gradient(to left,rgba(0,0,0,.0),rgba(0,0,0,.28) 70%,rgba(255,255,255,.25))}
+.flip-sheet.flip-out{animation:flipOut .52s cubic-bezier(.45,.05,.35,1) forwards}
+.flip-sheet.flip-out .flip-shade{animation:flipShade .52s ease-in forwards}
+@keyframes flipOut{0%{transform:rotateY(0)}60%{opacity:1}100%{transform:rotateY(105deg);opacity:0}}
+@keyframes flipShade{to{opacity:1}}
+.flip-sheet.flip-under{z-index:1;animation:fadeUnder .52s linear forwards}
+@keyframes fadeUnder{0%,70%{opacity:1}100%{opacity:0}}
+.page-frame.flip-in{position:relative;z-index:7;transform-origin:100% 50%;animation:flipIn .52s cubic-bezier(.45,.05,.35,1)}
+@keyframes flipIn{0%{transform:rotateY(105deg);opacity:0}40%{opacity:1}100%{transform:rotateY(0)}}

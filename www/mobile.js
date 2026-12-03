@@ -306,7 +306,7 @@
   /* ---------- تحديد عدة آيات بالضغط المستمر ثم السحب ---------- */
   (function ayahSelect() {
     const box = $('#textPages'); if (!box) return;
-    let timer = null, sx = 0, sy = 0, on = false, eat = false, startK = null, endK = null, ord = [];
+    let timer = null, sx = 0, sy = 0, on = false, eat = false, startK = null, endK = null, ord = [], startEl = null, moved = false;
     const keyAt = (cx, cy) => { const el = document.elementFromPoint(cx, cy); const ay = el && el.closest && el.closest('#textPages .ay'); return ay ? ay.dataset.s + ':' + ay.dataset.a : null; };
     const order = () => { const o = [], seen = new Set(); $$('#textPages .ay').forEach((e) => { const k = e.dataset.s + ':' + e.dataset.a; if (!seen.has(k)) { seen.add(k); o.push(k); } }); return o; };
     const range = () => { const i = ord.indexOf(startK), j = ord.indexOf(endK); return i < 0 || j < 0 ? [] : ord.slice(Math.min(i, j), Math.max(i, j) + 1); };
@@ -322,6 +322,7 @@
     box.addEventListener('touchstart', (e) => {
       if (e.touches.length !== 1) { clearTimeout(timer); return; }
       const t = e.touches[0], k = keyAt(t.clientX, t.clientY); if (!k) return;
+      startEl = document.elementFromPoint(t.clientX, t.clientY); moved = false;
       sx = t.clientX; sy = t.clientY; clearTimeout(timer);
       timer = setTimeout(() => {
         on = true; window.aySelecting = true; ord = order(); startK = endK = k; paint(); bar.classList.add('hidden');
@@ -333,13 +334,15 @@
       const t = e.touches[0];
       if (!on) { if (Math.hypot(t.clientX - sx, t.clientY - sy) > 10) clearTimeout(timer); return; }
       e.preventDefault();
-      const k = keyAt(t.clientX, t.clientY); if (k && k !== endK && ord.includes(k)) { endK = k; paint(); }
+      const k = keyAt(t.clientX, t.clientY); if (k && k !== endK && ord.includes(k)) { endK = k; moved = true; paint(); }
     }, { passive: false });
     const end = () => {
       clearTimeout(timer); if (!on) return;
       on = false; eat = true; body.classList.remove('ay-selecting');
       setTimeout(() => { eat = false; window.aySelecting = false; }, 450);
-      showBar();
+      // ضغط مستمر دون سحب: قائمة الآية. ومع السحب إلى آيات أخرى: شريط التحديد
+      if (!moved || range().length === 1) { const el = startEl && startEl.closest('.ay'); clear(); if (el && el.isConnected && window.openAyahMenu) window.openAyahMenu(el, sx, sy); }
+      else showBar();
     };
     box.addEventListener('touchend', end); box.addEventListener('touchcancel', end);
     box.addEventListener('contextmenu', (e) => e.preventDefault());
