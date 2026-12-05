@@ -442,8 +442,19 @@
     <div class="sd-head"><h2 id="vidTitle">فيديو الآية</h2><button id="vidClose">✕</button></div>
     <div class="vid-opts"><label>القارئ <select id="vidRec"></select></label><label>حتى الآية <select id="vidTo"></select></label>
 </div>
-    <div class="vid-sec"><b>الخلفية</b><div class="vsws" id="vidTheme"></div></div>
-    <div class="vid-sec"><b>الزخرفة</b><div class="vchips" id="vidPat"></div></div>
+    <div class="vid-sec"><b>مصدر الخلفية</b><div class="vchips" id="vidSrc"><button type="button" class="vchip" data-vs="theme">قالب جاهز</button><button type="button" class="vchip" data-vs="image">صورة من الجهاز</button><button type="button" class="vchip" data-vs="video">فيديو من الجهاز</button></div>
+      <input type="file" id="vidImgIn" accept="image/*" class="hidden"><input type="file" id="vidVidIn" accept="video/*" class="hidden"></div>
+    <div id="vidThemeBox"><div class="vid-sec"><b>الخلفية</b><div class="vsws" id="vidTheme"></div></div>
+    <div class="vid-sec"><b>الزخرفة</b><div class="vchips" id="vidPat"></div></div></div>
+    <div id="vidMediaBox" class="vid-media hidden">
+      <div class="vm-prev"><canvas id="vidMPrev" width="180" height="320"></canvas><button type="button" id="vidMChange" class="vchip">تغيير</button></div>
+      <div class="vm-ctl">
+        <div class="vid-sec"><b>التعتيم: <span id="vidDimV"></span>٪</b><input type="range" id="vidDim" min="0" max="80" step="1"></div>
+        <div class="vid-sec"><b>لون الطبقة</b><div class="vdots" id="vidDc"></div></div>
+        <div class="vid-sec"><b>لون النص</b><div class="vchips" id="vidTc"></div></div>
+        <div class="vm-tg"><label><input type="checkbox" id="vidGrad"> تعتيم متدرّج</label><label><input type="checkbox" id="vidShadow"> ظل حول الحروف</label><label><input type="checkbox" id="vidBlur"> تمويه الخلفية</label></div>
+      </div>
+    </div>
     <div class="vid-sec"><b>ظهور النص</b><div class="vchips" id="vidFx"></div></div>
     <div id="vidOut" class="vid-out"></div>
     <p class="vid-st" id="vidSt"></p>
