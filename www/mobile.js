@@ -113,6 +113,8 @@
       await LN.createChannel({ id: 'adhan', name: 'الأذان', description: 'الأذان عند دخول وقت الصلاة', importance: 5, sound: 'adhan.mp3', vibration: true, visibility: 1 });
       await LN.createChannel({ id: 'remind', name: 'التذكيرات', description: 'تذكير الصلاة والسحور والإفطار والقيام', importance: 4, vibration: true, visibility: 1 });
       await LN.createChannel({ id: 'silent', name: 'تنبيهات صامتة', description: 'إشعار بلا صوت', importance: 3, vibration: false, visibility: 1 });
+      await LN.createChannel({ id: 'late', name: 'متابعة الصلاة في وقتها', description: 'تذكير بالصلاة إن لم تُسجَّل بعد الإقامة', importance: 4, vibration: true, visibility: 1 });
+      if (LN.registerActionTypes) await LN.registerActionTypes({ types: [{ id: 'PRAYED', actions: [{ id: 'prayed', title: 'صلّيت ✓' }] }] });
     } catch (e) { chReady = false; }
   }
   function hijri(ms, adj) {
@@ -138,13 +140,23 @@
       const snd = Pc.sound === 'file' ? 'adhan' : Pc.sound === 'none' ? 'silent' : 'remind';
       const R = Object.assign({ imsak: 10, adj: 0, suhoor: 0, qiyam: 'off', qiyamAt: '03:00', iftarAlert: 1 }, store.get('ramadanCfg', {}));
       const mAt = store.get('muhasabaAt', '');
-      const add = (id, ts, title, bodyT, ch, extra) => { if (ts > now + 5000) list.push({ id, title, body: bodyT, channelId: ch, schedule: { at: new Date(ts), allowWhileIdle: true }, smallIcon: 'ic_stat_notify', extra: extra || {} }); };
+      const add = (id, ts, title, bodyT, ch, extra, act) => { if (ts > now + 5000) list.push({ id, title, body: bodyT, channelId: ch, schedule: { at: new Date(ts), allowWhileIdle: true }, smallIcon: 'ic_stat_notify', extra: extra || {}, ...(act ? { actionTypeId: act } : {}) }); };
+      const TRK = window.prTrack, tc = TRK ? TRK.cfg() : null, LOG = store.get('prayLog', {}), MSG = TRK ? TRK.msgs() : [];
       for (let i = 0; i < 20; i++) {
         const t = api.today(i), base = t.ts.fajr - t.hours.fajr * 3600e3, D = i * 100 + 1000;
         PR.forEach((k, j) => {
           if (!Pc.alert[k]) return;
           const lbl = api.label(k) === 'الجمعة' && i === 0 ? 'الجمعة' : NAMES[k];
-          add(D + j, t.ts[k], `حان الآن وقت صلاة ${lbl}`, k === 'fajr' ? 'الصلاة خير من النوم' : `حسب توقيت ${Pc.city}`, snd, { view: 'prayer' });
+          const day = api.dayKey(i), done = (LOG[day] || {})[k];
+          add(D + j, t.ts[k], `حان الآن وقت صلاة ${lbl}`, k === 'fajr' ? 'الصلاة خير من النوم' : `حسب توقيت ${Pc.city}`, snd, { view: 'prayer', pk: k, day }, tc && tc.on && !done ? 'PRAYED' : null);
+          // متابعة التأخير: تذكير متكرر بعد الإقامة حتى «صلّيت» أو الحدّ أو خروج الوقت (لثلاثة أيام، ويُجدَّد عند فتح التطبيق)
+          if (tc && tc.on && !done && i < 3) {
+            const st = t.ts[k] + TRK.iqOf(tc, k, t.ts[k]) * 60000, end = TRK.trEnd(t, k);
+            for (let r = 0; r < tc.max; r++) {
+              const ts = st + r * tc.every * 60000; if (ts >= end) break; if (tc.pause && ts < tc.pause) continue;
+              add(D + 40 + j * 10 + r, ts, `تذكير: صلاة ${lbl}`, MSG[r % MSG.length](lbl), 'late', { view: 'prayer', pk: k, day }, 'PRAYED');
+            }
+          }
           if (Pc.before) add(D + 10 + j, t.ts[k] - Pc.before * 60000, `بقي ${AR(Pc.before)} دقيقة على صلاة ${NAMES[k]}`, 'استعد للصلاة', 'remind', { view: 'prayer' });
         });
         const h = hijri(t.ts.dhuhr, R.adj);
@@ -182,7 +194,27 @@
   }
   document.addEventListener('viewshown', (e) => { if (e.detail === 'prayer') setTimeout(exactNotice, 300); });
   if (native && LN) {
-    LN.addListener('localNotificationActionPerformed', (a) => { const v = a.notification && a.notification.extra && a.notification.extra.view; if (v) showView(v); });
+    LN.addListener('localNotificationActionPerformed', (a) => {
+      const x = (a.notification && a.notification.extra) || {};
+      if (a.actionId === 'prayed' && x.pk && window.markPrayed) {
+        const v = window.markPrayed(x.pk, x.day);
+        toast(v === 'o' ? 'تقبّل الله منك، صلّيتها في أول وقتها' : 'تقبّل الله منك');
+        showView('prayer'); return;
+      }
+      if (x.view) showView(x.view);
+    });
+    // عند تسجيل الصلاة: إلغاء ما بقي من تذكيراتها وإزالة إشعاراتها الظاهرة
+    window.prTrackHook = async (k, day) => {
+      try {
+        const api = window.prayerAPI; let i = -1; for (let d = 0; d < 3; d++) if (api.dayKey(d) === day) i = d;
+        const j = PR.indexOf(k); if (j < 0) return;
+        const ids = []; if (i >= 0) { const D = i * 100 + 1000; ids.push(D + j); for (let r = 0; r < 12; r++) ids.push(D + 40 + j * 10 + r); }
+        if (ids.length) { await LN.cancel({ notifications: ids.map((id) => ({ id })) }).catch(() => {}); }
+        const del = await LN.getDeliveredNotifications().catch(() => ({ notifications: [] }));
+        const mine = (del.notifications || []).filter((n) => n.extra && n.extra.pk === k && n.extra.day === day);
+        if (mine.length) await LN.removeDeliveredNotifications({ notifications: mine }).catch(() => {});
+      } catch {}
+    };
     // أول تشغيل: طلب إذن التنبيهات
     setTimeout(async () => {
       try { const p = await LN.checkPermissions(); if (p.display === 'prompt' || p.display === 'prompt-with-rationale') await LN.requestPermissions(); } catch {}

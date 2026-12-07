@@ -35,6 +35,8 @@
       ['pray40', 'flame', 'أربعون يوماً', 'الصلوات الخمس أربعين يوماً متتالية', (s) => [s.prayBest, 40]],
       ['fajr10', 'sunrise', 'أهل الفجر', 'صلِّ الفجر عشرة أيام', (s) => [s.fajr, 10]],
       ['fajr40', 'sunrise', 'المحافظ على الفجر', 'صلِّ الفجر أربعين يوماً', (s) => [s.fajr, 40]],
+      ['ontime7', 'alarm-clock', 'أحبّ الأعمال', 'الصلوات الخمس في أول وقتها سبعة أيام متتالية', (s) => [s.onTimeBest, 7]],
+      ['ontime100', 'alarm-clock', 'على وقتها', 'مئة صلاة في أول وقتها', (s) => [s.onTime, 100]],
       ['pray500', 'mosque', 'خمسمئة صلاة', 'علّم خمسمئة صلاة في سجلك', (s) => [s.prayers, 500]],
       ['sunnah1', 'moon-star', 'بيت في الجنة', 'صلِّ الرواتب الاثنتي عشرة في يوم', (s) => [s.snFull, 1]],
       ['sunnah7', 'moon-star', 'أسبوع من الرواتب', 'الرواتب كاملة سبعة أيام متتالية', (s) => [s.snBest, 7]],
@@ -82,15 +84,17 @@
   const B = G.flatMap((g) => g[2]);
   function prayStats() {
     const L = store.get('prayLog', {}), days = Object.keys(L).sort();
-    let best = 0, run = 0, prev = null, full = 0, fajr = 0, prayers = 0;
+    let best = 0, run = 0, prev = null, full = 0, fajr = 0, prayers = 0, onTime = 0, oBest = 0, oRun = 0, oPrev = null;
     for (const d of days) {
       const n = Object.keys(L[d]).length; prayers += n; if (L[d].fajr) fajr++;
+      const o = Object.values(L[d]).filter((v) => v === 'o').length; onTime += o;
+      if (o === 5) { oRun = oPrev && (new Date(d) - new Date(oPrev)) / 864e5 === 1 && oRun > 0 ? oRun + 1 : 1; oBest = Math.max(oBest, oRun); oPrev = d; } else { oRun = 0; oPrev = d; }
       if (n < 5) { run = 0; prev = d; continue; }
       full++;
       run = prev && (new Date(d) - new Date(prev)) / 864e5 === 1 && run > 0 ? run + 1 : 1;
       best = Math.max(best, run); prev = d;
     }
-    return { prayFull: full, prayBest: best, fajr, prayers };
+    return { prayFull: full, prayBest: best, fajr, prayers, onTime, onTimeBest: oBest };
   }
   function stats() {
     const h = wird.history || {};

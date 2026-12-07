@@ -136,16 +136,57 @@
 
   const dayKey = (shift) => { const [y, m, d] = ymdIn(P.tz, new Date(Date.now() + (shift || 0) * 864e5)); return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; };
   const logToday = () => store.get('prayLog', {})[dayKey()] || {};
+
+  /* ---------- متابعة تأخير الصلاة ----------
+     بعد الأذان بمدة الإقامة، إن لم يُضغط «صلّيت» يتكرر التذكير كل بضع دقائق حتى حدّ معيّن أو خروج الوقت */
+  const TR_DEF = { on: true, iq: { fajr: 25, dhuhr: 20, asr: 20, maghrib: 10, isha: 20 }, every: 5, max: 6, jumOn: false, jum: 45, pause: 0 };
+  const trCfg = () => { const c = Object.assign({}, TR_DEF, store.get('prTrack', {})); c.iq = Object.assign({}, TR_DEF.iq, c.iq || {}); return c; };
+  const trSave = (c) => { store.set('prTrack', c); if (window.mobileSchedule) window.mobileSchedule(); };
+  const isFri = (ts) => { try { return new Intl.DateTimeFormat('en', { timeZone: P.tz, weekday: 'short' }).format(new Date(ts)) === 'Fri'; } catch { return false; } };
+  const iqOf = (c, k, ts) => (k === 'dhuhr' && c.jumOn && isFri(ts) ? c.jum : c.iq[k]);
+  // نهاية التذكير: خروج الوقت (الشروق للفجر، والصلاة التالية لغيره)
+  const trEnd = (t, k) => (k === 'fajr' ? t.ts.sunrise : k === 'isha' ? Infinity : t.ts[PRAYERS[PRAYERS.indexOf(k) + 1]]);
+  const dayOff = (day) => { for (let i = -2; i <= 2; i++) if (dayKey(i) === day) return i; return null; };
+  const TR_MSG = () => {
+    const v = window.QT && window.QT.getSync(4, 103);
+    return [
+      (n) => `لم تُسجَّل صلاة ${n} بعد. قم فصلِّ، تقبّل الله منك.`,
+      () => 'سُئل النبي ﷺ: أيّ العمل أحبّ إلى الله؟ قال: «الصلاة على وقتها» — رواه البخاري (٥٢٧)',
+      (n) => `ما زال وقت ${n} قائماً، فبادر إليها قبل أن يضيق.`,
+      ...(v ? [() => `﴿${v.t.split('\u06DA').pop().trim()}﴾ [النساء: ١٠٣]`] : []),
+      () => 'إن كنت صلّيت فاضغط «صلّيت» ليتوقف التذكير.'
+    ];
+  };
+  function markPrayed(k, day) {
+    const L = store.get('prayLog', {}); day = day || dayKey(); L[day] = L[day] || {};
+    if (L[day][k]) return L[day][k];
+    let v = 1; const off = dayOff(day);
+    if (off !== null) { const t = today(off), c = trCfg(); v = Date.now() < t.ts[k] + iqOf(c, k, t.ts[k]) * 60000 ? 'o' : 'l'; }
+    L[day][k] = v; store.set('prayLog', L);
+    if (window.prTrackHook) window.prTrackHook(k, day);
+    if ($('#view-prayer').classList.contains('active')) { drawTimes(); drawLog(); }
+    window.checkBadges && checkBadges();
+    return v;
+  }
+  function unmarkPrayed(k, day) {
+    const L = store.get('prayLog', {}); day = day || dayKey();
+    if (L[day]) { delete L[day][k]; store.set('prayLog', L); }
+    if (window.mobileSchedule) window.mobileSchedule();
+  }
+  window.markPrayed = markPrayed;
+  window.prTrack = { cfg: trCfg, iqOf, trEnd, msgs: TR_MSG, active: (c) => c.on && !(c.pause && Date.now() < c.pause) };
   function drawLog() {
     const box = $('#prLog'); if (!box) return;
     const L = store.get('prayLog', {}), days = new Intl.DateTimeFormat('ar', { weekday: 'short' });
     let h = '<div class="pl-grid">';
     for (let i = 13; i >= 0; i--) {
-      const k = dayKey(-i), n = Object.keys(L[k] || {}).length;
-      h += `<div class="pl-d ${n === 5 ? 'full' : n ? 'part' : ''}" title="${AR(n)} من ٥"><span>${days.format(new Date(Date.now() - i * 864e5))}</span><b>${AR(n)}</b></div>`;
+      const k = dayKey(-i), n = Object.keys(L[k] || {}).length, o = Object.values(L[k] || {}).filter((v) => v === 'o').length;
+      h += `<div class="pl-d ${n === 5 ? 'full' : n ? 'part' : ''}" title="صلّيت ${AR(n)} من ٥، منها ${AR(o)} في أول وقتها"><span>${days.format(new Date(Date.now() - i * 864e5))}</span><b>${AR(n)}</b>${o ? `<i class="pl-o">${AR(o)}${ic('clock')}</i>` : ''}</div>`;
     }
+    let wn = 0, wo = 0; for (let i = 0; i < 7; i++) { const d = L[dayKey(-i)] || {}; wn += Object.keys(d).length; wo += Object.values(d).filter((v) => v === 'o').length; }
     let run = 0; for (let i = 0; i < 400; i++) { const n = Object.keys(L[dayKey(-i)] || {}).length; if (n === 5) run++; else if (i > 0 || n) break; }
-    box.innerHTML = h + `</div><div class="pl-s">${ic('flame')} أيام متتالية بالصلوات الخمس: <b>${AR(run)}</b></div>`;
+    box.innerHTML = h + `</div><div class="pl-s">${ic('flame')} أيام متتالية بالصلوات الخمس: <b>${AR(run)}</b></div>` +
+      (wn ? `<div class="pl-s">${ic('clock')} هذا الأسبوع: ${AR(wo)} من ${AR(wn)} صلاة في أول وقتها (${AR(Math.round(wo / wn * 100))}٪)</div>` : '');
   }
 
   const SUNNAH = [
@@ -227,10 +268,11 @@
       n.onclick = () => { if (window.api.showWindow) window.api.showWindow('prayer'); else { window.focus(); showView('prayer'); } };
     } catch {}
   }
-  function alertBox(title, body, isAdhan) {
+  function alertBox(title, body, isAdhan, pk) {
     const o = $('#prOverlay');
     $('#prOvT').textContent = title; $('#prOvB').textContent = body;
     $('#prOvStop').classList.toggle('hidden', !isAdhan || P.sound !== 'file');
+    $('#prOvDone').classList.toggle('hidden', !pk); $('#prOvDone').dataset.k = pk || '';
     o.classList.remove('hidden');
   }
 
@@ -243,7 +285,7 @@
         fired.add(key);
         const ttl = `حان الآن وقت صلاة ${label(k)}`;
         notify(ttl, `حسب توقيت ${P.city}`);
-        alertBox(ttl, k === 'fajr' ? 'الصلاة خير من النوم' : 'أقم الصلاة لذكري', true);
+        alertBox(ttl, k === 'fajr' ? 'الصلاة خير من النوم' : 'أقم الصلاة لذكري', true, trCfg().on ? k : '');
         playSound();
       }
       const bk = key + '-before';
@@ -251,6 +293,17 @@
         fired.add(bk);
         const ttl = `بقي ${AR(P.before)} دقيقة على صلاة ${label(k)}`;
         notify(ttl, 'استعد للصلاة'); toast(ttl); chime();
+      }
+    }
+    if (!window.IS_MOBILE) {
+      const c = trCfg();
+      if (c.on && !(c.pause && now < c.pause)) for (const k of PRAYERS) {
+        if (!P.alert[k] || logToday()[k]) continue;
+        const st = t.ts[k] + iqOf(c, k, t.ts[k]) * 60000; if (now < st || now >= trEnd(t, k)) continue;
+        const n = Math.floor((now - st) / (c.every * 60000)); if (n >= c.max) continue;
+        const rk = `${t.y}-${t.m}-${t.d}-${k}-r${n}`; if (fired.has(rk)) continue; fired.add(rk);
+        const M = TR_MSG(), ttl = `تذكير: صلاة ${label(k)}`, msg = M[n % M.length](label(k));
+        notify(ttl, msg); alertBox(ttl, msg, false, k); chime();
       }
     }
     updatePill();
@@ -308,6 +361,7 @@
           <div class="pr-row"><span id="prFileName">${window.IS_MOBILE ? 'تجربة صوت التنبيه' : P.adhanName ? 'الملف: ' + P.adhanName : 'لم تختر ملف أذان بعد'}</span><div class="pr-btns">${window.IS_MOBILE ? '' : `<button id="prPick">${ic('music')} اختر ملف أذان</button>`}<button id="prTest">${ic('play')} تجربة</button><button id="prStop">${ic('square')}</button></div></div>
           <p class="hint">${window.IS_MOBILE ? 'تصلك التنبيهات حتى والتطبيق مغلق.' : 'تعمل التنبيهات ما دام البرنامج مفتوحاً (ولو مصغّراً).'} اضغط على الجرس بجانب كل صلاة لإيقاف تنبيهها أو تشغيله.</p>${window.IS_MOBILE ? '<div id="prExact"></div>' : ''}
         </div>
+        <div class="pr-card" id="prTrackCard"></div>
         <div class="pr-card qibla">
           <h3>${ic('compass')} اتجاه القبلة</h3>
           <div class="qb-wrap">
@@ -353,7 +407,7 @@
           <div id="prWeek"></div>
         </div>
       </div>`;
-    drawTimes(); drawWeek(); drawLog(); drawSunnah(); updateLive(); bind();
+    drawTimes(); drawWeek(); drawLog(); drawSunnah(); drawTrack(); updateLive(); bind();
   }
   function drawTimes() {
     const t = today(0), n = next(), cur = current();
@@ -362,6 +416,30 @@
       ${k === 'sunrise' ? '<div class="pt-b muted">' + ic('sunrise') + '</div>' : `<button class="pt-b ${P.alert[k] ? 'on' : ''}" data-bell="${k}" title="${P.alert[k] ? 'إيقاف التنبيه' : 'تشغيل التنبيه'}">${ic(P.alert[k] ? 'bell' : 'bell-off')}</button>`}
       ${k !== 'sunrise' && t.ts[k] <= Date.now() ? `<button class="pt-done ${logToday()[k] ? 'on' : ''}" data-done="${k}">${ic('check')} ${logToday()[k] ? 'صلّيتها' : 'هل صلّيت؟'}</button>` : ''}
       ${k === cur ? '<div class="pt-tag">الوقت الحالي</div>' : (!n.tomorrow && k === n.k ? '<div class="pt-tag">القادمة</div>' : '')}</div>`).join('');
+  }
+  function drawTrack() {
+    const box = $('#prTrackCard'); if (!box) return;
+    const c = trCfg(), paused = c.pause && Date.now() < c.pause;
+    const until = paused ? new Intl.DateTimeFormat('ar', { timeZone: P.tz, weekday: 'long', hour: 'numeric', minute: '2-digit' }).format(new Date(c.pause)) : '';
+    box.innerHTML = `<h3>${ic('alarm-clock')} متابعة الصلاة في وقتها</h3>
+      <div class="pr-row"><span>تذكير إن لم أضغط «صلّيت»</span><label class="sw"><input type="checkbox" id="trOn" ${c.on ? 'checked' : ''}><i></i></label></div>
+      ${c.on ? `${paused ? `<div class="tr-paused">${ic('pause')} التذكير موقوف حتى ${until}<button id="trResume">استئناف الآن</button></div>`
+        : `<div class="pr-row"><span>إيقاف مؤقت</span><div class="seg" id="trPause"><button data-v="1">يوم</button><button data-v="3">٣ أيام</button><button data-v="7">أسبوع</button></div></div>`}
+      <div class="tr-iq"><div class="t">يبدأ التذكير بعد الأذان بمدة الإقامة (بالدقائق):</div>
+        ${PRAYERS.map((k) => `<label>${NAMES[k]}<input type="number" min="0" max="90" data-iq="${k}" value="${c.iq[k]}"></label>`).join('')}</div>
+      <div class="pr-row"><span>يتكرر كل</span><select id="trEvery">${[5, 10, 15].map((v) => `<option value="${v}" ${c.every === v ? 'selected' : ''}>${AR(v)} دقائق</option>`).join('')}</select></div>
+      <div class="pr-row"><span>أقصى عدد للتذكيرات</span><select id="trMax">${[3, 6, 10].map((v) => `<option value="${v}" ${c.max === v ? 'selected' : ''}>${AR(v)}</option>`).join('')}</select></div>
+      <div class="pr-row"><span><label class="chk"><input type="checkbox" id="trJumOn" ${c.jumOn ? 'checked' : ''}> يوم الجمعة: تأخير تذكير الظهر لصلاة الجمعة</label></span>${c.jumOn ? `<select id="trJum">${[30, 45, 60, 75, 90].map((v) => `<option value="${v}" ${c.jum === v ? 'selected' : ''}>${AR(v)} دقيقة</option>`).join('')}</select>` : ''}</div>` : ''}
+      <p class="hint">يتوقف التذكير عند الضغط على «صلّيت» من الإشعار أو من بطاقة الصلاة، أو عند بلوغ الحدّ، أو بخروج وقت الصلاة. وتُعدّ الصلاة «في أول وقتها» إذا سجّلتها قبل أن يبدأ التذكير. السجل محفوظ على جهازك فقط.</p>`;
+    const set = (f) => { const x = trCfg(); f(x); trSave(x); drawTrack(); };
+    $('#trOn').onchange = (e) => set((x) => { x.on = e.target.checked; if (x.on) x.pause = 0; });
+    if ($('#trResume')) $('#trResume').onclick = () => set((x) => { x.pause = 0; });
+    if ($('#trPause')) $('#trPause').onclick = (e) => { const b = e.target.closest('[data-v]'); if (b) { set((x) => { x.pause = Date.now() + +b.dataset.v * 864e5; }); toast('أوقفت التذكير مؤقتاً'); } };
+    $$('#prTrackCard [data-iq]').forEach((inp) => (inp.onchange = () => set((x) => { x.iq[inp.dataset.iq] = Math.max(0, Math.min(90, parseInt(inp.value, 10) || 0)); })));
+    if ($('#trEvery')) $('#trEvery').onchange = (e) => set((x) => { x.every = +e.target.value; });
+    if ($('#trMax')) $('#trMax').onchange = (e) => set((x) => { x.max = +e.target.value; });
+    if ($('#trJumOn')) $('#trJumOn').onchange = (e) => set((x) => { x.jumOn = e.target.checked; });
+    if ($('#trJum')) $('#trJum').onchange = (e) => set((x) => { x.jum = +e.target.value; });
   }
   function drawWeek() {
     const days = new Intl.DateTimeFormat('ar', { weekday: 'long' });
@@ -402,7 +480,13 @@
     };
     $('#prTimes').onclick = (e) => {
       const d = e.target.closest('[data-done]');
-      if (d) { const L = store.get('prayLog', {}), key = dayKey(); L[key] = L[key] || {}; const k = d.dataset.done; if (L[key][k]) delete L[key][k]; else L[key][k] = 1; store.set('prayLog', L); drawTimes(); drawLog(); if (Object.keys(L[key]).length === 5) toast('أتممت صلوات اليوم الخمس، تقبّل الله منك'); return; }
+      if (d) {
+        const k = d.dataset.done;
+        if (logToday()[k]) { unmarkPrayed(k); drawTimes(); drawLog(); return; }
+        const v = markPrayed(k); drawTimes(); drawLog();
+        toast(Object.keys(logToday()).length === 5 ? 'أتممت صلوات اليوم الخمس، تقبّل الله منك' : v === 'o' ? 'تقبّل الله منك، صلّيتها في أول وقتها' : 'تقبّل الله منك');
+        return;
+      }
       const b = e.target.closest('[data-bell]'); if (!b) return; const k = b.dataset.bell; P.alert[k] = P.alert[k] ? 0 : 1; save(); drawTimes(); toast(P.alert[k] ? `تنبيه ${NAMES[k]} مفعّل` : `أوقفت تنبيه ${NAMES[k]}`); };
     $('#snBox').onclick = (e) => { const b = e.target.closest('[data-sn]'); if (!b) return; const SL = store.get('sunnahLog', {}), key = dayKey(); SL[key] = SL[key] || {}; const k = b.dataset.sn; if (SL[key][k]) delete SL[key][k]; else SL[key][k] = 1; store.set('sunnahLog', SL); drawSunnah(); };
     $('#prBefore').onchange = (e) => { P.before = +e.target.value; save(); };
@@ -432,6 +516,7 @@
   document.addEventListener('viewshown', (e) => { if (e.detail === 'prayer') render(); });
   $('#prPill').onclick = () => showView('prayer');
   $('#prOvOk').onclick = () => { $('#prOverlay').classList.add('hidden'); };
+  $('#prOvDone').onclick = () => { const k = $('#prOvDone').dataset.k; if (k) { const v = markPrayed(k); toast(v === 'o' ? 'تقبّل الله منك، صلّيتها في أول وقتها' : 'تقبّل الله منك'); } stopSound(); $('#prOverlay').classList.add('hidden'); };
   $('#prOvStop').onclick = () => { stopSound(); $('#prOverlay').classList.add('hidden'); };
   updatePill();
   setInterval(tick, 1000);
