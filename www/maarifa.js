@@ -123,7 +123,7 @@
       const [s, a, b] = el.dataset.tx.split(':').map(Number);
       const parts = [];
       for (let x = a; x <= (b || a); x++) {
-        try { const t = await window.getAyahText(s, x); parts.push(`${esc(t.plain)} <i>(${AR(x)})</i>`); } catch { parts.push(`<i>[الآية ${AR(x)}]</i>`); }
+        try { const t = await window.getAyahText(s, x); parts.push(`${esc(t.plain)} <i class="an">${AR(x)}</i>`); } catch { parts.push(`<i>[الآية ${AR(x)}]</i>`); }
       }
       el.innerHTML = parts.join(' ');
     }

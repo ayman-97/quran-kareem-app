@@ -17,15 +17,14 @@
 
   // raw "[x:123[text]" markup -> tokens [{c, ch}]
   function tokens(raw) {
-    const out = [];
-    const re = /\[([a-z])(?::\d+)?\[([^\]]*)\]/g;
-    let last = 0, m;
-    while ((m = re.exec(raw))) {
-      for (const ch of raw.slice(last, m.index)) out.push({ c: null, ch });
-      for (const ch of m[2]) out.push({ c: m[1], ch });
-      last = re.lastIndex;
+    // محلّل بمكدّس: يدعم الوسوم المتداخلة مثل [o[ُوٓ[s[اْ]‌ۖ] ويتجاهل الأقواس الشاذّة
+    const out = [], stack = [], re = /^\[([a-z])(?::\d+)?\[/;
+    for (let i = 0; i < raw.length; i++) {
+      const ch = raw[i];
+      if (ch === '[') { const m = re.exec(raw.slice(i, i + 12)); if (m) { stack.push(m[1]); i += m[0].length - 1; } continue; }
+      if (ch === ']') { stack.pop(); continue; }
+      out.push({ c: stack.length ? stack[stack.length - 1] : null, ch });
     }
-    for (const ch of raw.slice(last)) out.push({ c: null, ch });
     return out;
   }
   function toHtml(toks) {

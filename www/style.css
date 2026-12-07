@@ -1311,3 +1311,5 @@ body.no-pinfo .page-info{display:none!important}
 .rq-act p{margin:0;line-height:1.9}.rq-act button{margin-top:6px}
 .rq-dup{color:var(--muted);font-size:14px;line-height:1.8;display:flex;gap:6px;align-items:flex-start}
 .rq-note.small{margin-top:16px}
+/* رقم الآية داخل دائرة بدل الأقواس (بعض الخطوط تعكس الأقواس) */
+i.an{display:inline-flex;align-items:center;justify-content:center;min-width:1.55em;height:1.55em;padding:0 .15em;margin:0 .15em;border:1.5px solid var(--gold);border-radius:50%;font-style:normal;font-family:"Segoe UI",Tahoma,sans-serif;font-size:.55em;line-height:1;color:var(--gold2);vertical-align:middle}

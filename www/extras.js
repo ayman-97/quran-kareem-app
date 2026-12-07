@@ -2,7 +2,7 @@
 /* آية لحالتك · حديقتك · الآية المتحركة · خيط الآيات */
 (function () {
   /* ================= أدوات مشتركة ================= */
-  const strip = (t) => String(t || '').replace(/\[[a-z](?::\d+)?\[([^\]]*)\]/g, '$1').replace(/[\[\]]/g, '');
+  const strip = (t) => String(t || '').replace(/\[[a-z](?::\d+)?\[/g, '').replace(/[\[\]]/g, '');
   const pageOf = (s, a) => C.surahs[s - 1].pages[a - 1] || C.surahs[s - 1].start;
   const sName = (s) => C.surahs[s - 1].name;
   async function getAyah(s, a) {
