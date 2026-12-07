@@ -3,7 +3,7 @@ name: بناء ملف APK
 on:
   push:
     branches: [main]
-    paths-ignore: ['assets/**', 'tools/**', '.github/workflows/fetch-*.yml']
+    paths-ignore: ['assets/**', 'tools/**', 'docs/**', 'PRIVACY.md', '.github/workflows/fetch-*.yml', '.github/workflows/build-play.yml']
   workflow_dispatch:
 
 permissions:
@@ -40,8 +40,8 @@ jobs:
         run: |
           chmod +x gradlew
           set -o pipefail
-          ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee ../build.log
-          cp app/build/outputs/apk/release/app-release.apk ../QuranKareem.apk
+          ./gradlew assembleGithubRelease --no-daemon --stacktrace 2>&1 | tee ../build.log
+          cp app/build/outputs/apk/github/release/app-github-release.apk ../QuranKareem.apk
 
       - name: عرض سبب الفشل
         if: failure()

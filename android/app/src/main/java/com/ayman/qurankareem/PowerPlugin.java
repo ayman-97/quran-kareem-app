@@ -25,11 +25,22 @@ public class PowerPlugin extends Plugin {
         }
         r.put("ignoring", ign);
         r.put("maker", Build.MANUFACTURER);
+        r.put("store", BuildConfig.FLAVOR);
         call.resolve(r);
     }
 
     @PluginMethod
     public void request(PluginCall call) {
+        // نسخة المتجر: لا تطلب الاستثناء مباشرة، بل تفتح إعدادات البطارية ليغيّرها المستخدم بنفسه
+        if ("play".equals(BuildConfig.FLAVOR)) {
+            try {
+                Intent i = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(i);
+                call.resolve();
+            } catch (Exception e) { call.reject(e.getMessage()); }
+            return;
+        }
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 Intent i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);

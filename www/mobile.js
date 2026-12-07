@@ -103,6 +103,10 @@
   /* ---------- التنبيهات المجدولة (تعمل والتطبيق مغلق) ---------- */
   const LN = P('LocalNotifications');
   const PW = native && Cap && Cap.registerPlugin ? Cap.registerPlugin('Power') : null;
+  // نسخة التطبيق: github (التحديث الذاتي) أو play (متجر Google Play: التحديث من المتجر)
+  let STORE = '';
+  if (PW) PW.status().then((r) => { STORE = r.store || ''; }).catch(() => {});
+  window.appStore = () => STORE;
   const NAMES = { fajr: 'الفجر', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' };
   const PR = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
   let chReady = false;
@@ -185,7 +189,9 @@
       const p = await LN.checkPermissions();
       if (p.display !== 'granted') msg = `<div class="m-perm">${ic('bell-off')}<span>التنبيهات غير مسموح بها لهذا التطبيق.</span><button class="primary" id="permAsk">السماح</button></div>`;
       else if (LN.checkExactNotificationSetting && (await LN.checkExactNotificationSetting()).exact_alarm !== 'granted') msg = `<div class="m-perm">${ic('clock')}<span>ليصل الأذان في وقته بالضبط، فعّل «المنبّهات والتذكيرات» لهذا التطبيق.</span><button class="primary" id="permExact">تفعيل</button></div>`;
-      else if (PW && !(await PW.status()).ignoring) msg = `<div class="m-perm">${ic('zap')}<span>نظام توفير البطارية قد يؤخّر الأذان أو يمنعه. اسمح للتطبيق بالعمل دون قيود البطارية ليصل الأذان في وقته.</span><button class="primary" id="permBat">السماح</button></div>`;
+      else if (PW && !(await PW.status()).ignoring) msg = STORE === 'play'
+        ? `<div class="m-perm">${ic('zap')}<span>نظام توفير البطارية قد يؤخّر الأذان أو يمنعه. افتح الإعدادات، واختر «كل التطبيقات» ثم «القرآن الكريم»، واجعله «غير مقيّد».</span><button class="primary" id="permBat">فتح الإعدادات</button></div>`
+        : `<div class="m-perm">${ic('zap')}<span>نظام توفير البطارية قد يؤخّر الأذان أو يمنعه. اسمح للتطبيق بالعمل دون قيود البطارية ليصل الأذان في وقته.</span><button class="primary" id="permBat">السماح</button></div>`;
     } catch {}
     box.innerHTML = msg;
     if ($('#permAsk')) $('#permAsk').onclick = async () => { await LN.requestPermissions(); exactNotice(); schedule(); };
@@ -444,6 +450,14 @@
   document.addEventListener('viewshown', (e) => {
     if (e.detail !== 'settings' || !native) return;
     setTimeout(() => {
+      if (STORE === 'play') {
+        // نسخة المتجر: التحديثات من Google Play، فيُعرض رقم الإصدار فقط
+        const root = $('#view-settings .settings') || $('#view-settings > div'); if (!root || $('#updSec')) return;
+        const sec = document.createElement('div'); sec.className = 'set-sec'; sec.id = 'updSec';
+        sec.innerHTML = `<h3>${ic('refresh-cw')} الإصدار</h3><div class="set-row"><div class="lb"><b>الإصدار الحالي</b><span>${curVer || '—'} — تصلك التحديثات من متجر Google Play</span></div></div>`;
+        const first = root.querySelector('.set-sec'); root.insertBefore(sec, first ? first.nextSibling : null);
+        return;
+      }
       const row = $('#stMode') && $('#stMode').closest('.set-row'); if (!row || $('#pgDlRow')) return;
       const r = document.createElement('div'); r.className = 'set-row'; r.id = 'pgDlRow'; r.style.display = 'block';
       const local = localStorage.getItem('k_qpcLocal2') === 'true';
@@ -483,6 +497,7 @@
   });
   // التحقق التلقائي عند الفتح (مرة كل ٦ ساعات على الأكثر)
   if (native) setTimeout(async () => {
+    if (STORE === 'play' || (PW && (await PW.status().catch(() => ({}))).store === 'play')) return;
     if (!store.get('autoUpdate', true) || Date.now() - store.get('updChecked', 0) < 6 * 3600e3) return;
     if (!curBuild && App && App.getInfo) { try { const i = await App.getInfo(); curBuild = parseInt(i.build, 10) || 0; curVer = i.version; } catch {} }
     if (await checkUpdate(false)) updDialog();

@@ -16,6 +16,7 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    buildFeatures { buildConfig true }
     signingConfigs {
         release {
             storeFile file("quran-release.jks")
@@ -23,10 +24,33 @@ android {
             keyAlias "quran"
             keyPassword "qurankareem2026"
         }
+        // مفتاح الرفع إلى Google Play: يُقرأ من أسرار GitHub (PLAY_KEYSTORE_B64 و PLAY_KEY_PASS) ولا يُحفظ في المستودع
+        play {
+            def ks = System.getenv("PLAY_KEYSTORE")
+            if (ks && file(ks).exists()) {
+                storeFile file(ks)
+                storePassword System.getenv("PLAY_KEY_PASS")
+                keyAlias "upload"
+                keyPassword System.getenv("PLAY_KEY_PASS")
+            }
+        }
+    }
+    // نسختان: github (ملف APK في صفحة الإصدارات مع التحديث الذاتي) و play (ملف AAB لمتجر Google Play)
+    flavorDimensions "dist"
+    productFlavors {
+        github {
+            dimension "dist"
+            signingConfig signingConfigs.release
+        }
+        play {
+            dimension "dist"
+            def ks = System.getenv("PLAY_KEYSTORE")
+            if (ks && file(ks).exists()) signingConfig signingConfigs.play
+        }
     }
     buildTypes {
         release {
-            signingConfig signingConfigs.release
+            signingConfig null
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

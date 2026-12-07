@@ -1,0 +1,66 @@
+name: بناء نسخة Google Play (AAB)
+
+# يُشغَّل يدوياً من تبويب Actions، أو عند تعديل tools/play.trigger
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/play.trigger']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: تثبيت الحزم
+        run: npm ci
+
+      - name: تنزيل نص المصحف وتضمينه
+        run: node scripts/fetch-data.mjs
+
+      - name: مزامنة ملفات التطبيق مع مشروع أندرويد
+        run: npx cap sync android
+
+      - name: تجهيز مفتاح الرفع (إن وُجد في الأسرار)
+        shell: bash
+        env:
+          KS: ${{ secrets.PLAY_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS" ]; then echo "$KS" | base64 -d > "$RUNNER_TEMP/upload.jks"; echo "PLAY_KEYSTORE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"; echo "سيُوقَّع الملف بمفتاح الرفع"; else echo "::warning::لا يوجد مفتاح رفع في الأسرار؛ سيُبنى الملف دون توقيع"; fi
+
+      - name: بناء AAB
+        working-directory: android
+        shell: bash
+        env:
+          PLAY_KEY_PASS: ${{ secrets.PLAY_KEY_PASS }}
+        run: |
+          chmod +x gradlew
+          set -o pipefail
+          ./gradlew bundlePlayRelease --no-daemon --stacktrace 2>&1 | tee ../build.log
+          cp app/build/outputs/bundle/playRelease/app-play-release.aab ../QuranKareem-play.aab
+
+      - name: عرض سبب الفشل
+        if: failure()
+        shell: bash
+        run: |
+          grep -n -A6 -E "What went wrong|error:|ERROR|FAILED|Exception" build.log | head -60 | while IFS= read -r l; do echo "::error::$l"; done
+
+      - name: حفظ الملف ضمن نتائج البناء
+        uses: actions/upload-artifact@v4
+        with:
+          name: QuranKareem-play-aab
+          path: QuranKareem-play.aab
