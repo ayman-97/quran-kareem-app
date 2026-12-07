@@ -1039,7 +1039,7 @@ body.night .ex-head h2,body.night .gd-info .v,body.night .gd-stats b{color:var(-
 @media (max-width:1100px){.pr-grid,.rm-grid{grid-template-columns:minmax(0,1fr)}}
 
 /* ===== صفة الصلاة · الاستخارة · سجود السهو · المشاركة ===== */
-#view-salah,#view-istikhara,#view-sahw,#view-nooraniya,#view-maarifa{overflow:auto}
+#view-salah,#view-istikhara,#view-sahw,#view-nooraniya,#view-maarifa,#view-ruqya{overflow:auto}
 .sl-tabs{margin-bottom:14px}
 .sl-rakat{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:14px}
 .sl-rakat div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 6px;text-align:center}
@@ -1273,3 +1273,41 @@ body.no-pinfo .page-info{display:none!important}
 .vdot.on{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--gold)}
 .vm-tg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px}
 .vm-tg label{display:flex;align-items:center;gap:6px}
+/* الرقية الشرعية */
+.rq-head p{line-height:1.9}.rq-head small{color:var(--muted)}
+.rq-top{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.rq-note{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:12px 0}
+.rq-note p{margin:6px 0 0;line-height:1.9;color:var(--muted);font-size:14px}
+.rq-start{width:100%;justify-content:center;padding:14px;font-size:17px}
+.rq-prog{margin:4px 0 16px}
+.rq-card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px 18px;min-height:300px;display:flex;flex-direction:column;animation:rqIn .25s ease}
+@keyframes rqIn{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+.rq-card small{color:var(--gold2);font-weight:700}
+.rq-card h3{font-size:21px;line-height:1.8;margin:10px 0 22px;flex:1}
+.rq-ans{display:flex;flex-direction:column;gap:10px}
+.rq-ans button{padding:14px;border-radius:14px;font-size:17px;justify-content:center}
+.rq-ans button.on{background:var(--green2);color:#fff;border-color:var(--green2)}
+.rq-flag{display:flex;gap:10px;align-items:flex-start;border:1px solid #c98a3a;background:rgba(201,138,58,.1);border-radius:14px;padding:12px 14px;margin:10px 0}
+.rq-flag p{margin:0;line-height:1.9}
+.rq-how{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:10px 0}
+.rq-how summary{cursor:pointer;display:flex;gap:6px;align-items:center;font-weight:700;color:var(--green2)}
+.rq-how li{line-height:1.9;margin:4px 0}
+.rq-sec{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin:14px 0}
+.rq-sh{display:flex;flex-direction:column;gap:2px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.rq-sh b{font-size:18px;color:var(--green2)}.rq-sh small{color:var(--muted)}
+.rq-intro{margin:0 0 10px;line-height:1.9;color:var(--muted);font-size:14px}
+.rq-it{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:8px;background:var(--bg)}
+.rq-it cite{display:block;margin-top:6px;font-style:normal;font-size:13px;color:var(--muted);line-height:1.8}
+.rq-ay.playing{border-color:var(--gold);background:rgba(201,162,75,.14)}
+.rq-ay-t{font-family:var(--quran);font-size:24px;line-height:2.1}
+.rq-ay-t i{font-style:normal;color:var(--gold2);font-size:.8em}
+.rq-ay-f{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--green2);font-size:14px}
+.rq-tools{display:flex;align-items:center;gap:6px}
+.rq-d{font-family:var(--quran);font-size:21px;line-height:2.1;margin:0}
+.rq-n{display:block;color:var(--muted);line-height:1.8;margin-top:4px}
+.rq-cnt{min-width:74px;justify-content:center;border-radius:999px;padding:6px 12px;font-weight:700}
+.rq-cnt.done{background:#3a9b5c;color:#fff;border-color:#3a9b5c}
+.rq-act{display:flex;gap:10px;align-items:flex-start;border-style:dashed;border-color:var(--gold)}
+.rq-act p{margin:0;line-height:1.9}.rq-act button{margin-top:6px}
+.rq-dup{color:var(--muted);font-size:14px;line-height:1.8;display:flex;gap:6px;align-items:flex-start}
+.rq-note.small{margin-top:16px}
