@@ -1313,3 +1313,14 @@ body.no-pinfo .page-info{display:none!important}
 .rq-note.small{margin-top:16px}
 /* رقم الآية داخل دائرة بدل الأقواس (بعض الخطوط تعكس الأقواس) */
 i.an{display:inline-flex;align-items:center;justify-content:center;min-width:1.55em;height:1.55em;padding:0 .15em;margin:0 .15em;border:1.5px solid var(--gold);border-radius:50%;font-style:normal;font-family:"Segoe UI",Tahoma,sans-serif;font-size:.55em;line-height:1;color:var(--gold2);vertical-align:middle}
+/* عرض النص بخطوط مجمّع الملك فهد */
+.tpage-body.qflow{font-size:calc(var(--tsize,27px) * 1.08);line-height:2.35;text-align:justify;text-align-last:center;color:#111;font-weight:normal}
+.qflow .ay{cursor:pointer;border-radius:.25em;transition:background .2s}
+.qflow .basmala{text-align:center;font-size:1em;margin:.1em 0 .2em}
+.qflow .sura-hd{font-size:calc(var(--tsize,27px) * .8)}
+.qflow .hzb{font-size:calc(var(--tsize,27px) * .45)}
+.qg{font-style:normal;font-weight:normal;white-space:nowrap}
+body.night .qflow,body.night .qg{color:#f2ead6}
+body.night .qg{font-palette:var(--qpal)}
+#textPages.nocol .qflow .ay,#textPages.nocol .qflow .qge,#textPages.nocol .qflow .basmala{filter:brightness(0)}
+body.night #textPages.nocol .qflow .ay,body.night #textPages.nocol .qflow .qge,body.night #textPages.nocol .qflow .basmala{filter:brightness(0) invert(.92)}

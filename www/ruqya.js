@@ -103,7 +103,7 @@
     for (const el of $$('#rqRoot [data-tx]')) {
       if (el.textContent !== '…') continue;
       const [s, a, b] = el.dataset.tx.split(':').map(Number); const parts = [];
-      for (let x = a; x <= b; x++) { try { const t = await window.getAyahText(s, x); parts.push(`${esc(t.plain)} <i class="an">${AR(x)}</i>`); } catch { parts.push(`<i>[الآية ${AR(x)}]</i>`); } }
+      for (let x = a; x <= b; x++) { try { const t = await window.getAyahText(s, x); parts.push(t.html); } catch { parts.push(`<i>[الآية ${AR(x)}]</i>`); } }
       el.innerHTML = parts.join(' ');
     }
   }

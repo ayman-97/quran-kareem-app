@@ -188,9 +188,10 @@ window.verseEdForName = (name) => {
     if (act === 'note') openNote(C.surahs[s - 1].pages[a - 1]);
   };
 
-  const qpcAy = (s, a) => ($('#textPages .qpage') && window.qpcAyah ? window.qpcAyah(s, a) : null);
-  const ayahHtml = (s, a) => { const q = qpcAy(s, a); if (q) return q.html; return [...$$(`#textPages .ay[data-s="${s}"][data-a="${a}"]`)].map((x) => x.innerHTML).join(' '); };
-  const ayahText = (s, a) => { const q = qpcAy(s, a); if (q) return q.text; if ($('#textPages .qpage')) return ''; return [...$$(`#textPages .ay[data-s="${s}"][data-a="${a}"]`)].map((x) => x.textContent).join(' '); };
+  // نص الآية للنسخ والمشاركة من النص العثماني الموثّق (لا من رموز الخط)
+  const qpcAy = (s, a) => (window.qpcAyah ? window.qpcAyah(s, a) : null);
+  const ayahHtml = (s, a) => { const q = qpcAy(s, a); return q ? q.html : ''; };
+  const ayahText = (s, a) => { const q = qpcAy(s, a); return q ? q.text : ''; };
   /* ---------- share as image ---------- */
   let shareCur = null;
   async function makeCard(theme) {

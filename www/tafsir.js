@@ -54,10 +54,10 @@ window.TAFSIR_SOURCES = [
       <div class="tf-ref"><span>سورة ${C.surahs[s - 1].name} · الآية ${AR(a)}</span>${compact ? '' : `<button class="tf-play" data-s="${s}" data-a="${a}" title="استماع للآية">▶</button>`}</div>
       <div class="tf-ayah"></div><div class="tf-cols${src2 ? ' two' : ''}"><div class="tf-col"><div class="tf-txt muted">جارٍ التحميل…</div></div>${src2 ? '<div class="tf-col"><div class="tf-txt muted">جارٍ التحميل…</div></div>' : ''}</div></div>`).join('');
     // ayah text with tajweed colours, when the text has been downloaded
-    window.tajweedPageData && window.tajweedPageData(p).then((list) => {
+    (async () => { for (const { s, a } of ay) {
       if (box.dataset.tok !== token) return;
-      for (const x of list) { const c = box.querySelector(`.tf-card[data-s="${x.s}"][data-a="${x.a}"] .tf-ayah`); if (c) c.innerHTML = window.tajweedAyahHtml(x) + ` <span class="ayn">۝${AR(x.a)}</span>`; }
-    }).catch(() => {});
+      try { const h = await window.getAyahText(s, a); const c = box.querySelector(`.tf-card[data-s="${s}"][data-a="${a}"] .tf-ayah`); if (c && box.dataset.tok === token) c.innerHTML = h.html; } catch {}
+    } })();
     for (const { s, a } of ay) {
       const card = box.querySelector(`.tf-card[data-s="${s}"][data-a="${a}"]`);
       const cols = card.querySelectorAll('.tf-col');

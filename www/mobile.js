@@ -102,6 +102,7 @@
 
   /* ---------- التنبيهات المجدولة (تعمل والتطبيق مغلق) ---------- */
   const LN = P('LocalNotifications');
+  const PW = native && Cap && Cap.registerPlugin ? Cap.registerPlugin('Power') : null;
   const NAMES = { fajr: 'الفجر', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' };
   const PR = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
   let chReady = false;
@@ -138,7 +139,7 @@
       const R = Object.assign({ imsak: 10, adj: 0, suhoor: 0, qiyam: 'off', qiyamAt: '03:00', iftarAlert: 1 }, store.get('ramadanCfg', {}));
       const mAt = store.get('muhasabaAt', '');
       const add = (id, ts, title, bodyT, ch, extra) => { if (ts > now + 5000) list.push({ id, title, body: bodyT, channelId: ch, schedule: { at: new Date(ts), allowWhileIdle: true }, smallIcon: 'ic_stat_notify', extra: extra || {} }); };
-      for (let i = 0; i < 7; i++) {
+      for (let i = 0; i < 20; i++) {
         const t = api.today(i), base = t.ts.fajr - t.hours.fajr * 3600e3, D = i * 100 + 1000;
         PR.forEach((k, j) => {
           if (!Pc.alert[k]) return;
@@ -171,11 +172,13 @@
     try {
       const p = await LN.checkPermissions();
       if (p.display !== 'granted') msg = `<div class="m-perm">${ic('bell-off')}<span>التنبيهات غير مسموح بها لهذا التطبيق.</span><button class="primary" id="permAsk">السماح</button></div>`;
-      else if (LN.checkExactNotificationSetting) { const x = await LN.checkExactNotificationSetting(); if (x.exact_alarm !== 'granted') msg = `<div class="m-perm">${ic('clock')}<span>ليصل الأذان في وقته بالضبط، فعّل «المنبّهات والتذكيرات» لهذا التطبيق.</span><button class="primary" id="permExact">تفعيل</button></div>`; }
+      else if (LN.checkExactNotificationSetting && (await LN.checkExactNotificationSetting()).exact_alarm !== 'granted') msg = `<div class="m-perm">${ic('clock')}<span>ليصل الأذان في وقته بالضبط، فعّل «المنبّهات والتذكيرات» لهذا التطبيق.</span><button class="primary" id="permExact">تفعيل</button></div>`;
+      else if (PW && !(await PW.status()).ignoring) msg = `<div class="m-perm">${ic('zap')}<span>نظام توفير البطارية قد يؤخّر الأذان أو يمنعه. اسمح للتطبيق بالعمل دون قيود البطارية ليصل الأذان في وقته.</span><button class="primary" id="permBat">السماح</button></div>`;
     } catch {}
     box.innerHTML = msg;
     if ($('#permAsk')) $('#permAsk').onclick = async () => { await LN.requestPermissions(); exactNotice(); schedule(); };
     if ($('#permExact')) $('#permExact').onclick = async () => { await LN.changeExactNotificationSetting(); setTimeout(exactNotice, 1500); };
+    if ($('#permBat')) $('#permBat').onclick = async () => { try { await PW.request(); } catch {} setTimeout(() => { exactNotice(); schedule(); }, 2500); };
   }
   document.addEventListener('viewshown', (e) => { if (e.detail === 'prayer') setTimeout(exactNotice, 300); });
   if (native && LN) {
@@ -399,7 +402,11 @@
     };
     await Promise.all([worker(), worker(), worker(), worker(), worker(), worker()]);
     pgBusy = false;
-    if (!fail) localStorage.setItem('k_qpcLocal', 'true');
+    if (!fail) {
+      localStorage.setItem('k_qpcLocal2', 'true');
+      // حذف نسخة الخطوط القديمة (p{N}.woff2) بعد تنزيل المصحّحة
+      for (let p = 1; p <= 604; p++) FS().deleteFile({ path: `_qpc/p${p}.woff2`, directory: 'DATA' }).catch(() => {});
+    }
     return fail;
   }
   document.addEventListener('viewshown', (e) => {
@@ -407,7 +414,7 @@
     setTimeout(() => {
       const row = $('#stMode') && $('#stMode').closest('.set-row'); if (!row || $('#pgDlRow')) return;
       const r = document.createElement('div'); r.className = 'set-row'; r.id = 'pgDlRow'; r.style.display = 'block';
-      const local = localStorage.getItem('k_qpcLocal') === 'true';
+      const local = localStorage.getItem('k_qpcLocal2') === 'true';
       r.innerHTML = `<div class="lb"><b>الصفحة الكاملة دون إنترنت</b><span>${local ? 'نُزّلت صفحات المصحف كلها، وتعمل دون إنترنت.' : 'تُحمَّل كل صفحة من الإنترنت أول مرة تفتحها. نزّلها كلها مرة واحدة (نحو ٥٣ ميغابايت) لتعمل دون إنترنت.'}</span></div>
         <div class="pg-dl"><button id="pgDlBtn"${local ? ' class="hidden"' : ''}>${ic('download')} تنزيل الصفحات</button><div class="upd-bar hidden" id="pgDlBar"><i></i></div><div class="upd-st" id="pgDlSt"></div></div>`;
       row.after(r);

@@ -52,11 +52,8 @@
     el.querySelector('.ref').textContent = `سورة ${sur.name} — الآية ${AR(a)}`;
     el.dataset.p = sur.pages[a - 1];
     try {
-      const r = await window.api.tajweedPage(sur.pages[a - 1]);
-      const x = r.ok && r.ayat.find((y) => y.s === s && y.a === a);
-      if (!x) throw 0;
-      const plain = x.t.replace(/\[[a-z](?::\d+)?\[/g, '').replace(/[\[\]]/g, '').replace(/ٲ/g, 'ٰ');
-      el.querySelector('.tx').textContent = plain;
+      const x = await window.getAyahText(s, a);
+      el.querySelector('.tx').innerHTML = x.html;
     } catch { el.querySelector('.tx').textContent = 'يظهر نص آية اليوم بعد تنزيل نص المصحف (اضغط «🔤 نص» في المصحف مرة واحدة وأنت متصل بالإنترنت).'; el.querySelector('.tx').classList.add('small'); }
   }
 

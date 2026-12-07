@@ -33,22 +33,42 @@
       palSheet.sheet.insertRule(`@font-palette-values --n${fam} { font-family: ${fam}; base-palette: 1; }`, palSheet.sheet.cssRules.length); } catch {}
   }
   const pageData = (p) => dataC[p] || (dataC[p] = getJson(p + '.json').catch((e) => { delete dataC[p]; throw e; }));
-  const pageFont = (p) => font('QPC' + p, 'p' + p + '.woff2');
+  // q{N}.woff2: خطوط المجمّع بعد حذف إطارات مربعة زائدة كانت تظهر حول بعض الحركات (٥٢٩ موضعاً في ٢٧٩ صفحة)
+  const pageFont = (p) => font('QPC' + p, 'q' + p + '.woff2');
   function preload(p) { [p + 1, p - 1].forEach((n) => { if (n >= 1 && n <= 604) { pageData(n).catch(() => {}); pageFont(n).catch(() => {}); } }); }
 
-  // نص الآيات الحقيقي (للنسخ ومشاركة الصورة وعلامات الوقف)
-  function loadTaj(p) {
-    if (tajC[p] || !window.api || !window.api.tajweedPage) return;
-    tajC[p] = window.api.tajweedPage(p).then((r) => { if (r && r.ok) { tajC[p] = r.ayat; } else delete tajC[p]; }).catch(() => { delete tajC[p]; });
-  }
+  // نص الآية الحقيقي (للنسخ ومشاركة الصورة): النص العثماني الموثّق
+  function loadTaj() { if (window.QT) window.QT.load().catch(() => {}); }
   window.qpcAyah = (s, a) => {
-    for (const k in tajC) {
-      const arr = tajC[k]; if (!Array.isArray(arr)) continue;
-      const x = arr.find((y) => y.s === s && y.a === a);
-      if (x) { const html = window.tajweedAyahHtml ? window.tajweedAyahHtml(x) : x.t; const d = document.createElement('div'); d.innerHTML = html; return { html, text: d.textContent }; }
-    }
-    return null;
+    const x = window.QT && window.QT.getSync(s, a); if (!x) return null;
+    const text = x.t.replace(/^۞\s*/, '');
+    return { html: text.replace(/&/g, '&amp;').replace(/</g, '&lt;'), text };
   };
+
+  /* كلمات آية بخطوط المجمّع: [[رمز الكلمة، الصفحة، علامة نهاية الآية؟]] — قد تمتد الآية إلى الصفحة التالية */
+  async function ayahGlyphs(s, a) {
+    const x = await window.QT.get(s, a); if (!x) throw new Error('missing');
+    const out = [];
+    for (let p = x.p; p <= Math.min(604, x.p + 2); p++) {
+      const d = await pageData(p); let found = false;
+      for (const ln of Object.keys(d.l).map(Number).sort((m, n) => m - n)) for (const [c, ss, aa, e] of d.l[ln]) if (ss === s && aa === a) { out.push([c, p, e]); found = true; }
+      if ((out.length && out[out.length - 1][2]) || (!found && out.length)) break;
+    }
+    if (!out.length) throw new Error('nowords');
+    return out;
+  }
+  const glyph = ([c, p, e]) => `<span class="qg${e ? ' qge' : ''}" style="font-family:QPC${p};--qpal:--nQPC${p}">${c}</span>`;
+  window.qpcAyahGlyphs = ayahGlyphs;
+  window.qpcGlyph = glyph;
+  // HTML الآية بخط المجمّع (opt.end=false: بلا علامة نهاية الآية)
+  window.qpcAyahHtml = async (s, a, opt) => {
+    const w = await ayahGlyphs(s, a);
+    await Promise.all([...new Set(w.map((x) => x[1]))].map(pageFont));
+    const words = w.filter((x) => !x[2]).map(glyph).join(' '), end = opt && opt.end === false ? '' : w.filter((x) => x[2]).map(glyph).join('');
+    return end ? words + '\u00a0' + end : words;
+  };
+  window.qpcBasmala = async () => { await pageFont(1); return ['ﱁ', 'ﱂ', 'ﱃ', 'ﱄ'].map((c) => glyph([c, 1, 0])).join(' '); };
+  window.qpcPageData = pageData; window.qpcPageFont = pageFont;
 
   /* توزيع الأسطر: السطور الفارغة في البيانات هي عناوين السور والبسملة */
   function layout(p, d) {
@@ -127,7 +147,7 @@
       const el = box.querySelector(`.qpage[data-n="${p}"]`);
       loadTaj(p);
       try {
-        const [d] = await Promise.all([pageData(p), pageFont(p), font('QSUR', 'sura_names.woff2'), p > 1 ? font('QPC1', 'p1.woff2') : null]);
+        const [d] = await Promise.all([pageData(p), pageFont(p), font('QSUR', 'sura_names.woff2'), p > 1 ? pageFont(1) : null]);
         if (cur !== key || !el.isConnected) return;
         el.innerHTML = html(p, layout(p, d));
         fit(el); requestAnimationFrame(() => fit(el));
@@ -161,6 +181,6 @@
   $('#zoomOut').addEventListener('click', (e) => { if (window.qpcOn()) { e.stopImmediatePropagation(); zoomBy(-0.25); } }, true);
 
   // تنزيل كل الصفحات للعمل دون إنترنت (تُستدعى من الإعدادات)
-  window.qpcFiles = () => { const f = ['sura_names.woff2']; for (let p = 1; p <= 604; p++) f.push(p + '.json', 'p' + p + '.woff2'); return f; };
+  window.qpcFiles = () => { const f = ['sura_names.woff2']; for (let p = 1; p <= 604; p++) f.push(p + '.json', 'q' + p + '.woff2'); return f; };
   window.QPC_REMOTE = REMOTE;
 })();

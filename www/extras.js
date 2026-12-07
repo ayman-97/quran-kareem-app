@@ -5,13 +5,14 @@
   const strip = (t) => String(t || '').replace(/\[[a-z](?::\d+)?\[/g, '').replace(/[\[\]]/g, '');
   const pageOf = (s, a) => C.surahs[s - 1].pages[a - 1] || C.surahs[s - 1].start;
   const sName = (s) => C.surahs[s - 1].name;
+  // نص الآية: للعرض بخط مجمّع الملك فهد (مع علامة نهاية الآية الرسمية)، وللنسخ والفيديو من النص العثماني الموثّق
+  const escH = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
   async function getAyah(s, a) {
-    const d = await tajweedPageData(pageOf(s, a));
-    const x = d.find((y) => y.s === s && y.a === a);
-    if (!x) throw new Error('missing');
-    let plain = strip(x.t);
-    if (a === 1 && s !== 1 && s !== 9) { const w = plain.split(' '); if (w.length > 4 && /^بِسْمِ/.test(w[0])) plain = w.slice(4).join(' '); }
-    return { html: tajweedAyahHtml(x), plain };
+    const plain = await window.QT.plain(s, a);
+    if (!plain) throw new Error('missing');
+    let html;
+    try { html = await window.qpcAyahHtml(s, a); } catch { html = `${escH(plain)} <span class="ayn">۝${AR(a)}</span>`; }
+    return { html, plain };
   }
   window.getAyahText = getAyah;
   let offsets = null;
@@ -58,7 +59,7 @@
       const s = +el.dataset.s, a = +el.dataset.a, b = +el.dataset.b;
       try {
         const parts = [];
-        for (let i = a; i <= b; i++) { const x = await getAyah(s, i); parts.push(`${x.html} <span class="ayn">﴿${AR(i)}﴾</span>`); }
+        for (let i = a; i <= b; i++) { const x = await getAyah(s, i); parts.push(x.html); }
         el.querySelector('.md-tx').innerHTML = parts.join(' ');
       } catch { el.querySelector('.md-tx').innerHTML = '<span class="status">تعذّر تحميل نص الآية.</span>'; }
     });
@@ -200,13 +201,13 @@
     root.innerHTML = head + '<div class="status">جارٍ تجهيز الخيط…</div>';
     try { await buildIdx(); } catch { root.innerHTML = head + '<div class="status">يحتاج الخيط إلى نص المصحف، وتعذّر تحميله الآن.</div>'; return; }
     const cur = trail[trail.length - 1], [s, a] = cur.split(':').map(Number), i = IDX.at.get(cur);
-    let txt = ''; try { txt = (await getAyah(s, a)).html; } catch { txt = IDX.ay[i].t; }
+    let txt = ''; try { txt = (await getAyah(s, a)).html; } catch { txt = escH(IDX.ay[i].t); }
     const rel = related(i, 8);
     root.innerHTML = head + `<div class="th-trail">${trail.map((k, n) => { const [ts, ta] = k.split(':').map(Number); return `<button class="${n === trail.length - 1 ? 'on' : ''}" data-tr="${n}">${ref(ts, ta)}</button>`; }).join(`<span class="th-sep">${ic('chevron-left')}</span>`)}<button class="ghost th-clear" data-clear="1" title="بدء خيط جديد">${ic('x')}</button></div>
-      <div class="th-cur"><div class="md-tx">${txt} <span class="ayn">﴿${AR(a)}﴾</span></div>
+      <div class="th-cur"><div class="md-tx">${txt}</div>
         <div class="md-f"><span class="md-ref">سورة ${sName(s)} — الآية ${AR(a)}</span><div class="md-btns"><button data-p="${s}:${a}">${ic('play')} استماع</button><button data-go="${s}:${a}">${ic('book-open')} المصحف</button><button data-tfa="${s}:${a}">${ic('book-open-text')} التفسير</button></div></div></div>
       <h3 class="gd-h">آيات مرتبطة بها</h3>
-      <div class="th-list">${rel.map((r) => { const x = IDX.ay[r.j]; return `<button class="th-it" data-th="${x.s}:${x.a}"><div class="t">${x.t}</div><div class="m"><span class="md-ref">${ref(x.s, x.a)}</span><span class="th-w">${r.shared.map((w) => `<i>${(x.t.split(/\s+/).find((ww) => stem(normAr(ww)) === w) || w).replace(/[\u064B-\u0652]/g, '')}</i>`).join('')}</span></div></button>`; }).join('') || '<div class="status">لم أجد آيات مرتبطة بوضوح.</div>'}</div>`;
+      <div class="th-list">${rel.map((r) => { const x = IDX.ay[r.j]; return `<button class="th-it" data-th="${x.s}:${x.a}"><div class="t">${escH((window.QT.getSync(x.s, x.a) || x).t.replace(/^۞\s*/, ''))}</div><div class="m"><span class="md-ref">${ref(x.s, x.a)}</span><span class="th-w">${r.shared.map((w) => `<i>${(x.t.split(/\s+/).find((ww) => stem(normAr(ww)) === w) || w).replace(/[\u064B-\u0652]/g, '')}</i>`).join('')}</span></div></button>`; }).join('') || '<div class="status">لم أجد آيات مرتبطة بوضوح.</div>'}</div>`;
   }
   window.openThread = (s, a) => { const k = s + ':' + a; if (trail[trail.length - 1] !== k) trail.push(k); if (trail.length > 12) trail = trail.slice(-12); store.set('threadTrail', trail); showView('thread'); };
   $('#threadRoot').addEventListener('click', (e) => {
@@ -402,7 +403,7 @@
         const r = await window.api.fetchBin(verseUrl(ed, s, a));
         if (!r.ok) throw new Error('تعذّر تنزيل التلاوة، تأكد من الاتصال بالإنترنت');
         const buf = await ac.decodeAudioData(b64ToBuf(r.data));
-        const words = plain.split(/\s+/).filter(Boolean);
+        const words = plain.replace(/\s+([\u06D6-\u06DC])/g, '\u00a0$1').split(/[ \t\n]+/).filter(Boolean);
         let fs = 64; const maxW = W - 120;
         const layout = () => {
           x.font = `${fs}px AmiriQ, "Noto Naskh Arabic", serif`; x.direction = 'rtl';
