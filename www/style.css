@@ -1125,7 +1125,7 @@ body.night .sl-fig [data-b=eyes]{fill:#1b2b25}
 .tpage.qpage.zoomed .qbody{margin:0;flex:none}
 .tpage.qpage.zoomed .qtop,.tpage.qpage.zoomed .qno{align-self:stretch}
 .qtop{display:flex;justify-content:space-between;align-items:center;font-family:var(--quran);color:#14533f;font-size:14px;padding:0 4px 5px;margin-bottom:4px;border-bottom:1px solid rgba(184,146,63,.6);box-shadow:0 2px 0 -1px rgba(184,146,63,.3)}
-.qtop span{background:linear-gradient(90deg,rgba(201,162,75,.08),rgba(201,162,75,.22),rgba(201,162,75,.08));border:1px solid rgba(184,146,63,.55);border-radius:99px;padding:0 12px;line-height:1.7}
+.qtop span{display:inline-block;background:linear-gradient(90deg,rgba(201,162,75,.08),rgba(201,162,75,.22),rgba(201,162,75,.08));border:1px solid rgba(184,146,63,.55);border-radius:99px;padding:.28em 12px .72em;line-height:1}
 .qbody{width:var(--lw,100%);max-width:none;margin:0 auto;direction:rtl;color:#111}
 .qline{display:flex;justify-content:space-between;align-items:center;white-space:nowrap;height:var(--lh,1.72em);line-height:1}
 .qline.center{justify-content:center}
@@ -1134,9 +1134,9 @@ body.night .sl-fig [data-b=eyes]{fill:#1b2b25}
 .qw.hl{background:rgba(201,162,75,.3)}
 .qw.playing{background:rgba(35,128,95,.22)}
 .qhd{justify-content:center;font-family:QSUR;font-size:1.15em;color:#1b1b1b;background:url("qhd.svg") center/100% 100% no-repeat;margin:calc(var(--lh,1.72em) * .1) 0;height:calc(var(--lh,1.72em) * .8);max-height:2.1em}
-.qhd span{direction:rtl;position:relative;top:.02em}
+.qhd{gap:.3em}.qhd span{position:relative;top:.02em}
 .qbas{font-family:QPC1;justify-content:center;gap:.25em}
-.qno{align-self:center;min-width:3.6em;height:2.2em;line-height:2.25em;text-align:center;font-family:var(--quran);color:#14533f;font-size:14px;margin-top:4px;background:url("pgnum.svg") center/100% 100% no-repeat}
+.qno{align-self:center;min-width:3.6em;height:2.2em;line-height:1.75em;text-align:center;font-family:var(--quran);color:#14533f;font-size:14px;margin-top:4px;background:url("pgnum.svg") center/100% 100% no-repeat}
 body.night .tpage.qpage{border-image:url("mframe.svg") 30 round;background:#141b19;box-shadow:0 10px 30px rgba(0,0,0,.4),inset 0 0 40px rgba(0,0,0,.3)}
 body.night .qbody{color:#f2ead6;font-palette:var(--qpal)}
 body.night .qbas{font-palette:--nQPC1}

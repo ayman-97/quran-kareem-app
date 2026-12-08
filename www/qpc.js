@@ -102,7 +102,7 @@
     const center = p <= 2 ? ' center' : '';
     const body = rows.map((r) => {
       if (r.t === 'w') return `<div class="qline${center}">${r.w.map(([c, s, a, e]) => `<span class="ay qw${e ? ' qe' : ''}${marks(s, a)}" data-s="${s}" data-a="${a}">${c}</span>`).join('')}</div>`;
-      if (r.t === 'hd') return `<div class="qline qhd"><span>surah${String(r.s).padStart(3, '0')}</span></div>`;
+      if (r.t === 'hd') return `<div class="qline qhd"><span>${String.fromCharCode(0xE000)}</span><span>${String.fromCharCode(parseInt('E' + String(r.s).padStart(3, '0'), 16))}</span></div>`; // «سورة» ثم اسمها: كل كلمة رمز مستقل حتى لا ينعكس ترتيبهما
       if (r.t === 'bas') return `<div class="qline qbas center"><span>ﱁ</span><span>ﱂ</span><span>ﱃ</span><span>ﱄ</span></div>`;
       return '<div class="qline"></div>';
     }).join('');
