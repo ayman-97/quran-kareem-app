@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - name: تنزيل
-        run: node tools/fetch-qpc.mjs out
+        run: JSON_ONLY=1 node tools/fetch-qpc.mjs out
       - name: حفظ في فرع الصفحات
         run: |
           git fetch origin pages
