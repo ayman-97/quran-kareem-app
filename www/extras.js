@@ -236,8 +236,14 @@
     forest: { n: 'غابة', g: ['#3d5a2a', '#141f0d'], fg: '#f3f7e6', ac: '#d7e8a0', bd: '#a9c46a' }
   };
   const VPAT = { lattice: 'شبكة', stars: 'نجوم إسلامية', sky: 'سماء مرصّعة', arches: 'أقواس', none: 'بلا زخرفة' };
-  const VFX = { word: 'كلمة كلمة', karaoke: 'تلوين مع التلاوة', whole: 'الآية كاملة' };
-  let vOpt = Object.assign({ th: 'green', pat: 'lattice', fx: 'word', src: 'theme', dim: 35, dc: 'black', tc: 'auto', grad: true, shadow: true, blur: false }, store.get('vidOpts', {}));
+  const VFX = { word: 'كلمة كلمة', line: 'سطراً سطراً', karaoke: 'تلوين مع التلاوة', whole: 'الآية كاملة' };
+  const VMODE = { text: 'نص الآيات', mushaf: 'صفحة المصحف' };
+  const VPOS = { center: 'وسط الشاشة', bottom: 'أسفل الشاشة' };
+  const VGRP = { auto: 'تُجمع في شاشة واحدة', one: 'آية في كل شاشة' };
+  const VSUB = { none: 'بلا', tafsir: 'تفسير مختصر', en: 'ترجمة إنجليزية' };
+  const VTR = { fade: 'تلاشٍ', slide: 'انزلاق', zoom: 'تكبير', none: 'بلا' };
+  const VAR = { v: ['طولي ٩:١٦', 720, 1280], sq: ['مربع', 1080, 1080], h: ['عرضي ١٦:٩', 1280, 720] };
+  let vOpt = Object.assign({ th: 'green', pat: 'lattice', fx: 'word', src: 'theme', dim: 35, dc: 'black', tc: 'auto', grad: true, shadow: true, blur: false, mode: 'text', pos: 'center', grp: 'auto', sub: 'none', tr: 'fade', ar: 'v' }, store.get('vidOpts', {}));
   // خلفية من الجهاز (صورة أو فيديو) مع طبقة تعتيم
   const VDC = { black: ['أسود', '#000000'], green: ['أخضر', '#0b3a2c'], brown: ['بني', '#3b2414'], navy: ['كحلي', '#0f1c38'], white: ['أبيض', '#ffffff'] };
   const VTC = { auto: ['تلقائي', ''], white: ['أبيض', '#fff8e6'], gold: ['ذهبي', '#f1d98b'], black: ['أسود', '#141414'] };
@@ -364,7 +370,10 @@
     const chip = (k, v, cur, attr) => `<button type="button" class="vchip${k === cur ? ' on' : ''}" ${attr}="${k}">${v}</button>`;
     $('#vidTheme').innerHTML = Object.entries(VTH).map(([k, t]) => `<button type="button" class="vsw${k === vOpt.th ? ' on' : ''}" data-vt="${k}" title="${t.n}"><i style="background:linear-gradient(160deg,${t.g.join(',')});color:${t.fg};border-color:${t.bd}">ب</i><span>${t.n}</span></button>`).join('');
     $('#vidPat').innerHTML = Object.entries(VPAT).map(([k, v]) => chip(k, v, vOpt.pat, 'data-vp')).join('');
-    $('#vidFx').innerHTML = Object.entries(VFX).map(([k, v]) => chip(k, v, vOpt.fx, 'data-vf')).join('');
+    [['#vidFx', VFX, 'fx', 'data-vf'], ['#vidMode', VMODE, 'mode', 'data-vm'], ['#vidPos', VPOS, 'pos', 'data-vpo'], ['#vidGrp', VGRP, 'grp', 'data-vg'], ['#vidSub', VSUB, 'sub', 'data-vsb'], ['#vidTr', VTR, 'tr', 'data-vtr']]
+      .forEach(([box, M, key, attr]) => { $(box).innerHTML = Object.entries(M).map(([k, v]) => chip(k, v, vOpt[key], attr)).join(''); });
+    $('#vidAr').innerHTML = Object.entries(VAR).map(([k, v]) => chip(k, v[0], vOpt.ar, 'data-var')).join('');
+    $('#vidTextBox').classList.toggle('hidden', vOpt.mode === 'mushaf');
   }
   // رسم الزخرفة على الخلفية
   function drawPattern(x, W, H, th, pat, t) {
@@ -419,21 +428,42 @@
   }
   window.openAyahVideo = openVideo;
   function b64ToBuf(b64) { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; }
+  // قصّ الصمت من أول التلاوة وآخرها حتى لا يحدث سكوت طويل بين الآيات
+  function trimSilence(buf) {
+    const sr = buf.sampleRate, n = buf.length, d = buf.getChannelData(0);
+    let mx = 0; for (let i = 0; i < n; i += 8) { const v = Math.abs(d[i]); if (v > mx) mx = v; }
+    const th = Math.max(0.006, mx * 0.03), win = Math.max(1, Math.round(sr * 0.012));
+    const loud = (i) => { let e = 0; for (let j = i; j < Math.min(n, i + win); j += 2) e = Math.max(e, Math.abs(d[j])); return e >= th; };
+    let a = 0; while (a < n && !loud(a)) a += win;
+    let b = n; while (b > a && !loud(Math.max(0, b - win))) b -= win;
+    a = Math.max(0, a - Math.round(sr * 0.05)); b = Math.min(n, b + Math.round(sr * 0.12));
+    if (b - a < sr * 0.3) { a = 0; b = n; }
+    return { a0: a, a1: b, dur: (b - a) / sr };
+  }
+  const stripH = (h) => String(h || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+  const ease = (p) => (p < 0 ? 0 : p > 1 ? 1 : p * p * (3 - 2 * p));
+  const clamp = (v) => Math.max(0, Math.min(1, v));
+
   async function makeVideo() {
     if (vBusy) return; vBusy = true;
     const useM = vOpt.src !== 'theme' && vMedia, mv = useM && vMediaKind === 'video' ? vMedia : null;
-    const list = vList.slice(), ed = $('#vidRec').value, th = useM ? mediaColors() : (VTH[vOpt.th] || VTH.green), pat = useM ? 'none' : vOpt.pat, fx = vOpt.fx;
+    const list = vList.slice(), ed = $('#vidRec').value, th = useM ? mediaColors() : (VTH[vOpt.th] || VTH.green), pat = useM ? 'none' : vOpt.pat;
+    const mode = vOpt.mode === 'mushaf' ? 'mushaf' : 'text', fx = vOpt.fx, bottom = mode === 'text' && vOpt.pos === 'bottom';
+    const subK = mode === 'text' ? vOpt.sub : 'none', trK = vOpt.tr;
     const shd = useM && vOpt.shadow;
     const st = (t) => { $('#vidSt').textContent = t; };
     $('#vidGo').disabled = true; $('#vidSave').classList.add('hidden');
     let ac = null;
     try {
       ac = new (window.AudioContext || window.webkitAudioContext)();
-      const W = 720, H = 1280, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      const [, W, H] = VAR[vOpt.ar] || VAR.v, land = W >= H, u = Math.min(W, H) / 720; // land: عرضي أو مربع
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
       const x = cv.getContext('2d');
       await document.fonts.load('40px AmiriQ').catch(() => {});
-      // تجهيز كل آية: نصها وتلاوتها وتخطيط أسطرها
-      const GAP = 0.35, segs = []; let tcur = 0.4;
+      const FONT = (fs) => `${fs}px AmiriQ, "Noto Naskh Arabic", serif`;
+
+      // ١) التلاوات والنصوص
+      const GAP = 0.12, segs = []; let tcur = 0.4;
       for (let i = 0; i < list.length; i++) {
         const [s, a] = list[i];
         st(list.length > 1 ? `جارٍ تجهيز الآية ${AR(i + 1)} من ${AR(list.length)}…` : 'جارٍ تجهيز نص الآية والتلاوة…');
@@ -441,77 +471,272 @@
         const r = await window.api.fetchBin(verseUrl(ed, s, a));
         if (!r.ok) throw new Error('تعذّر تنزيل التلاوة، تأكد من الاتصال بالإنترنت');
         const buf = await ac.decodeAudioData(b64ToBuf(r.data));
-        const words = plain.replace(/\s+([\u06D6-\u06DC])/g, '\u00a0$1').split(/[ \t\n]+/).filter(Boolean);
-        let fs = 64; const maxW = W - 120;
-        const layout = () => {
-          x.font = `${fs}px AmiriQ, "Noto Naskh Arabic", serif`; x.direction = 'rtl';
-          const sp = x.measureText(' ').width, lines = []; let cur = [], w = 0;
-          for (const wd of words) { const ww = x.measureText(wd).width; if (cur.length && w + sp + ww > maxW) { lines.push({ ws: cur, w }); cur = []; w = 0; } w += (cur.length ? sp : 0) + ww; cur.push({ t: wd, w: ww }); }
-          if (cur.length) lines.push({ ws: cur, w });
-          return { lines, sp };
-        };
-        let L = layout();
-        while (L.lines.length * fs * 1.9 > H - 520 && fs > 26) { fs -= 4; L = layout(); }
-        const lh = fs * 1.9, top = (H - L.lines.length * lh) / 2 + lh / 2;
-        const pos = []; let ci = 0;
-        L.lines.forEach((ln, li) => { let xr = W / 2 + ln.w / 2; ln.ws.forEach((wd) => { pos.push({ t: wd.t, x: xr, y: top + li * lh, c: ci }); ci += wd.t.length; xr -= wd.w + L.sp; }); });
-        segs.push({ s, a, buf, fs, pos, total: ci || 1, start: tcur, dur: buf.duration });
-        tcur += buf.duration + (i < list.length - 1 ? GAP : 0);
+        const tr = trimSilence(buf);
+        const raw = plain.replace(/\s+([ۖ-ۜ])/g, ' $1').split(/[ \t\n]+/).filter(Boolean);
+        raw[raw.length - 1] += ' ۝' + AR(a); // علامة نهاية الآية برقمها
+        let c = 0; const words = raw.map((t) => { const w = { t, c }; c += t.length; return w; });
+        let sub = '';
+        if (subK !== 'none') { try { sub = stripH((await tafsirForAyah(subK === 'en' ? 'qe:english_saheeh' : 'qe:arabic_mokhtasar', s, a)).t); } catch {} }
+        const q = window.QT && window.QT.getSync(s, a);
+        segs.push({ k: i, s, a, buf, a0: tr.a0, a1: tr.a1, dur: tr.dur, start: tcur, words, total: c || 1, sub, page: q ? q.p : 0 });
+        tcur += tr.dur + (i < list.length - 1 ? GAP : 0);
       }
+      if (subK !== 'none' && !segs.some((g) => g.sub)) st('تعذّر تحميل التفسير أو الترجمة، سيُنشأ الفيديو بدونها…');
       const hold = 1.6, END = tcur + hold;
-      // دمج التلاوات في مقطع صوتي واحد
       const sr = ac.sampleRate, ch = Math.max(...segs.map((g) => g.buf.numberOfChannels));
       const all = ac.createBuffer(ch, Math.ceil(END * sr), sr);
-      for (const g of segs) for (let c = 0; c < ch; c++) all.getChannelData(c).set(g.buf.getChannelData(Math.min(c, g.buf.numberOfChannels - 1)), Math.floor(g.start * sr));
+      const fadeN = Math.round(sr * 0.012);
+      for (const g of segs) {
+        const k0 = Math.round(g.a0 * sr / g.buf.sampleRate), k1 = Math.round(g.a1 * sr / g.buf.sampleRate), at = Math.floor(g.start * sr);
+        for (let c = 0; c < ch; c++) {
+          const part = g.buf.getChannelData(Math.min(c, g.buf.numberOfChannels - 1)).slice(k0, k1);
+          for (let j = 0; j < fadeN && j < part.length; j++) { const f = j / fadeN; part[j] *= f; part[part.length - 1 - j] *= f; }
+          all.getChannelData(c).set(part.subarray(0, Math.max(0, Math.min(part.length, all.length - at))), at);
+        }
+      }
       const reciter = (VERSE_RECITERS.find((z) => z[0] === ed) || VERSE_RECITERS[0])[1];
-      const segAt = (t) => { let k = 0; for (let i = 0; i < segs.length; i++) if (t >= segs[i].start - 0.2) k = i; return segs[k]; };
+
+      // ٢) هندسة الشاشة حسب المقاس والموضع
+      const G = {};
+      if (bottom) {
+        G.y0 = H * (land ? 0.5 : 0.58); G.y1 = H * 0.9; G.title = G.y0 + 38 * u;
+        G.top = G.y0 + 72 * u; G.subH = subK !== 'none' ? H * (land ? 0.11 : 0.09) : 0;
+        G.bot = G.y1 - 18 * u - G.subH; G.fsMax = 50 * u; G.fsOk = 36 * u; G.fsSplit = 32 * u; G.fsMin = 22 * u;
+      } else {
+        G.orn = land ? 0 : H * 0.117; G.title = land ? H * 0.1 : H * 0.18;
+        G.top = land ? H * 0.16 : H * 0.225; G.subH = subK !== 'none' ? H * (land ? 0.15 : 0.13) : 0;
+        G.bot = H * 0.8 - G.subH; G.fsMax = 64 * u; G.fsOk = 50 * u; G.fsSplit = 40 * u; G.fsMin = 26 * u;
+      }
+      const maxW = W - (bottom ? 150 : 120) * u, cx = W / 2;
+      const appear = (g, c) => g.start + (c / g.total) * Math.max(0.5, g.dur - 0.3);
+
+      // ٣) الشاشات: في وضع النص تُجمع الآيات القصيرة المتتالية في شاشة واحدة
+      const wordsOf = (gs) => gs.flatMap((g) => g.words.map((w) => ({ t: w.t, k: g.k, c: w.c })));
+      function layoutWords(ws, fs) {
+        x.font = FONT(fs); x.direction = 'rtl';
+        const sp = x.measureText(' ').width, lines = []; let cur = [], w = 0;
+        for (const wd of ws) {
+          const ww = x.measureText(wd.t).width;
+          if (cur.length && w + sp + ww > maxW) { lines.push({ ws: cur, w }); cur = []; w = 0; }
+          w += (cur.length ? sp : 0) + ww; cur.push({ t: wd.t, w: ww, k: wd.k, c: wd.c });
+        }
+        if (cur.length) lines.push({ ws: cur, w });
+        return { lines, sp };
+      }
+      function fit(gs) {
+        const ws = wordsOf(gs); let fs = G.fsMax, L = layoutWords(ws, fs);
+        while (L.lines.length * fs * 1.9 > G.bot - G.top && fs > G.fsMin) { fs -= 2 * u; L = layoutWords(ws, fs); }
+        return { fs, L };
+      }
+      const screens = [];
+      if (mode === 'text') {
+        let cur = [];
+        const close = () => { if (cur.length) screens.push({ gs: cur }); cur = []; };
+        for (const g of segs) {
+          if (cur.length && (vOpt.grp === 'one' || cur[0].s !== g.s || cur.length >= 8 || fit([...cur, g]).fs < G.fsOk)) close();
+          cur.push(g);
+        }
+        close();
+        const groups = screens.splice(0);
+        const mk = (gs, lines, fs, sp, start) => {
+          const lh = fs * 1.9, top = (G.top + G.bot) / 2 - (lines.length * lh) / 2 + lh / 2, pos = [];
+          lines.forEach((ln, li) => { let xr = cx + ln.w / 2; ln.ws.forEach((wd) => { pos.push({ t: wd.t, x: xr, y: top + li * lh, k: wd.k, c: wd.c, li }); xr -= wd.w + sp; }); });
+          screens.push({ gs, fs, pos, nl: lines.length, start });
+        };
+        for (const { gs } of groups) {
+          const { fs, L } = fit(gs);
+          if (gs.length === 1 && fs < G.fsSplit) {
+            // آية طويلة: تُقسم على أكثر من شاشة تتقدّم مع التلاوة بدل تصغير الخط كثيراً
+            const g = gs[0], f2 = G.fsSplit, L2 = layoutWords(wordsOf(gs), f2);
+            const per0 = Math.max(1, Math.floor((G.bot - G.top) / (f2 * 1.9))), n = Math.ceil(L2.lines.length / per0), per = Math.ceil(L2.lines.length / n);
+            for (let i = 0; i < L2.lines.length; i += per) {
+              const part = L2.lines.slice(i, i + per), w0 = part[0].ws[0];
+              mk(gs, part, f2, L2.sp, i ? appear(g, w0.c) - 0.25 : g.start);
+            }
+          } else mk(gs, L.lines, fs, L.sp, gs[0].start);
+        }
+      } else {
+        // صفحة المصحف بخط مجمع الملك فهد
+        st('جارٍ تحميل صفحات المصحف…');
+        const qhdImg = new Image(); qhdImg.src = 'qhd.svg'; await qhdImg.decode().catch(() => {});
+        await window.qpcFont('QSUR', 'sura_names.woff2').catch(() => {}); await window.qpcPageFont(1).catch(() => {});
+        const inList = new Set(segs.map((g) => g.s + ':' + g.a));
+        const cardH = land ? H * 0.8 : H * 0.66, cardW = Math.min(W - 70 * u, cardH * 0.64);
+        const card = { x: cx - cardW / 2, y: land ? H * 0.06 : H * 0.17, w: cardW, h: cardH };
+        for (const g of segs) {
+          if (!g.page) throw new Error('نص المصحف غير متوفر');
+          if (!screens.length || screens[screens.length - 1].page !== g.page) screens.push({ page: g.page, gs: [] });
+          screens[screens.length - 1].gs.push(g); screens[screens.length - 1].start = screens[screens.length - 1].gs[0].start;
+        }
+        for (const sc of screens) {
+          const p = sc.page;
+          let d; try { [d] = await Promise.all([window.qpcPageData(p), window.qpcPageFont(p)]); } catch { throw new Error('تعذّر تحميل خط صفحة المصحف، تأكد من الاتصال بالإنترنت أو نزّل الصفحات'); }
+          const rows = window.qpcLayout(p, d), padX = cardW * 0.07, headH = cardH * 0.075, footH = cardH * 0.065;
+          const inW = cardW - padX * 2, lh = (cardH - headH - footH) / (p <= 2 ? 8 : 15) * (p <= 2 ? 0.62 : 1);
+          const fam = `QPC${p}`;
+          let mx = 1; x.font = `100px ${fam}`;
+          rows.forEach((r) => { if (r.t === 'w') r.ww = r.w.map((w) => x.measureText(w[0]).width); if (r.ww) mx = Math.max(mx, r.ww.reduce((m, n) => m + n, 0)); });
+          const fs = Math.min(lh / 1.5, (inW * 100) / mx * 0.985);
+          const y0 = card.y + headH + (cardH - headH - footH - lh * rows.length) / 2 + lh / 2;
+          sc.items = []; sc.fs = fs; sc.fam = fam; sc.card = card; sc.lh = lh;
+          sc.name = C.surahs[(sc.gs[0].s) - 1].name; sc.juz = typeof juzOf === 'function' ? juzOf(p) : 0;
+          rows.forEach((r, i) => {
+            const y = y0 + i * lh;
+            if (r.t === 'w') {
+              const ws = r.ww.map((w) => (w * fs) / 100), tot = ws.reduce((m, n) => m + n, 0);
+              const center = p <= 2 || r.w.length < 2, gap = center ? fs * 0.12 : (inW - tot) / (r.w.length - 1);
+              let xr = center ? cx + (tot + gap * (r.w.length - 1)) / 2 : card.x + cardW - padX;
+              r.w.forEach(([c, s, a], j) => { sc.items.push({ t: 'w', c, x: xr, w: ws[j], y, key: s + ':' + a, in: inList.has(s + ':' + a) }); xr -= ws[j] + gap; });
+            } else if (r.t === 'hd') sc.items.push({ t: 'hd', s: r.s, y });
+            else if (r.t === 'bas') sc.items.push({ t: 'bas', y });
+          });
+          sc.qhd = qhdImg;
+        }
+      }
+      const segOf = (sc, t) => { let g = sc.gs[0]; for (const z of sc.gs) if (t >= z.start - 0.05) g = z; return g; };
+
+      // ٤) الرسم
+      function wrapText(t, fs, w, ltr) {
+        x.font = `${fs}px ${ltr ? 'Plex, sans-serif' : 'Plex, sans-serif'}`; x.direction = ltr ? 'ltr' : 'rtl';
+        const out = []; let line = '';
+        for (const wd of t.split(' ')) { const tt = line ? line + ' ' + wd : wd; if (line && x.measureText(tt).width > w) { out.push(line); line = wd; } else line = tt; }
+        if (line) out.push(line); return out;
+      }
+      const subCache = new Map();
+      function subLayout(g) {
+        if (subCache.has(g.k)) return subCache.get(g.k);
+        const ltr = subK === 'en', w = maxW; let fs = 28 * u, ls;
+        for (;;) { ls = wrapText(g.sub, fs, w, ltr); if (ls.length * fs * 1.45 <= G.subH - 8 * u || fs <= 19 * u) break; fs -= 1 * u; }
+        const maxL = Math.max(1, Math.floor((G.subH - 8 * u) / (fs * 1.45)));
+        if (ls.length > maxL) { ls = ls.slice(0, maxL); ls[maxL - 1] = ls[maxL - 1].replace(/\s+\S*$/, '') + ' …'; }
+        const r = { ls, fs, ltr }; subCache.set(g.k, r); return r;
+      }
+      function drawSub(sc, t) {
+        const g = segOf(sc, t); if (!g.sub) return;
+        const { ls, fs, ltr } = subLayout(g), a = clamp((t - g.start + 0.1) / 0.4);
+        const y0 = G.bot + 10 * u + fs * 0.75;
+        x.save(); x.globalAlpha *= a; x.font = `${fs}px Plex, sans-serif`; x.direction = ltr ? 'ltr' : 'rtl'; x.textAlign = 'center'; x.fillStyle = th.fg; x.globalAlpha *= 0.85;
+        ls.forEach((l, i) => x.fillText(l, cx, y0 + i * fs * 1.45)); x.restore();
+      }
+      const titleOf = (sc, t) => {
+        const f = sc.gs[0], l = sc.gs[sc.gs.length - 1];
+        if (mode === 'mushaf') { const g = segOf(sc, t); return `سورة ${sName(g.s)} — الآية ${AR(g.a)}`; }
+        return f === l ? `سورة ${sName(f.s)} — الآية ${AR(f.a)}` : `سورة ${sName(f.s)} — الآيات ${AR(f.a)}–${AR(l.a)}`;
+      };
+      function drawTextScreen(sc, t) {
+        x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl';
+        if (!bottom) {
+          if (G.orn) { x.fillStyle = th.bd; x.font = `${54 * u}px AmiriQ, serif`; x.fillText('۞', cx, G.orn); }
+          x.fillStyle = th.ac; x.font = `${40 * u}px AmiriQ, serif`; x.fillText(titleOf(sc, t), cx, G.title);
+        } else { x.fillStyle = th.ac; x.font = `${30 * u}px AmiriQ, serif`; x.fillText(titleOf(sc, t) + '، بصوت ' + reciter, cx, G.title); }
+        x.font = FONT(sc.fs); x.textAlign = 'right';
+        const scIn = clamp((t - sc.start + 0.2) / 0.5), g = segOf(sc, t);
+        let curLine = -1;
+        if (fx === 'line') for (const p of sc.pos) if (t >= appear(segs[p.k], p.c) - 0.15) curLine = Math.max(curLine, p.li);
+        const base = x.globalAlpha;
+        for (const p of sc.pos) {
+          const sg = segs[p.k], at = appear(sg, p.c);
+          if (fx === 'karaoke') {
+            const k = clamp((t - at) / 0.25);
+            x.globalAlpha = base * scIn * (0.38 + 0.62 * k); x.fillStyle = k > 0.5 ? th.ac : th.fg; x.fillText(p.t, p.x, p.y);
+          } else if (fx === 'whole') {
+            const k = clamp((t - sg.start + 0.2) / 0.5); if (!k) continue;
+            x.globalAlpha = base * k; x.fillStyle = th.fg; x.fillText(p.t, p.x, p.y + (1 - k) * 18 * u);
+          } else if (fx === 'line') {
+            if (p.li > curLine) continue;
+            const first = sc.pos.find((z) => z.li === p.li), k = clamp((t - appear(segs[first.k], first.c) + 0.15) / 0.4);
+            x.globalAlpha = base * k * (p.li === curLine ? 1 : 0.55); x.fillStyle = th.fg; x.fillText(p.t, p.x, p.y + (1 - k) * 16 * u);
+          } else {
+            const k = clamp((t - at) / 0.35); if (!k) continue;
+            x.globalAlpha = base * k; x.fillStyle = th.fg; x.fillText(p.t, p.x, p.y + (1 - k) * 14 * u);
+          }
+        }
+        x.globalAlpha = base; x.textAlign = 'center';
+        if (G.subH) drawSub(sc, t);
+        void g;
+      }
+      function drawPageScreen(sc, t) {
+        const { card: cd, fs, fam, lh } = sc, g = segOf(sc, t), cur = g.s + ':' + g.a;
+        x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl';
+        if (!land) { x.fillStyle = th.ac; x.font = `${40 * u}px AmiriQ, serif`; x.fillText(titleOf(sc, t), cx, H * 0.11); }
+        else if (W > H * 1.2) { // عرضي: العنوان بجانب الصفحة
+          const rx = (cd.x + cd.w + W - 40 * u) / 2; x.fillStyle = th.ac; x.font = `${34 * u}px AmiriQ, serif`;
+          const g0 = segOf(sc, t); x.fillText('سورة ' + sName(g0.s), rx, H * 0.44); x.fillText('الآية ' + AR(g0.a), rx, H * 0.53);
+        }
+        x.save(); if (useM) { x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 24 * u; }
+        x.fillStyle = '#fbf6e9'; x.beginPath(); x.roundRect(cd.x, cd.y, cd.w, cd.h, 14 * u); x.fill(); x.restore();
+        x.strokeStyle = th.bd; x.lineWidth = 3 * u; x.beginPath(); x.roundRect(cd.x + 8 * u, cd.y + 8 * u, cd.w - 16 * u, cd.h - 16 * u, 10 * u); x.stroke();
+        x.fillStyle = '#6b5a2e'; x.font = `${Math.max(16, cd.h * 0.024)}px Plex, sans-serif`;
+        x.textAlign = 'right'; x.fillText('سورة ' + sc.name, cd.x + cd.w - cd.w * 0.08, cd.y + cd.h * 0.045);
+        x.textAlign = 'left'; if (sc.juz) x.fillText('الجزء ' + AR(sc.juz), cd.x + cd.w * 0.08, cd.y + cd.h * 0.045);
+        x.textAlign = 'center'; x.fillText(AR(sc.page), cx, cd.y + cd.h - cd.h * 0.035);
+        // تظليل الآية الجارية
+        x.fillStyle = rgba(/^#[0-9a-f]{6}$/i.test(th.bd) ? th.bd : '#d9b25a', 0.32);
+        for (const it of sc.items) if (it.t === 'w' && it.key === cur && t >= sc.start - 0.05) { x.beginPath(); x.roundRect(it.x - it.w - 2 * u, it.y - lh * 0.44, it.w + 4 * u, lh * 0.88, 6 * u); x.fill(); }
+        x.textAlign = 'right'; x.fillStyle = '#1b1b1b';
+        const base = x.globalAlpha;
+        for (const it of sc.items) {
+          if (it.t === 'w') { x.font = `${fs}px ${fam}`; x.globalAlpha = base * (it.in ? 1 : 0.35); x.fillText(it.c, it.x, it.y); }
+          else if (it.t === 'hd') {
+            x.globalAlpha = base; const hw = cd.w * 0.84, hh = lh * 0.8;
+            if (sc.qhd && sc.qhd.naturalWidth) x.drawImage(sc.qhd, cx - hw / 2, it.y - hh / 2, hw, hh);
+            x.font = `${fs * 1.15}px QSUR`; const a1 = String.fromCharCode(0xE000), a2 = String.fromCharCode(parseInt('E' + String(it.s).padStart(3, '0'), 16));
+            const w1 = x.measureText(a1).width, w2 = x.measureText(a2).width, gp = fs * 0.3, r0 = cx + (w1 + w2 + gp) / 2;
+            x.fillText(a1, r0, it.y); x.fillText(a2, r0 - w1 - gp, it.y);
+          } else if (it.t === 'bas') {
+            x.globalAlpha = base; x.font = `${fs}px QPC1`; const gl = ['ﱁ', 'ﱂ', 'ﱃ', 'ﱄ'], ws = gl.map((c) => x.measureText(c).width), gp = fs * 0.25;
+            let xr = cx + (ws.reduce((m, n) => m + n, 0) + gp * 3) / 2; gl.forEach((c, j) => { x.fillText(c, xr, it.y); xr -= ws[j] + gp; });
+          }
+        }
+        x.globalAlpha = base; x.textAlign = 'center';
+      }
+      const drawScreen = (sc, t) => (mode === 'mushaf' ? drawPageScreen(sc, t) : drawTextScreen(sc, t));
+      // الانتقال بين الشاشات
+      function withTf(fn, p, dir) {
+        x.save();
+        if (bottom) { x.beginPath(); x.roundRect(44 * u, G.y0, W - 88 * u, G.y1 - G.y0, 22 * u); x.clip(); }
+        const e = ease(p);
+        if (trK === 'fade') x.globalAlpha = dir > 0 ? e : 1 - e;
+        else if (trK === 'slide') { x.globalAlpha = dir > 0 ? e : 1 - e; x.translate(dir > 0 ? -(1 - e) * W * 0.3 : e * W * 0.3, 0); }
+        else if (trK === 'zoom') { const s = dir > 0 ? 0.9 + 0.1 * e : 1 + 0.08 * e; x.globalAlpha = dir > 0 ? e : 1 - e; x.translate(cx, H / 2); x.scale(s, s); x.translate(-cx, -H / 2); }
+        fn(); x.restore();
+      }
+      const TRD = 0.45;
       function frame(t) {
-        const g = segAt(t);
         if (useM) { x.fillStyle = '#000'; x.fillRect(0, 0, W, H); drawCover(x, vMedia, W, H, vOpt.blur); drawDim(x, W, H); }
         else {
           const gr = x.createLinearGradient(0, 0, 0, H); th.g.forEach((c, i) => gr.addColorStop(i / (th.g.length - 1), c));
           x.fillStyle = gr; x.fillRect(0, 0, W, H);
           drawPattern(x, W, H, th, pat, t);
         }
-        x.globalAlpha = 1; x.strokeStyle = th.bd; x.lineWidth = 3; x.strokeRect(28, 28, W - 56, H - 56); x.globalAlpha = 0.5; x.lineWidth = 1; x.strokeRect(40, 40, W - 80, H - 80); x.globalAlpha = 1;
-        x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl';
-        if (shd) { x.shadowColor = th.sh; x.shadowBlur = 14; }
-        x.fillStyle = th.bd; x.font = '54px AmiriQ, serif'; x.fillText('۞', W / 2, 150);
-        x.fillStyle = th.ac; x.font = '40px AmiriQ, serif'; x.fillText(`سورة ${sName(g.s)} — الآية ${AR(g.a)}`, W / 2, 230);
-        // ظهور الكلمات مع التلاوة، واختفاء الآية بهدوء قبل التالية
-        const isLast = g === segs[segs.length - 1];
-        const fadeOut = isLast ? 1 : Math.max(0, Math.min(1, (g.start + g.dur + GAP - t) / 0.3));
-        const appear = (p) => g.start + (p.c / g.total) * Math.max(0.5, g.dur - 0.3);
-        x.font = `${g.fs}px AmiriQ, "Noto Naskh Arabic", serif`; x.textAlign = 'right';
-        const segIn = Math.max(0, Math.min(1, (t - g.start + 0.2) / 0.5));
-        for (const p of g.pos) {
-          if (fx === 'karaoke') {
-            // الآية ظاهرة كلها خافتة، وتتلوّن الكلمة حين تُتلى
-            const k = Math.max(0, Math.min(1, (t - appear(p)) / 0.25));
-            x.globalAlpha = segIn * fadeOut; x.fillStyle = th.fg; x.globalAlpha *= 0.38 + 0.62 * k;
-            x.fillStyle = k > 0.5 ? th.ac : th.fg; x.fillText(p.t, p.x, p.y);
-          } else if (fx === 'whole') {
-            x.globalAlpha = segIn * fadeOut; x.fillStyle = th.fg; x.fillText(p.t, p.x, p.y + (1 - segIn) * 18);
-          } else {
-            const k = Math.max(0, Math.min(1, (t - appear(p)) / 0.35)); if (!k) continue;
-            x.globalAlpha = k * fadeOut; x.fillStyle = th.fg; x.fillText(p.t, p.x, p.y + (1 - k) * 14);
-          }
+        x.globalAlpha = 1; x.strokeStyle = th.bd; x.lineWidth = 3 * u; x.strokeRect(28 * u, 28 * u, W - 56 * u, H - 56 * u); x.globalAlpha = 0.5; x.lineWidth = 1 * u; x.strokeRect(40 * u, 40 * u, W - 80 * u, H - 80 * u); x.globalAlpha = 1;
+        if (bottom) {
+          const dark = th.fg === '#141414' || th.fg === '#1b1b1b' || th.fg === '#2b2416' || th.fg === '#0f2c40';
+          x.fillStyle = dark ? 'rgba(255,255,255,.62)' : 'rgba(0,0,0,.5)'; x.beginPath(); x.roundRect(44 * u, G.y0, W - 88 * u, G.y1 - G.y0, 22 * u); x.fill();
         }
-        x.globalAlpha = 1; x.textAlign = 'center';
-        x.fillStyle = th.ac; x.font = '28px Plex, sans-serif'; x.fillText('بصوت ' + reciter, W / 2, H - 170);
-        x.globalAlpha = 0.85; x.fillText('القرآن الكريم', W / 2, H - 120); x.globalAlpha = 1;
-        x.shadowBlur = 0; x.shadowColor = 'transparent';
-        const pr = Math.min(1, t / END); x.fillStyle = th.bd; x.fillRect(80, H - 80, (W - 160) * pr, 4);
+        if (shd) { x.shadowColor = th.sh; x.shadowBlur = 14 * u; }
+        let i = 0; for (let k = 0; k < screens.length; k++) if (t >= screens[k].start - 0.05) i = k;
+        const p = (t - screens[i].start + 0.05) / TRD;
+        if (i > 0 && p < 1 && trK !== 'none') { withTf(() => drawScreen(screens[i - 1], t), p, -1); withTf(() => drawScreen(screens[i], t), p, 1); }
+        else drawScreen(screens[i], t);
+        x.globalAlpha = 1; x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl';
+        x.fillStyle = th.ac;
+        if (bottom) { x.font = `${22 * u}px Plex, sans-serif`; x.globalAlpha = 0.85; x.fillText('القرآن الكريم', cx, H * 0.945); }
+        else if (land) { x.font = `${24 * u}px Plex, sans-serif`; x.fillText('بصوت ' + reciter + '  —  القرآن الكريم', cx, H * 0.9); }
+        else { x.font = `${28 * u}px Plex, sans-serif`; x.fillText('بصوت ' + reciter, cx, H * 0.867); x.globalAlpha = 0.85; x.fillText('القرآن الكريم', cx, H * 0.906); }
+        x.globalAlpha = 1; x.shadowBlur = 0; x.shadowColor = 'transparent';
+        const pr = Math.min(1, t / END); x.fillStyle = th.bd; x.fillRect(80 * u, H - (land ? 44 : 80) * u, (W - 160 * u) * pr, 4 * u);
       }
+      window.__vidFrame = (t) => { frame(t); return cv; }; // للاختبار
       frame(0);
-      $('#vidOut').innerHTML = ''; $('#vidOut').appendChild(cv); cv.className = 'vid-prev';
+      $('#vidOut').innerHTML = ''; $('#vidOut').appendChild(cv); cv.className = 'vid-prev' + (land ? ' land' : W === H ? ' sq' : '');
       const vstream = cv.captureStream(30), dest = ac.createMediaStreamDestination();
       const src = ac.createBufferSource(); src.buffer = all; src.connect(dest);
       const stream = new MediaStream([...vstream.getVideoTracks(), ...dest.stream.getAudioTracks()]);
       const types = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
       const mime = types.find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
       if (!mime) throw new Error('هذا الجهاز لا يدعم إنشاء الفيديو');
-      const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 2500000, audioBitsPerSecond: 128000 });
+      const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: W * H > 1e6 ? 4000000 : 2500000, audioBitsPerSecond: 128000 });
       const chunks = []; rec.ondataavailable = (ev) => { if (ev.data.size) chunks.push(ev.data); };
       const done = new Promise((res) => (rec.onstop = res));
       rec.start(500);
@@ -527,7 +752,7 @@
       const f = list[0], l = list[list.length - 1];
       vName = `${list.length > 1 ? 'آيات' : 'آية'}-${sName(f[0])}-${f[1]}${list.length > 1 ? '-' + (l[0] === f[0] ? '' : sName(l[0]) + '-') + l[1] : ''}.${mime.includes('mp4') ? 'mp4' : 'webm'}`;
       const url = URL.createObjectURL(vBlob);
-      $('#vidOut').innerHTML = `<video class="vid-prev" src="${url}" controls playsinline></video>`;
+      $('#vidOut').innerHTML = `<video class="vid-prev${land ? ' land' : W === H ? ' sq' : ''}" src="${url}" controls playsinline></video>`;
       $('#vidSave').classList.remove('hidden');
       st(`اكتمل الفيديو (${AR(Math.round(vBlob.size / 1e5) / 10)} ميغابايت).${mime.includes('mp4') ? '' : ' صيغته WebM؛ بعض التطبيقات قد لا تقبله.'}`);
     } catch (e) { st('تعذّر إنشاء الفيديو: ' + ((e && e.message) || e)); }
@@ -555,6 +780,8 @@
   $('#vidShadow').onchange = (e) => vSet('shadow', e.target.checked);
   $('#vidBlur').onchange = (e) => vSet('blur', e.target.checked);
   vPick('#vidTheme', 'data-vt', 'th'); vPick('#vidPat', 'data-vp', 'pat'); vPick('#vidFx', 'data-vf', 'fx');
+  vPick('#vidMode', 'data-vm', 'mode'); vPick('#vidPos', 'data-vpo', 'pos'); vPick('#vidGrp', 'data-vg', 'grp'); vPick('#vidSub', 'data-vsb', 'sub'); vPick('#vidTr', 'data-vtr', 'tr'); vPick('#vidAr', 'data-var', 'ar');
+  $('#vidMode').addEventListener('click', () => $('#vidTextBox').classList.toggle('hidden', vOpt.mode === 'mushaf'));
   $('#vidSave').onclick = async () => {
     if (!vBlob) return;
     const b64 = await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.readAsDataURL(vBlob); });

@@ -68,7 +68,7 @@
     return end ? words + '\u00a0' + end : words;
   };
   window.qpcBasmala = async () => { await pageFont(1); return ['ﱁ', 'ﱂ', 'ﱃ', 'ﱄ'].map((c) => glyph([c, 1, 0])).join(' '); };
-  window.qpcPageData = pageData; window.qpcPageFont = pageFont;
+  window.qpcPageData = pageData; window.qpcPageFont = pageFont; window.qpcFont = font;
 
   /* توزيع الأسطر: السطور الفارغة في البيانات هي عناوين السور والبسملة */
   function layout(p, d) {
@@ -95,6 +95,7 @@
     }
     return rows;
   }
+  window.qpcLayout = layout;
   const marks = (s, a) => ((window.playAyah && window.playAyah.s === s && window.playAyah.a === a ? ' playing' : '') + (window.hlAyah && window.hlAyah.s === s && window.hlAyah.a === a ? ' hl' : ''));
   function html(p, rows) {
     const s0 = (rows.find((r) => r.t === 'w') || { w: [[0, 1]] }).w[0][1];

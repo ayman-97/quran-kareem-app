@@ -1028,6 +1028,7 @@ body.night .gd-grid{background:linear-gradient(180deg,#16211e,#2a2618)}
 .vid-opts label{display:flex;gap:6px;align-items:center;font-size:14px}
 .vid-out{display:flex;justify-content:center}
 .vid-prev{max-height:52vh;max-width:100%;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.vid-prev.land{max-height:none;width:100%}.vid-prev.sq{max-height:46vh}
 .vid-st{font-size:13px;color:var(--muted);text-align:center}
 .vid-dlg .row button{display:inline-flex;align-items:center;gap:6px;justify-content:center}
 body.night .ex-head h2,body.night .gd-info .v,body.night .gd-stats b{color:var(--gold2)}
