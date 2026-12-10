@@ -300,13 +300,51 @@
     mediaPreview();
   }
   function clearMedia() { if (vMedia && vMediaKind === 'video') { vMedia.pause(); vMedia.removeAttribute('src'); vMedia.load(); } if (vMediaUrl) URL.revokeObjectURL(vMediaUrl); vMedia = null; vMediaKind = ''; vMediaUrl = ''; }
+  /* فتح صورة من الجهاز بأكثر من طريقة، مع تصغيرها إلى ١٩٢٠ بكسل لتخفيف الذاكرة،
+     وتحويل صور HEIC (صيغة بعض الهواتف) إلى JPG عبر نظام أندرويد لأن المتصفح لا يفتحها */
+  const MAXPX = 1920;
+  function shrink(src, w, h) {
+    const k = Math.min(1, MAXPX / Math.max(w, h)); if (k >= 1 && !(src instanceof ImageBitmap)) return src;
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+    c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); if (src.close) src.close(); return c;
+  }
+  async function isHeif(file) {
+    if (/hei[cf]/i.test(file.type) || /\.(heic|heif)$/i.test(file.name || '')) return true;
+    try { const b = new Uint8Array(await file.slice(4, 12).arrayBuffer()); const t = String.fromCharCode(...b); return /^ftyp(heic|heix|hevc|hevx|mif1|msf1)/.test(t); } catch { return false; }
+  }
+  /* في الهاتف: يحوّل نظام أندرويد صورة HEIC إلى JPG (أندرويد 9 فما فوق) */
+  async function nativeHeic(file) {
+    const PW = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Power;
+    if (!PW || !PW.toJpeg) return null;
+    const b64 = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = rej; fr.readAsDataURL(file); });
+    const r = await PW.toJpeg({ b64, max: MAXPX });
+    const bin = atob(r.b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    return new Blob([u8], { type: 'image/jpeg' });
+  }
+  async function decodeImageFile(file, depth) {
+    if (!file || !file.size) throw new Error('الملف فارغ؛ إن كانت الصورة في التخزين السحابي فنزّلها إلى الهاتف أولاً');
+    try { const bmp = await createImageBitmap(file); return shrink(bmp, bmp.width, bmp.height); } catch {}
+    try {
+      const u = URL.createObjectURL(file), im = new Image();
+      await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = u; });
+      URL.revokeObjectURL(u); return shrink(im, im.naturalWidth, im.naturalHeight);
+    } catch {}
+    if (!depth && await isHeif(file)) {
+      $('#vidSt').textContent = 'الصورة بصيغة HEIC، جارٍ تحويلها…';
+      let out = null; try { out = await nativeHeic(file); } catch {}
+      if (out) return decodeImageFile(out, 1);
+      throw new Error('الصورة بصيغة HEIC ولا يمكن فتحها هنا؛ اختر صورة JPG أو PNG، أو غيّر إعداد الكاميرا إلى «الأكثر توافقاً»');
+    }
+    throw new Error('صيغة الصورة غير مدعومة؛ اختر صورة JPG أو PNG');
+  }
   async function loadMedia(file, kind) {
     const st = (t) => { $('#vidSt').textContent = t; };
     clearMedia();
     const url = URL.createObjectURL(file);
     try {
       if (kind === 'image') {
-        const im = new Image(); im.src = url; await im.decode();
+        st('جارٍ تجهيز الصورة…');
+        const im = await decodeImageFile(file);
         vMedia = im; vMediaLum = lumOf(im);
       } else {
         st('جارٍ تجهيز الفيديو…');

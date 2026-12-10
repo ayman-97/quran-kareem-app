@@ -2,6 +2,11 @@ package com.ayman.qurankareem;
 
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.ImageDecoder;
+import android.util.Base64;
+import java.io.ByteArrayOutputStream;
+import java.nio.ByteBuffer;
 import android.net.Uri;
 import android.os.Build;
 import android.os.PowerManager;
@@ -57,5 +62,30 @@ public class PowerPlugin extends Plugin {
                 call.resolve();
             } catch (Exception e2) { call.reject(e2.getMessage()); }
         }
+    }
+
+    /* تحويل صورة HEIC/HEIF (صيغة بعض الهواتف ولا يفتحها المتصفح) إلى JPG مصغّرة، بفكّ ترميز النظام نفسه */
+    @PluginMethod
+    public void toJpeg(PluginCall call) {
+        String b64 = call.getString("b64");
+        int max = call.getInt("max", 1920);
+        if (b64 == null) { call.reject("no data"); return; }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) { call.reject("unsupported"); return; }
+        try {
+            byte[] in = Base64.decode(b64, Base64.DEFAULT);
+            ImageDecoder.Source src = ImageDecoder.createSource(ByteBuffer.wrap(in));
+            Bitmap bmp = ImageDecoder.decodeBitmap(src, (decoder, info, s) -> {
+                int w = info.getSize().getWidth(), h = info.getSize().getHeight();
+                float k = Math.min(1f, (float) max / Math.max(w, h));
+                decoder.setTargetSize(Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k)));
+                decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
+            });
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            bmp.compress(Bitmap.CompressFormat.JPEG, 90, out);
+            bmp.recycle();
+            JSObject r = new JSObject();
+            r.put("b64", Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP));
+            call.resolve(r);
+        } catch (Exception e) { call.reject(e.getMessage()); }
     }
 }
