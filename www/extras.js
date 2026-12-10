@@ -243,7 +243,7 @@
   const VSUB = { none: 'بلا', tafsir: 'تفسير مختصر', en: 'ترجمة إنجليزية' };
   const VTR = { fade: 'تلاشٍ', slide: 'انزلاق', zoom: 'تكبير', none: 'بلا' };
   const VAR = { v: ['طولي ٩:١٦', 720, 1280], sq: ['مربع', 1080, 1080], h: ['عرضي ١٦:٩', 1280, 720] };
-  let vOpt = Object.assign({ th: 'green', pat: 'lattice', fx: 'word', src: 'theme', dim: 35, dc: 'black', tc: 'auto', grad: true, shadow: true, blur: false, mode: 'text', pos: 'center', grp: 'auto', sub: 'none', tr: 'fade', ar: 'v' }, store.get('vidOpts', {}));
+  let vOpt = Object.assign({ th: 'green', pat: 'lattice', fx: 'word', src: 'theme', dim: 35, dc: 'black', tc: 'auto', grad: true, shadow: true, blur: false, mode: 'text', pos: 'center', grp: 'auto', sub: 'none', tr: 'fade', ar: 'v', fz: 100 }, store.get('vidOpts', {}));
   // خلفية من الجهاز (صورة أو فيديو) مع طبقة تعتيم
   const VDC = { black: ['أسود', '#000000'], green: ['أخضر', '#0b3a2c'], brown: ['بني', '#3b2414'], navy: ['كحلي', '#0f1c38'], white: ['أبيض', '#ffffff'] };
   const VTC = { auto: ['تلقائي', ''], white: ['أبيض', '#fff8e6'], gold: ['ذهبي', '#f1d98b'], black: ['أسود', '#141414'] };
@@ -374,6 +374,7 @@
       .forEach(([box, M, key, attr]) => { $(box).innerHTML = Object.entries(M).map(([k, v]) => chip(k, v, vOpt[key], attr)).join(''); });
     $('#vidAr').innerHTML = Object.entries(VAR).map(([k, v]) => chip(k, v[0], vOpt.ar, 'data-var')).join('');
     $('#vidTextBox').classList.toggle('hidden', vOpt.mode === 'mushaf');
+    $('#vidFz').value = vOpt.fz || 100; $('#vidFzV').textContent = AR(vOpt.fz || 100);
   }
   // رسم الزخرفة على الخلفية
   function drawPattern(x, W, H, th, pat, t) {
@@ -477,8 +478,8 @@
         let c = 0; const words = raw.map((t) => { const w = { t, c }; c += t.length; return w; });
         let sub = '';
         if (subK !== 'none') { try { sub = stripH((await tafsirForAyah(subK === 'en' ? 'qe:english_saheeh' : 'qe:arabic_mokhtasar', s, a)).t); } catch {} }
-        const q = window.QT && window.QT.getSync(s, a);
-        segs.push({ k: i, s, a, buf, a0: tr.a0, a1: tr.a1, dur: tr.dur, start: tcur, words, total: c || 1, sub, page: q ? q.p : 0 });
+        const qp = mode === 'mushaf' ? await window.qpcAyahPage(s, a).catch(() => 0) : 0;
+        segs.push({ k: i, s, a, buf, a0: tr.a0, a1: tr.a1, dur: tr.dur, start: tcur, words, total: c || 1, sub, page: qp });
         tcur += tr.dur + (i < list.length - 1 ? GAP : 0);
       }
       if (subK !== 'none' && !segs.some((g) => g.sub)) st('تعذّر تحميل التفسير أو الترجمة، سيُنشأ الفيديو بدونها…');
@@ -507,6 +508,8 @@
         G.top = land ? H * 0.16 : H * 0.225; G.subH = subK !== 'none' ? H * (land ? 0.15 : 0.13) : 0;
         G.bot = H * 0.8 - G.subH; G.fsMax = 64 * u; G.fsOk = 50 * u; G.fsSplit = 40 * u; G.fsMin = 26 * u;
       }
+      const fz = Math.max(0.6, Math.min(1.6, (+vOpt.fz || 100) / 100)); // تكبير الخط وتصغيره
+      ['fsMax', 'fsOk', 'fsSplit', 'fsMin'].forEach((k) => { G[k] *= fz; });
       const maxW = W - (bottom ? 150 : 120) * u, cx = W / 2;
       const appear = (g, c) => g.start + (c / g.total) * Math.max(0.5, g.dur - 0.3);
 
@@ -561,8 +564,8 @@
         const qhdImg = new Image(); qhdImg.src = 'qhd.svg'; await qhdImg.decode().catch(() => {});
         await window.qpcFont('QSUR', 'sura_names.woff2').catch(() => {}); await window.qpcPageFont(1).catch(() => {});
         const inList = new Set(segs.map((g) => g.s + ':' + g.a));
-        const cardH = land ? H * 0.8 : H * 0.66, cardW = Math.min(W - 70 * u, cardH * 0.64);
-        const card = { x: cx - cardW / 2, y: land ? H * 0.06 : H * 0.17, w: cardW, h: cardH };
+        let cardH = Math.min(land ? H * 0.84 : H * 0.74, (land ? H * 0.8 : H * 0.66) * fz), cardW = Math.min(W - 50 * u, cardH * 0.64); cardH = cardW / 0.64;
+        const card = { x: cx - cardW / 2, y: land ? (H * 0.9 - cardH) / 2 + H * 0.02 : Math.min(H * 0.17, H * 0.84 - cardH), w: cardW, h: cardH };
         for (const g of segs) {
           if (!g.page) throw new Error('نص المصحف غير متوفر');
           if (!screens.length || screens[screens.length - 1].page !== g.page) screens.push({ page: g.page, gs: [] });
@@ -658,7 +661,7 @@
       function drawPageScreen(sc, t) {
         const { card: cd, fs, fam, lh } = sc, g = segOf(sc, t), cur = g.s + ':' + g.a;
         x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl';
-        if (!land) { x.fillStyle = th.ac; x.font = `${40 * u}px AmiriQ, serif`; x.fillText(titleOf(sc, t), cx, H * 0.11); }
+        if (!land) { x.fillStyle = th.ac; x.font = `${40 * u}px AmiriQ, serif`; x.fillText(titleOf(sc, t), cx, Math.min(H * 0.11, cd.y - 34 * u)); }
         else if (W > H * 1.2) { // عرضي: العنوان بجانب الصفحة
           const rx = (cd.x + cd.w + W - 40 * u) / 2; x.fillStyle = th.ac; x.font = `${34 * u}px AmiriQ, serif`;
           const g0 = segOf(sc, t); x.fillText('سورة ' + sName(g0.s), rx, H * 0.44); x.fillText('الآية ' + AR(g0.a), rx, H * 0.53);
@@ -727,7 +730,7 @@
         x.globalAlpha = 1; x.shadowBlur = 0; x.shadowColor = 'transparent';
         const pr = Math.min(1, t / END); x.fillStyle = th.bd; x.fillRect(80 * u, H - (land ? 44 : 80) * u, (W - 160 * u) * pr, 4 * u);
       }
-      window.__vidFrame = (t) => { frame(t); return cv; }; // للاختبار
+      window.__vidFrame = (t) => { frame(t); return cv; };
       frame(0);
       $('#vidOut').innerHTML = ''; $('#vidOut').appendChild(cv); cv.className = 'vid-prev' + (land ? ' land' : W === H ? ' sq' : '');
       const vstream = cv.captureStream(30), dest = ac.createMediaStreamDestination();
@@ -774,6 +777,8 @@
   $('#vidVidIn').onchange = (e) => { const f = e.target.files[0]; if (f) loadMedia(f, 'video'); };
   $('#vidDim').oninput = (e) => { vOpt.dim = +e.target.value; $('#vidDimV').textContent = AR(vOpt.dim); mediaPreview(); };
   $('#vidDim').onchange = () => store.set('vidOpts', vOpt);
+  $('#vidFz').oninput = (e) => { vOpt.fz = +e.target.value; $('#vidFzV').textContent = AR(vOpt.fz); };
+  $('#vidFz').onchange = () => store.set('vidOpts', vOpt);
   $('#vidDc').addEventListener('click', (e) => { const b = e.target.closest('[data-dc]'); if (b) vSet('dc', b.dataset.dc); });
   $('#vidTc').addEventListener('click', (e) => { const b = e.target.closest('[data-tc]'); if (b) vSet('tc', b.dataset.tc); });
   $('#vidGrad').onchange = (e) => vSet('grad', e.target.checked);

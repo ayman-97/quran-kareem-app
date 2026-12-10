@@ -46,10 +46,14 @@
   };
 
   /* كلمات آية بخطوط المجمّع: [[رمز الكلمة، الصفحة، علامة نهاية الآية؟]] — قد تمتد الآية إلى الصفحة التالية */
+  // صفحة كل آية في مصحف المدينة (الإصدار نفسه الذي رُسمت به الخطوط)
+  let aypC = null;
+  const aypLoad = () => aypC || (aypC = getJson('ayah-pages.json').catch(() => { aypC = null; return null; }));
+  window.qpcAyahPage = async (s, a) => { const m = await aypLoad(); if (m && m[s + ':' + a]) return m[s + ':' + a]; const x = await window.QT.get(s, a); return x ? x.p : 0; };
   async function ayahGlyphs(s, a) {
-    const x = await window.QT.get(s, a); if (!x) throw new Error('missing');
+    const p0 = await window.qpcAyahPage(s, a); if (!p0) throw new Error('missing');
     const out = [];
-    for (let p = x.p; p <= Math.min(604, x.p + 2); p++) {
+    for (let p = Math.max(1, p0 - 1); p <= Math.min(604, p0 + 2); p++) {
       const d = await pageData(p); let found = false;
       for (const ln of Object.keys(d.l).map(Number).sort((m, n) => m - n)) for (const [c, ss, aa, e] of d.l[ln]) if (ss === s && aa === a) { out.push([c, p, e]); found = true; }
       if ((out.length && out[out.length - 1][2]) || (!found && out.length)) break;
@@ -182,6 +186,6 @@
   $('#zoomOut').addEventListener('click', (e) => { if (window.qpcOn()) { e.stopImmediatePropagation(); zoomBy(-0.25); } }, true);
 
   // تنزيل كل الصفحات للعمل دون إنترنت (تُستدعى من الإعدادات)
-  window.qpcFiles = () => { const f = ['sura_names.woff2']; for (let p = 1; p <= 604; p++) f.push(p + '.json', 'q' + p + '.woff2'); return f; };
+  window.qpcFiles = () => { const f = ['sura_names.woff2', 'ayah-pages.json']; for (let p = 1; p <= 604; p++) f.push(p + '.json', 'q' + p + '.woff2'); return f; };
   window.QPC_REMOTE = REMOTE;
 })();

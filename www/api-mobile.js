@@ -97,7 +97,7 @@
   const dlCbs = [];
   if (native && FS() && FS().addListener) FS().addListener('progress', (p) => { const m = /_online\/(\d+)\/(\d{3})\.mp3/.exec(p.url ? '' : ''); });
   /* خطوط صفحات المصحف وبياناتها: من الهاتف إن نُزّلت كلها */
-  window.qpcLocalBase = () => (localStorage.getItem('k_qpcLocal2') === 'true' && dataUri && Cap.convertFileSrc ? Cap.convertFileSrc(dataUri + '/_qpc/') : '');
+  window.qpcLocalBase = () => (localStorage.getItem('k_qpcLocal3') === 'true' && dataUri && Cap.convertFileSrc ? Cap.convertFileSrc(dataUri + '/_qpc/') : '');
   window.mobileUrl = (rel) => {
     if (/^_online\//.test(rel) && dataUri && Cap.convertFileSrc) return Cap.convertFileSrc(dataUri + '/' + rel);
     return rel;

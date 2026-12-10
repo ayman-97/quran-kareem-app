@@ -441,11 +441,19 @@
     await Promise.all([worker(), worker(), worker(), worker(), worker(), worker()]);
     pgBusy = false;
     if (!fail) {
-      localStorage.setItem('k_qpcLocal2', 'true');
+      localStorage.setItem('k_qpcLocal2', 'true'); localStorage.setItem('k_qpcLocal3', 'true');
       // حذف نسخة الخطوط القديمة (p{N}.woff2) بعد تنزيل المصحّحة
       for (let p = 1; p <= 604; p++) FS().deleteFile({ path: `_qpc/p${p}.woff2`, directory: 'DATA' }).catch(() => {});
     }
     return fail;
+  }
+  // بيانات الصفحات صُحّحت (كانت آيات تسقط عند حدود بعض الصفحات): تُستبدل الملفات المنزّلة وتبقى الخطوط
+  if (native && localStorage.getItem('k_qpcLocal2') === 'true' && localStorage.getItem('k_qpcLocal3') !== 'true') {
+    (async () => {
+      for (let p = 1; p <= 604; p++) await FS().deleteFile({ path: `_qpc/${p}.json`, directory: 'DATA' }).catch(() => {});
+      const go = () => downloadPages(() => {}).then((f) => { if (f) setTimeout(go, 60000); });
+      if (navigator.onLine === false) window.addEventListener('online', go, { once: true }); else go();
+    })();
   }
   document.addEventListener('viewshown', (e) => {
     if (e.detail !== 'settings' || !native) return;
@@ -460,7 +468,7 @@
       }
       const row = $('#stMode') && $('#stMode').closest('.set-row'); if (!row || $('#pgDlRow')) return;
       const r = document.createElement('div'); r.className = 'set-row'; r.id = 'pgDlRow'; r.style.display = 'block';
-      const local = localStorage.getItem('k_qpcLocal2') === 'true';
+      const local = localStorage.getItem('k_qpcLocal3') === 'true';
       r.innerHTML = `<div class="lb"><b>الصفحة الكاملة دون إنترنت</b><span>${local ? 'نُزّلت صفحات المصحف كلها، وتعمل دون إنترنت.' : 'تُحمَّل كل صفحة من الإنترنت أول مرة تفتحها. نزّلها كلها مرة واحدة (نحو ٥٣ ميغابايت) لتعمل دون إنترنت.'}</span></div>
         <div class="pg-dl"><button id="pgDlBtn"${local ? ' class="hidden"' : ''}>${ic('download')} تنزيل الصفحات</button><div class="upd-bar hidden" id="pgDlBar"><i></i></div><div class="upd-st" id="pgDlSt"></div></div>`;
       row.after(r);
@@ -476,6 +484,14 @@
   });
 
   // قسم التحديثات في الإعدادات
+  // بيانات الصفحات صُحّحت (كانت آيات تسقط عند حدود بعض الصفحات): تُستبدل الملفات المنزّلة وتبقى الخطوط
+  if (native && localStorage.getItem('k_qpcLocal2') === 'true' && localStorage.getItem('k_qpcLocal3') !== 'true') {
+    (async () => {
+      for (let p = 1; p <= 604; p++) await FS().deleteFile({ path: `_qpc/${p}.json`, directory: 'DATA' }).catch(() => {});
+      const go = () => downloadPages(() => {}).then((f) => { if (f) setTimeout(go, 60000); });
+      if (navigator.onLine === false) window.addEventListener('online', go, { once: true }); else go();
+    })();
+  }
   document.addEventListener('viewshown', (e) => {
     if (e.detail !== 'settings' || !native) return;
     setTimeout(() => {
