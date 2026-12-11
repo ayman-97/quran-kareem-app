@@ -9,6 +9,11 @@ on:
 permissions:
   contents: write
 
+# بناء واحد في كل مرة: البناء الجديد يلغي القديم، حتى لا يُنشر إصدار أقدم بعد الأحدث
+concurrency:
+  group: build-apk
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
