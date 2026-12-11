@@ -157,11 +157,11 @@
       () => 'إن كنت صلّيت فاضغط «صلّيت» ليتوقف التذكير.'
     ];
   };
-  function markPrayed(k, day) {
+  function markPrayed(k, day, at) { // at: وقت الضغط على «صلّيت» إن سُجّلت من الإشعار
     const L = store.get('prayLog', {}); day = day || dayKey(); L[day] = L[day] || {};
     if (L[day][k]) return L[day][k];
     let v = 1; const off = dayOff(day);
-    if (off !== null) { const t = today(off), c = trCfg(); v = Date.now() < t.ts[k] + iqOf(c, k, t.ts[k]) * 60000 ? 'o' : 'l'; }
+    if (off !== null) { const t = today(off), c = trCfg(); v = (at || Date.now()) < t.ts[k] + iqOf(c, k, t.ts[k]) * 60000 ? 'o' : 'l'; }
     L[day][k] = v; store.set('prayLog', L);
     if (window.prTrackHook) window.prTrackHook(k, day);
     if ($('#view-prayer').classList.contains('active')) { drawTimes(); drawLog(); }

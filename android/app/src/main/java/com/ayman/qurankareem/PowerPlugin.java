@@ -88,4 +88,15 @@ public class PowerPlugin extends Plugin {
             call.resolve(r);
         } catch (Exception e) { call.reject(e.getMessage()); }
     }
+
+    /* الصلوات المسجّلة من زر «صلّيت» في الإشعار، تُسلَّم مرة واحدة ثم تُمسح */
+    @PluginMethod
+    public void takePrayed(PluginCall call) {
+        android.content.SharedPreferences sp = getContext().getSharedPreferences(PrayedReceiver.Q, android.content.Context.MODE_PRIVATE);
+        String q = sp.getString("q", "[]");
+        sp.edit().remove("q").commit();
+        JSObject r = new JSObject();
+        try { r.put("items", new org.json.JSONArray(q)); } catch (Exception e) { r.put("items", new org.json.JSONArray()); }
+        call.resolve(r);
+    }
 }

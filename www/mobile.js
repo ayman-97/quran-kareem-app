@@ -137,6 +137,7 @@
     try {
       const perm = await LN.checkPermissions();
       if (perm.display !== 'granted') return;
+      if (window.mobileTakePrayed) await window.mobileTakePrayed(true); // قبل الجدولة حتى لا تعود تذكيرات صلاة سُجّلت من الإشعار
       await channels();
       const pend = await LN.getPending();
       if (pend.notifications.length) await LN.cancel({ notifications: pend.notifications.map((n) => ({ id: n.id })) });
@@ -152,13 +153,14 @@
           if (!Pc.alert[k]) return;
           const lbl = api.label(k) === 'الجمعة' && i === 0 ? 'الجمعة' : NAMES[k];
           const day = api.dayKey(i), done = (LOG[day] || {})[k];
-          add(D + j, t.ts[k], `حان الآن وقت صلاة ${lbl}`, k === 'fajr' ? 'الصلاة خير من النوم' : `حسب توقيت ${Pc.city}`, snd, { view: 'prayer', pk: k, day }, tc && tc.on && !done ? 'PRAYED' : null);
+          const cx = [D + j]; for (let r = 0; r < 12; r++) cx.push(D + 40 + j * 10 + r); // تُلغى كلها عند «صلّيت» من الإشعار
+          add(D + j, t.ts[k], `حان الآن وقت صلاة ${lbl}`, k === 'fajr' ? 'الصلاة خير من النوم' : `حسب توقيت ${Pc.city}`, snd, { view: 'prayer', pk: k, day, cx }, tc && tc.on && !done ? 'PRAYED' : null);
           // متابعة التأخير: تذكير متكرر بعد الإقامة حتى «صلّيت» أو الحدّ أو خروج الوقت (لثلاثة أيام، ويُجدَّد عند فتح التطبيق)
           if (tc && tc.on && !done && i < 3) {
             const st = t.ts[k] + TRK.iqOf(tc, k, t.ts[k]) * 60000, end = TRK.trEnd(t, k);
             for (let r = 0; r < tc.max; r++) {
               const ts = st + r * tc.every * 60000; if (ts >= end) break; if (tc.pause && ts < tc.pause) continue;
-              add(D + 40 + j * 10 + r, ts, `تذكير: صلاة ${lbl}`, MSG[r % MSG.length](lbl), 'late', { view: 'prayer', pk: k, day }, 'PRAYED');
+              add(D + 40 + j * 10 + r, ts, `تذكير: صلاة ${lbl}`, MSG[r % MSG.length](lbl), 'late', { view: 'prayer', pk: k, day, cx }, 'PRAYED');
             }
           }
           if (Pc.before) add(D + 10 + j, t.ts[k] - Pc.before * 60000, `بقي ${AR(Pc.before)} دقيقة على صلاة ${NAMES[k]}`, 'استعد للصلاة', 'remind', { view: 'prayer' });
@@ -221,6 +223,17 @@
         if (mine.length) await LN.removeDeliveredNotifications({ notifications: mine }).catch(() => {});
       } catch {}
     };
+    // «صلّيت» من الإشعار دون فتح التطبيق: تُسجَّل هنا بوقت الضغط عند فتح التطبيق أو العودة إليه
+    const takePrayed = async (noSched) => {
+      try {
+        const r = await PW.takePrayed(); let n = 0;
+        for (const e of (r && r.items) || []) if (e.pk && window.markPrayed) { window.markPrayed(e.pk, e.day, e.at); n++; }
+        if (n && !noSched) schedule();
+      } catch {}
+    };
+    window.mobileTakePrayed = takePrayed;
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) takePrayed(); });
+    setTimeout(takePrayed, 1500);
     // أول تشغيل: طلب إذن التنبيهات
     setTimeout(async () => {
       try { const p = await LN.checkPermissions(); if (p.display === 'prompt' || p.display === 'prompt-with-rationale') await LN.requestPermissions(); } catch {}
