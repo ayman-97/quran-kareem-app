@@ -36,6 +36,12 @@
       <div class="set-sec"><h3>${ic('headphones')} التلاوة</h3>
         ${row('القارئ في زر «استماع»', 'القارئ الذي يبدأ به الاستماع من صفحة المصحف', `<select id="stReciter">${recOpts}</select>`)}
         ${row('قارئ الاستماع للآية', 'يُستعمل عند الضغط على آية ثم «استماع» وفي صفحة التفسير', `<select id="stVerse">${VERSE_RECITERS.map(([id, n]) => `<option value="${id}"${id === verseEd ? ' selected' : ''}>${n}</option>`).join('')}</select>`)}
+        ${row('تلاوة متصلة بلا توقف', 'لقرّاء مختارين (العفاسي، الحصري، المنشاوي، عبد الباسط، السديس، الشريم، الشاطري، الرفاعي، الدوسري، الطنيجي): تُشغَّل السورة من تسجيل القارئ نفسه بوقفه ووصله، مع تتبّع الآية', sw('stCont', recCfg().cont))}
+        ${row('تجاوز السكوت بين الآيات', 'لبقية القرّاء: تُجهَّز الآية التالية مسبقاً ويُتجاوز السكوت الزائد في أول كل آية وآخرها', sw('stTrim', recCfg().trim))}
+        <div class="set-row dl-rec"><div class="lb"><b>تنزيل التلاوة للاستماع دون إنترنت</b><span>تُحفظ على جهازك وتُشغَّل منه تلقائياً، فلا تتأثر التلاوة ببطء الإنترنت</span></div>
+          <div class="dl-ctl"><select id="stDlRec">${VERSE_RECITERS.map(([id, n]) => `<option value="${id}"${id === verseEd ? ' selected' : ''}>${n}</option>`).join('')}</select>
+          <div class="seg" id="stDlScope"><button data-v="surah" class="on">${esc('سورة ' + C.surahs[((pageSurahs[page] || [1])[0]) - 1].name)}</button><button data-v="juz">الجزء ${AR(juzOf(page))}</button><button data-v="all">المصحف كاملاً</button></div>
+          <button id="stDlGo">تنزيل</button><span id="stDlSt" class="dl-st"></span></div></div>
         ${row('متابعة الصفحات أثناء التلاوة', 'تنتقل صفحة المصحف مع القارئ', sw('stFollow', $('#followChk').checked))}
         ${row('مستوى الصوت', '', `<input type="range" id="stVol" min="0" max="1" step="0.05" value="${$('#pVol').value}" style="width:220px;direction:ltr;accent-color:var(--gold)">`)}
       </div>
@@ -90,6 +96,26 @@
     $('#stReciter').value = $('#reciterSel').value;
     $('#stReciter').onchange = (e) => { $('#reciterSel').value = e.target.value; store.set('reciter', e.target.value); };
     $('#stVerse').onchange = (e) => store.set('verseEd', e.target.value);
+    const setRec = (k, v) => store.set('reciteCfg', Object.assign(recCfg(), { [k]: v }));
+    $('#stCont').onchange = (e) => setRec('cont', e.target.checked);
+    $('#stTrim').onchange = (e) => setRec('trim', e.target.checked);
+    let dlScope = 'surah', dlBusy = false;
+    $('#stDlScope').onclick = (e) => { const b = e.target.closest('[data-v]'); if (!b || dlBusy) return; dlScope = b.dataset.v; $$('#stDlScope button').forEach((x) => x.classList.toggle('on', x === b)); };
+    $('#stDlGo').onclick = async () => {
+      if (dlBusy) { window.reciteDlStop(); $('#stDlGo').disabled = true; return; }
+      const ed = $('#stDlRec').value, ayat = [];
+      const p0 = dlScope === 'juz' ? JUZ[juzOf(page) - 1] : 1, p1 = dlScope === 'juz' ? (juzOf(page) < 30 ? JUZ[juzOf(page)] - 1 : 604) : 604, s0 = (pageSurahs[page] || [1])[0];
+      C.surahs.forEach((su) => su.pages.forEach((pg, i) => {
+        if (dlScope === 'surah' ? su.n === s0 : pg >= p0 && pg <= p1) ayat.push([su.n, i + 1]);
+      }));
+      if (dlScope === 'all' && !window.confirm('تنزيل المصحف كاملاً بهذا الصوت يحتاج مساحة كبيرة (غالباً بين ٣٠٠ ميغابايت وأكثر من ١ غيغابايت) ووقتاً طويلاً. هل تريد المتابعة؟')) return;
+      dlBusy = true; $('#stDlGo').textContent = 'إيقاف';
+      const r = await window.reciteDownload(ed, ayat, (d, t, bad) => { if ($('#stDlSt')) $('#stDlSt').textContent = t ? `${AR(d)} من ${AR(t)}${bad ? ` (تعذّر ${AR(bad)})` : ''}` : ''; });
+      dlBusy = false;
+      if (!$('#stDlGo')) return;
+      $('#stDlGo').disabled = false; $('#stDlGo').textContent = 'تنزيل';
+      $('#stDlSt').textContent = r.stopped ? 'أُوقف التنزيل' : !r.total ? 'منزّلة من قبل ✓' : r.bad ? `تعذّر تنزيل ${AR(r.bad)} ملف؛ أعد المحاولة` : 'اكتمل التنزيل ✓';
+    };
     $('#stFollow').onchange = (e) => { $('#followChk').checked = e.target.checked; $('#followChk').dispatchEvent(new Event('change')); };
     $('#stVol').oninput = (e) => { $('#pVol').value = e.target.value; $('#pVol').dispatchEvent(new Event('input')); };
     $('#stTafsir').onchange = (e) => { tafsirId = e.target.value; store.set('tafsir', tafsirId); const s2 = $('#sideTafsirSel'); if (s2) s2.value = tafsirId; $('#sideTafsirBody').dataset.key = ''; loadSideTafsir(); };

@@ -207,8 +207,12 @@ function playQueue(items, start = 0) { queue = items; qi = start - 1; next(); }
 function playAt(i) {
   if (i < 0 || i >= queue.length) { stop(); return; }
   qi = i; const it = queue[i];
-  audio.src = it.abs ? it.url : qurl(it.url);
-  audio.play().catch(() => {});
+  if (it.verse) startVerse(it, i);
+  else { cur = null; ++playTok; audio.dataset.file = ''; pendingSeek = null; audio.src = it.abs ? it.url : qurl(it.url); audio.play().catch(() => {}); }
+  showItem(it);
+}
+// واجهة العنصر الجاري: العنوان وتظليل الآية ومتابعة الصفحة
+function showItem(it) {
   $('#npTitle').textContent = it.title; $('#npSub').textContent = it.sub || '';
   if (window.setPlayingAyah) window.setPlayingAyah(it.verse ? it : null);
   const samePage = it.verse && (page === it.page || (spread && pairStart(page) === pairStart(it.page)));
@@ -218,7 +222,7 @@ function playAt(i) {
 }
 function next() { playAt(qi + 1); }
 function prev() { playAt(Math.max(0, qi - 1)); }
-function stop() { if (window.setPlayingAyah) window.setPlayingAyah(null); audio.pause(); audio.removeAttribute('src'); audio.load(); qi = -1; queue = []; $('#pSeek').value = 0; $('#pBar').style.width = '0'; $('#tCur').textContent = $('#tDur').textContent = '0:00'; $('#npTitle').textContent = 'لا يوجد تشغيل'; $('#npSub').textContent = ''; markPlaying(); updPlay(); }
+function stop() { cur = null; ++playTok; audio.dataset.file = ''; pendingSeek = null; if (window.setPlayingAyah) window.setPlayingAyah(null); audio.pause(); audio.removeAttribute('src'); audio.load(); qi = -1; queue = []; $('#pSeek').value = 0; $('#pBar').style.width = '0'; $('#tCur').textContent = $('#tDur').textContent = '0:00'; $('#npTitle').textContent = 'لا يوجد تشغيل'; $('#npSub').textContent = ''; markPlaying(); updPlay(); }
 function togglePlay() { if (!audio.src) { if (C) listenFromPage(); return; } audio.paused ? audio.play() : audio.pause(); }
 function updPlay() {
   $('#pPlay').innerHTML = ic(audio.paused ? 'play' : 'pause');
@@ -227,8 +231,169 @@ function updPlay() {
   document.body.classList.toggle('has-audio', qi >= 0 && queue.length > 0);
 }
 audio.onplay = audio.onpause = updPlay;
-audio.onended = () => { if (repeat) { audio.currentTime = 0; audio.play(); } else next(); };
-audio.onerror = () => { if (audio.src) { $('#npSub').textContent = 'تعذر تشغيل هذا الملف'; setTimeout(next, 800); } };
+audio.onended = () => {
+  if (cur && cur.mode === 'tm') { resyncTimed(Infinity); if (repeat) { audio.currentTime = cur.from; audio.play().catch(() => {}); return; } }
+  if (repeat) { audio.currentTime = cur && cur.lead ? cur.lead : 0; audio.play().catch(() => {}); } else next();
+};
+audio.onerror = () => {
+  if (!audio.src) return;
+  if (cur && cur.mode === 'tm' && queue[qi]) { tmBad.add(cur.id); audio.dataset.file = ''; startVerse(queue[qi], qi); return; } // ملف السورة تعذّر: آية آية
+  $('#npSub').textContent = 'تعذر تشغيل هذا الملف'; setTimeout(next, 800);
+};
+
+/* ---------- تلاوة الآيات بلا توقف ----------
+   ١) قرّاء لهم تسجيل السورة كاملة مع توقيت كل آية (Quran.com): تُشغَّل السورة من ملف واحد بوقف القارئ ووصله،
+      ويُستعمل التوقيت لتظليل الآية وتقليب الصفحة والبدء من أي آية والتوقف عند آخر الآيات المختارة.
+   ٢) غيرهم آية آية: تُنزَّل الآيتان التاليتان مسبقاً، ويُتجاوز السكوت الزائد في أول كل ملف وآخره.
+   ٣) ما نُزّل على الجهاز يُشغَّل منه دون إنترنت. */
+let playTok = 0, cur = null, pendingSeek = null;
+const tmBad = new Set();
+const QDC = { 'ar.alafasy': 7, 'ar.husary': 6, 'ar.minshawi': 9, 'ar.abdulbasitmurattal': 2, 'ar.abdulsamad': 1, 'ar.abdurrahmaansudais': 3, 'ar.saoodshuraym': 10, 'ar.shaatree': 4, 'ar.hanirifai': 5, 'ea:Yasser_Ad-Dussary_128kbps': 97, 'ea:Husary_Muallim_128kbps': 12, 'ea:khalefa_al_tunaiji_64kbps': 161 };
+window.QDC_RECITERS = QDC;
+const recCfg = () => Object.assign({ cont: true, trim: true }, store.get('reciteCfg', {}));
+window.recCfg = recCfg;
+const edOfItem = (it) => {
+  if (it.ed) return it.ed;
+  let m = /cdn\.islamic\.network\/quran\/audio\/\d+\/([^/]+)\//.exec(it.url || ''); if (m) return m[1];
+  m = /everyayah\.com\/data\/([^/]+)\//.exec(it.url || ''); return m ? 'ea:' + m[1] : '';
+};
+const audDir = (ed) => ed.replace(/[^A-Za-z0-9_.-]/g, '_');
+const p3 = (n) => String(n).padStart(3, '0');
+const audHave = {};
+async function audList(dir) {
+  if (!audHave[dir]) { try { audHave[dir] = new Set((window.api.audHave && await window.api.audHave(dir)) || []); } catch { audHave[dir] = new Set(); } }
+  return audHave[dir];
+}
+const b64Buf = (b64) => { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; };
+const tmMem = {};
+async function surahTimings(id, s) {
+  const k = id + ':' + s; if (tmMem[k]) return tmMem[k];
+  try { const c = JSON.parse(localStorage.getItem('qtm:' + k) || 'null'); if (c && c.u) return (tmMem[k] = c); } catch {}
+  const url = `https://api.qurancdn.com/api/qdc/audio/reciters/${id}/audio_files?chapter=${s}&segments=false`;
+  let j;
+  if (window.api.fetchJson) { const r = await window.api.fetchJson(url); if (!r || !r.ok) throw new Error('timings'); j = r.data; }
+  else { const r = await window.api.fetchBin(url); if (!r || !r.ok) throw new Error('timings'); j = JSON.parse(new TextDecoder().decode(b64Buf(r.data))); }
+  const f = ((j && j.audio_files) || [])[0];
+  if (!f || !/^https:\/\/download\.quranicaudio\.com\//.test(f.audio_url || '') || !Array.isArray(f.verse_timings)) throw new Error('timings');
+  const t = {}; for (const v of f.verse_timings) { const a = +String(v.verse_key).split(':')[1]; if (a) t[a] = [+v.timestamp_from, +v.timestamp_to]; }
+  const c = { u: f.audio_url, t };
+  try { localStorage.setItem('qtm:' + k, JSON.stringify(c)); } catch {}
+  return (tmMem[k] = c);
+}
+audio.addEventListener('loadedmetadata', () => { if (pendingSeek != null) { try { audio.currentTime = pendingSeek; } catch {} pendingSeek = null; } });
+function setSrc(url, at) { pendingSeek = at || null; audio.src = url; audio.play().catch(() => {}); }
+async function startVerse(it, i) {
+  const tok = ++playTok, ed = edOfItem(it), cfg = recCfg(); cur = null;
+  const id = QDC[ed];
+  if (cfg.cont && id && !tmBad.has(id)) {
+    try {
+      const T = await surahTimings(id, it.s), r = T.t[it.a];
+      const have = await audList('q' + id);
+      if (tok !== playTok) return;
+      if (r) {
+        const file = have.has(p3(it.s) + '.mp3') ? qurl(`_audio/q${id}/${p3(it.s)}.mp3`) : T.u;
+        cur = { mode: 'tm', id, s: it.s, T, from: r[0] / 1000, to: r[1] / 1000 };
+        if (audio.dataset.file === file && audio.readyState >= 1) {
+          if (Math.abs(audio.currentTime - cur.from) > 0.25) audio.currentTime = cur.from;
+          if (audio.paused) audio.play().catch(() => {});
+        } else { audio.dataset.file = file; setSrc(file, cur.from); }
+        return;
+      }
+    } catch {}
+    if (tok !== playTok) return;
+  }
+  const dir = audDir(ed), name = p3(it.s) + p3(it.a) + '.mp3', have = await audList(dir);
+  if (tok !== playTok) return;
+  const pf = pre.get(it.url);
+  let url = it.url;
+  if (pf && pf.blob) url = pf.blob; else if (have.has(name)) url = qurl(`_audio/${dir}/${name}`);
+  cur = { mode: 'ay', lead: cfg.trim && pf && pf.lead ? pf.lead : 0, end: cfg.trim && pf && pf.end ? pf.end : 0 };
+  audio.dataset.file = '';
+  setSrc(url, cur.lead);
+  for (let j = i + 1; j <= i + 2 && j < queue.length; j++) if (queue[j].verse) prefetch(queue[j]);
+}
+// تحميل مسبق للآية التالية وقياس السكوت في أولها وآخرها
+const pre = new Map();
+let recAC = null;
+async function prefetch(it) {
+  const ed = edOfItem(it), cfg = recCfg();
+  if (pre.has(it.url) || (cfg.cont && QDC[ed] && !tmBad.has(QDC[ed]))) return;
+  const ent = {}; pre.set(it.url, ent);
+  try {
+    const dir = audDir(ed), name = p3(it.s) + p3(it.a) + '.mp3', have = await audList(dir);
+    let buf;
+    if (have.has(name)) buf = await (await fetch(qurl(`_audio/${dir}/${name}`))).arrayBuffer();
+    else { const r = await window.api.fetchBin(it.url); if (!r || !r.ok) throw new Error('dl'); buf = b64Buf(r.data); }
+    ent.blob = URL.createObjectURL(new Blob([buf], { type: 'audio/mpeg' }));
+    try {
+      recAC = recAC || new (window.AudioContext || window.webkitAudioContext)();
+      const ab = await recAC.decodeAudioData(buf.slice(0)), d = ab.getChannelData(0), sr = ab.sampleRate, n = d.length;
+      let mx = 0; for (let k = 0; k < n; k += 8) mx = Math.max(mx, Math.abs(d[k]));
+      const th = Math.max(0.006, mx * 0.03), win = Math.round(sr * 0.012);
+      const loud = (k) => { for (let j = k; j < Math.min(n, k + win); j += 2) if (Math.abs(d[j]) >= th) return true; return false; };
+      let a = 0; while (a < n && !loud(a)) a += win;
+      let b = n; while (b > a && !loud(Math.max(0, b - win))) b -= win;
+      if (b - a > sr * 0.3) { ent.lead = Math.min(1.5, Math.max(0, a / sr - 0.05)); ent.end = Math.min(n / sr, b / sr + 0.15); if (ent.end > n / sr - 0.05) ent.end = 0; }
+    } catch {}
+  } catch { pre.delete(it.url); return; }
+  while (pre.size > 6) { const k = pre.keys().next().value, e = pre.get(k); if (e && e.blob && audio.src !== e.blob) URL.revokeObjectURL(e.blob); pre.delete(k); }
+}
+// موضع التشغيل داخل ملف السورة ← الآية المقابلة في قائمة التشغيل
+function resyncTimed(t) {
+  if (!cur || cur.mode !== 'tm') return;
+  let best = -1;
+  for (let j = 0; j < queue.length; j++) {
+    const x = queue[j]; if (!x.verse || x.s !== cur.s || QDC[edOfItem(x)] !== cur.id) continue;
+    const r = cur.T.t[x.a]; if (r && r[0] / 1000 <= t + 0.05) best = j;
+  }
+  if (best < 0 || best === qi) return;
+  const r = cur.T.t[queue[best].a]; qi = best; cur.from = r[0] / 1000; cur.to = r[1] / 1000; showItem(queue[qi]);
+}
+function reciteTick() {
+  if (!cur || audio.paused || audio.seeking) return;
+  const t = audio.currentTime;
+  if (cur.mode === 'tm') {
+    if (t < cur.from - 0.5 || t > cur.to + 0.5) { resyncTimed(t); return; }
+    if (t < cur.to - 0.03) return;
+    if (repeat) { audio.currentTime = cur.from; return; }
+    const it = queue[qi], nx = queue[qi + 1], r = nx && nx.verse && nx.s === cur.s && QDC[edOfItem(nx)] === cur.id ? cur.T.t[nx.a] : null;
+    if (r && Math.abs(r[0] / 1000 - cur.to) < 0.3) { qi++; cur.from = r[0] / 1000; cur.to = r[1] / 1000; showItem(nx); return; } // متصلة: لا يُمسّ الصوت
+    void it; next();
+  } else if (cur.mode === 'ay' && cur.end && t >= cur.end) {
+    if (repeat) { audio.currentTime = cur.lead || 0; return; }
+    cur = null; next();
+  }
+}
+setInterval(reciteTick, 40);
+audio.addEventListener('timeupdate', reciteTick);
+
+/* تنزيل التلاوة للاستماع دون إنترنت */
+let dlStop = false;
+window.reciteDlStop = () => { dlStop = true; };
+window.reciteDownload = async (ed, ayat, onP) => {
+  dlStop = false;
+  const id = recCfg().cont && QDC[ed] && !tmBad.has(QDC[ed]) ? QDC[ed] : 0, jobs = [];
+  if (id) {
+    for (const s of [...new Set(ayat.map((x) => x[0]))]) jobs.push(async () => {
+      const T = await surahTimings(id, s), rel = `_audio/q${id}/${p3(s)}.mp3`;
+      const r = await window.api.audDl(T.u, rel); if (!r || !r.ok) throw new Error('dl');
+      (await audList('q' + id)).add(p3(s) + '.mp3');
+    });
+  } else {
+    const dir = audDir(ed), have = await audList(dir);
+    let off = null;
+    const g = (s, a) => { if (!off) { off = [0]; for (let k = 0; k < 114; k++) off.push(off[k] + C.surahs[k].pages.length); } return off[s - 1] + a; };
+    for (const [s, a] of ayat) {
+      const name = p3(s) + p3(a) + '.mp3'; if (have.has(name)) continue;
+      jobs.push(async () => { const r = await window.api.audDl(verseAudioUrl(ed, s, a, g(s, a)), `_audio/${dir}/${name}`); if (!r || !r.ok) throw new Error('dl'); have.add(name); });
+    }
+  }
+  let done = 0, bad = 0; const total = jobs.length;
+  onP && onP(0, total, 0);
+  const worker = async () => { while (jobs.length && !dlStop) { const j = jobs.shift(); try { await j(); } catch { bad++; } done++; onP && onP(done, total, bad); } };
+  await Promise.all([worker(), worker(), worker()]);
+  return { done, total, bad, stopped: dlStop };
+};
 audio.ontimeupdate = () => { $('#tCur').textContent = fmt(audio.currentTime); $('#tDur').textContent = fmt(audio.duration); if (audio.duration) { $('#pSeek').value = audio.currentTime / audio.duration * 1000; $('#pBar').style.width = (audio.currentTime / audio.duration * 100) + '%'; } };
 $('#pSeek').oninput = (e) => { if (audio.duration) audio.currentTime = e.target.value / 1000 * audio.duration; };
 $('#pVol').oninput = (e) => { audio.volume = +e.target.value; store.set('vol', audio.volume); };

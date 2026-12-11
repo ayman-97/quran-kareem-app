@@ -99,7 +99,7 @@
   /* خطوط صفحات المصحف وبياناتها: من الهاتف إن نُزّلت كلها */
   window.qpcLocalBase = () => (localStorage.getItem('k_qpcLocal3') === 'true' && dataUri && Cap.convertFileSrc ? Cap.convertFileSrc(dataUri + '/_qpc/') : '');
   window.mobileUrl = (rel) => {
-    if (/^_online\//.test(rel) && dataUri && Cap.convertFileSrc) return Cap.convertFileSrc(dataUri + '/' + rel);
+    if (/^_(online|audio)\//.test(rel) && dataUri && Cap.convertFileSrc) return Cap.convertFileSrc(dataUri + '/' + rel);
     return rel;
   };
 
@@ -231,6 +231,21 @@
       } catch (e) { return err(e); }
     },
     onDlProgress(cb) { dlCbs.push(cb); },
+    // تلاوة الآيات المنزّلة: DATA/_audio/<القارئ>/<ملف>
+    async audHave(dir) {
+      if (!native || !FS() || !/^[A-Za-z0-9_.-]{1,80}$/.test(String(dir))) return [];
+      try { const r = await FS().readdir({ path: '_audio/' + dir, directory: 'DATA' }); return r.files.map((f) => f.name || f).filter((x) => /^\d{3}(\d{3})?\.mp3$/.test(x)); } catch { return []; }
+    },
+    async audDl(url, rel) {
+      const m = /^_audio\/([A-Za-z0-9_.-]{1,80})\/(\d{3}(?:\d{3})?\.mp3)$/.exec(String(rel));
+      if (!native || !FS() || !m || /^\.+$/.test(m[1]) || !/^https:\/\/(cdn\.islamic\.network|everyayah\.com|download\.quranicaudio\.com)\//i.test(String(url))) return { ok: false, error: 'غير متاح' };
+      try {
+        try { await FS().mkdir({ path: '_audio/' + m[1], directory: 'DATA', recursive: true }); } catch {}
+        try { await FS().downloadFile({ url, path: rel, directory: 'DATA', recursive: true }); }
+        catch (e) { try { await FS().deleteFile({ path: rel, directory: 'DATA' }); } catch {} throw e; }
+        return { ok: true };
+      } catch (e) { return err(e); }
+    },
     async ayahImage(o) { lastCard = await drawCard(o); lastName = o.fileName || 'ayah.png'; return lastCard; },
     async cardSave() {
       if (!lastCard) return false;
@@ -240,6 +255,17 @@
     async cardCopy() { return window.api.cardSave(); },
     async pickAdhan() { return { ok: false }; },
     async allAyat() { try { return { ok: true, ayat: await loadSimple() }; } catch (e) { return err(e); } },
+    async fetchJson(url) {
+      try {
+        if (native && P('CapacitorHttp')) {
+          const r = await P('CapacitorHttp').get({ url, responseType: 'json', connectTimeout: 20000, readTimeout: 60000 });
+          if (r.status < 200 || r.status >= 300) throw new Error('HTTP ' + r.status);
+          return { ok: true, data: typeof r.data === 'string' ? JSON.parse(r.data) : r.data };
+        }
+        const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status);
+        return { ok: true, data: await r.json() };
+      } catch (e) { return err(e); }
+    },
     async fetchBin(url) {
       try {
         if (native && P('CapacitorHttp')) {

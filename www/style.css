@@ -1334,3 +1334,9 @@ body.night #textPages.nocol .qflow .ay,body.night #textPages.nocol .qflow .qge,b
 .tr-paused button{margin-inline-start:auto}
 .pl-d .pl-o{display:flex;align-items:center;gap:2px;font-style:normal;font-size:11px;color:#2d8a4e}
 .pl-d .pl-o .ico{width:11px;height:11px}
+/* تنزيل التلاوة في الإعدادات */
+.set-row.dl-rec{flex-wrap:wrap}
+.set-row.dl-rec .lb{flex:1 1 260px}
+.dl-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:1 1 320px;justify-content:flex-end}
+.dl-ctl select{max-width:240px}
+.dl-st{font-size:13px;color:var(--muted);min-width:90px}
