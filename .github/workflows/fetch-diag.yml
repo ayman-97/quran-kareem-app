@@ -1,0 +1,15 @@
+name: فحص مصدر توقيت الآيات
+on:
+  push:
+    paths: ['.github/workflows/fetch-diag.yml']
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          U='https://api.qurancdn.com/api/qdc/audio/reciters/7/audio_files?chapter=55&segments=false'
+          for ua in 'okhttp/4.12.0' 'Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0 Mobile Safari/537.36'; do
+            echo "== UA: $ua"
+            curl -sS -A "$ua" -H 'Origin: https://localhost' -D - -o body.json "$U" | grep -iE '^HTTP|content-type|access-control|cf-|server' ; head -c 400 body.json; echo
+          done
+          echo "== audio head"; curl -sSI -A 'okhttp/4.12.0' -H 'Range: bytes=0-10' https://download.quranicaudio.com/qdc/mishari_al_afasy/murattal/55.mp3 | grep -iE '^HTTP|content-type|accept-ranges|content-range|access-control'
