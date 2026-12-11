@@ -28,6 +28,8 @@ jobs:
 
       - name: تثبيت الحزم
         run: npm ci
+      - name: تعديل زر «صلّيت» في الإشعارات
+        run: node tools/patch-ln.mjs
 
       - name: تنزيل نص المصحف وتضمينه
         run: node scripts/fetch-data.mjs
