@@ -269,12 +269,13 @@ const tmMem = {};
 async function surahTimings(id, s) {
   const k = id + ':' + s; if (tmMem[k]) return tmMem[k];
   try { const c = JSON.parse(localStorage.getItem('qtm:' + k) || 'null'); if (c && c.u) return (tmMem[k] = c); } catch {}
-  const url = `https://api.qurancdn.com/api/qdc/audio/reciters/${id}/audio_files?chapter=${s}&segments=false`;
+  const url = `https://api.qurancdn.com/api/qdc/audio/reciters/${id}/audio_files?chapter=${s}&segments=true`; // التوقيت لا يأتي إلا مع segments=true
   let j;
   if (window.api.fetchJson) { const r = await window.api.fetchJson(url); if (!r || !r.ok) throw new Error('timings'); j = r.data; }
   else { const r = await window.api.fetchBin(url); if (!r || !r.ok) throw new Error('timings'); j = JSON.parse(new TextDecoder().decode(b64Buf(r.data))); }
   const f = ((j && j.audio_files) || [])[0];
   if (!f || !/^https:\/\/download\.quranicaudio\.com\//.test(f.audio_url || '') || !Array.isArray(f.verse_timings)) throw new Error('timings');
+  if (!f.verse_timings.length) throw new Error("timings");
   const t = {}; for (const v of f.verse_timings) { const a = +String(v.verse_key).split(':')[1]; if (a) t[a] = [+v.timestamp_from, +v.timestamp_to]; }
   const c = { u: f.audio_url, t };
   try { localStorage.setItem('qtm:' + k, JSON.stringify(c)); } catch {}
