@@ -102,7 +102,8 @@
 
   /* ---------- التنبيهات المجدولة (تعمل والتطبيق مغلق) ---------- */
   const LN = P('LocalNotifications');
-  const PW = native && Cap && Cap.registerPlugin ? Cap.registerPlugin('Power') : null;
+  // إضافة Power (من التطبيق نفسه): تظهر في Capacitor.Plugins؛ registerPlugin غير موجود في هذا التطبيق لأنه بلا حزمة @capacitor/core
+  const PW = native ? (P('Power') || (Cap && Cap.registerPlugin ? Cap.registerPlugin('Power') : null)) : null;
   // نسخة التطبيق: github (التحديث الذاتي) أو play (متجر Google Play: التحديث من المتجر)
   let STORE = '';
   if (PW) PW.status().then((r) => { STORE = r.store || ''; }).catch(() => {});
