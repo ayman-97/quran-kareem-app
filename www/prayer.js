@@ -440,6 +440,19 @@
     if ($('#trMax')) $('#trMax').onchange = (e) => set((x) => { x.max = +e.target.value; });
     if ($('#trJumOn')) $('#trJumOn').onchange = (e) => set((x) => { x.jumOn = e.target.checked; });
     if ($('#trJum')) $('#trJum').onchange = (e) => set((x) => { x.jum = +e.target.value; });
+    // سجل تشخيص زر «صلّيت» في الإشعار (الهاتف فقط)
+    if (window.prDebug) {
+      const d = document.createElement('div'); d.className = 'pr-dbg';
+      d.innerHTML = '<button id="trDbg" class="ghost">سجل التشخيص</button><pre id="trDbgOut" class="hidden" dir="ltr"></pre>';
+      box.appendChild(d);
+      $('#trDbg').onclick = async () => {
+        const r = await window.prDebug(), out = $('#trDbgOut');
+        const lines = (r.native + '\n' + r.js).split('\n').filter(Boolean).sort();
+        out.textContent = lines.join('\n') + '\nnative q: ' + r.q + '\npending: ' + r.pending;
+        out.classList.remove('hidden');
+        try { await navigator.clipboard.writeText(out.textContent); toast('نُسخ السجل'); } catch {}
+      };
+    }
   }
   function drawWeek() {
     const days = new Intl.DateTimeFormat('ar', { weekday: 'long' });

@@ -225,12 +225,15 @@
     };
     // «صلّيت» من الإشعار دون فتح التطبيق: تُسجَّل هنا بوقت الضغط عند فتح التطبيق أو العودة إليه
     const PRN = { fajr: 'الفجر', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' };
+    const dbgJ = (m) => { try { const a = (localStorage.getItem('k_prDbg') || '').split('\n').filter(Boolean).slice(-39), d = new Date(), z = (n) => String(n).padStart(2, '0'); a.push(`${z(d.getMonth() + 1)}-${z(d.getDate())} ${d.toTimeString().slice(0, 8)} [J] ${m}`); localStorage.setItem('k_prDbg', a.join('\n')); } catch {} };
+    window.prDebug = async () => { let n = {}; try { n = await PW.prayedLog(); } catch (e) { n = { log: 'prayedLog error ' + ((e && e.message) || e) }; } return { native: n.log || '', q: n.q || '', js: localStorage.getItem('k_prDbg') || '', pending: localStorage.getItem('k_prPending') || '[]' }; };
     let taking = null;
     const takePrayed = (noSched) => taking || (taking = takeNow(noSched).finally(() => { taking = null; }));
     const takeNow = async (noSched) => {
+      dbgJ('take start' + (noSched ? ' (schedule)' : ''));
       let pend = [];
       try { pend = JSON.parse(localStorage.getItem('k_prPending') || '[]'); } catch {}
-      try { const r = await PW.takePrayed(); pend = pend.concat((r && r.items) || []); } catch (e) { console.log('takePrayed error', e); }
+      try { const r = await PW.takePrayed(); dbgJ('native items: ' + JSON.stringify(r && r.items)); pend = pend.concat((r && r.items) || []); } catch (e) { dbgJ('takePrayed error: ' + ((e && e.message) || e)); }
       if (pend.length) {
         localStorage.setItem('k_prPending', JSON.stringify(pend)); // تُحفظ أولاً حتى لا تضيع إن تعذّر التسجيل
         const rest = [], done = []; let why = '';
@@ -238,8 +241,8 @@
           try {
             if (!e || !e.pk) continue;
             if (!window.markPrayed) throw new Error('لم يجهز قسم الصلاة');
-            window.markPrayed(e.pk, e.day, e.at); done.push(PRN[e.pk] || e.pk);
-          } catch (err) { rest.push(e); why = (err && err.message) || String(err); }
+            const v = window.markPrayed(e.pk, e.day, e.at); done.push(PRN[e.pk] || e.pk); dbgJ(`marked ${e.pk} ${e.day} → ${v}`);
+          } catch (err) { rest.push(e); why = (err && err.message) || String(err); dbgJ('mark error: ' + why); }
         }
         localStorage.setItem('k_prPending', JSON.stringify(rest));
         if (done.length) {
@@ -250,9 +253,10 @@
         if (rest.length) { toast('تعذّر تسجيل الصلاة من الإشعار: ' + why); setTimeout(() => takePrayed(), 4000); }
       }
     };
-    try { PW.addListener('prayed', () => setTimeout(() => takePrayed(), 300)); } catch {}
+    try { PW.addListener('prayed', () => { dbgJ('live event'); setTimeout(() => takePrayed(), 300); }); } catch (e) { dbgJ('addListener error ' + e); }
     window.mobileTakePrayed = takePrayed;
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) takePrayed(); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { dbgJ('visible'); takePrayed(); } });
+    dbgJ('app start');
     setTimeout(takePrayed, 1500);
     // أول تشغيل: طلب إذن التنبيهات
     setTimeout(async () => {

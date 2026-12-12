@@ -25,7 +25,7 @@ public class PowerPlugin extends Plugin {
     public void load() { live = this; }
     /* من PrayedReceiver: إبلاغ التطبيق فوراً إن كان يعمل */
     static void notifyPrayed(org.json.JSONObject e) {
-        try { PowerPlugin p = live; if (p != null) p.notifyListeners("prayed", JSObject.fromJSONObject(e), true); } catch (Exception ignored) {}
+        try { PowerPlugin p = live; if (p != null) PrayedReceiver.dbg(p.getContext(), "notify live"); if (p != null) p.notifyListeners("prayed", JSObject.fromJSONObject(e), true); } catch (Exception ignored) {}
     }
 
     @PluginMethod
@@ -97,12 +97,22 @@ public class PowerPlugin extends Plugin {
         } catch (Exception e) { call.reject(e.getMessage()); }
     }
 
+    @PluginMethod
+    public void prayedLog(PluginCall call) {
+        android.content.SharedPreferences sp = getContext().getSharedPreferences(PrayedReceiver.Q, android.content.Context.MODE_PRIVATE);
+        JSObject r = new JSObject();
+        r.put("log", sp.getString("log", ""));
+        r.put("q", sp.getString("q", "[]"));
+        call.resolve(r);
+    }
+
     /* الصلوات المسجّلة من زر «صلّيت» في الإشعار، تُسلَّم مرة واحدة ثم تُمسح */
     @PluginMethod
     public void takePrayed(PluginCall call) {
         android.content.SharedPreferences sp = getContext().getSharedPreferences(PrayedReceiver.Q, android.content.Context.MODE_PRIVATE);
         String q = sp.getString("q", "[]");
         sp.edit().remove("q").commit();
+        PrayedReceiver.dbg(getContext(), "takePrayed pid=" + android.os.Process.myPid() + " q=" + q);
         JSObject r = new JSObject();
         try { r.put("items", new org.json.JSONArray(q)); } catch (Exception e) { r.put("items", new org.json.JSONArray()); }
         call.resolve(r);

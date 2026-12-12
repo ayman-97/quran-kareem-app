@@ -19,11 +19,25 @@ import org.json.JSONObject;
 public class PrayedReceiver extends BroadcastReceiver {
     static final String Q = "prayed_queue";
 
+    /* سجل تشخيص قصير (آخر ٤٠ سطراً) يُعرض في قسم الصلاة */
+    static synchronized void dbg(Context ctx, String m) {
+        try {
+            SharedPreferences sp = ctx.getSharedPreferences(Q, Context.MODE_PRIVATE);
+            String t = new java.text.SimpleDateFormat("MM-dd HH:mm:ss", java.util.Locale.US).format(new java.util.Date());
+            String[] old = sp.getString("log", "").split("\n");
+            StringBuilder b = new StringBuilder();
+            for (int i = Math.max(0, old.length - 39); i < old.length; i++) if (old[i].length() > 0) b.append(old[i]).append('\n');
+            b.append(t).append(" [N] ").append(m);
+            sp.edit().putString("log", b.toString()).commit();
+        } catch (Exception ignored) {}
+    }
+
     @Override
     public void onReceive(Context ctx, Intent in) {
         int nid = in.getIntExtra("nid", -1);
         NotificationManagerCompat nm = NotificationManagerCompat.from(ctx);
         boolean ok = false;
+        dbg(ctx, "receiver nid=" + nid + " pid=" + android.os.Process.myPid() + " src=" + (in.getStringExtra("src") == null ? "null" : "len" + in.getStringExtra("src").length()));
         try {
             JSONObject ex = new JSONObject(in.getStringExtra("src")).optJSONObject("extra");
             if (ex == null) ex = new JSONObject();
@@ -35,8 +49,9 @@ public class PrayedReceiver extends BroadcastReceiver {
                 e.put("pk", pk); e.put("day", day); e.put("at", System.currentTimeMillis());
                 q.put(e);
                 ok = sp.edit().putString("q", q.toString()).commit();
+                dbg(ctx, "queued pk=" + pk + " day=" + day + " ok=" + ok + " qlen=" + q.length());
                 PowerPlugin.notifyPrayed(e); // إن كان التطبيق يعمل في الخلفية: يُسجَّل فوراً
-            }
+            } else dbg(ctx, "no pk; extra=" + ex.toString());
             JSONArray cx = ex.optJSONArray("cx");
             if (cx != null) {
                 AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
@@ -55,7 +70,7 @@ public class PrayedReceiver extends BroadcastReceiver {
                 ed.remove(String.valueOf(nid));
                 ed.commit();
             }
-        } catch (Exception ignored) {}
+        } catch (Exception err) { dbg(ctx, "error " + err); }
         if (nid >= 0) nm.cancel(nid);
         try { Toast.makeText(ctx, ok ? "تقبّل الله منك ✓" : "تعذّر قراءة الصلاة من الإشعار؛ افتح التطبيق وسجّلها منه", ok ? Toast.LENGTH_SHORT : Toast.LENGTH_LONG).show(); } catch (Exception ignored) {}
     }
