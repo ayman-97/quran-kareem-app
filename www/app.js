@@ -250,10 +250,52 @@ let playTok = 0, cur = null, pendingSeek = null;
 const tmBad = new Set();
 const QDC = { 'ar.alafasy': 7, 'ar.husary': 6, 'ar.minshawi': 9, 'ar.abdulbasitmurattal': 2, 'ar.abdulsamad': 1, 'ar.abdurrahmaansudais': 3, 'ar.saoodshuraym': 10, 'ar.shaatree': 4, 'ar.hanirifai': 5, 'ea:Yasser_Ad-Dussary_128kbps': 97, 'ea:Husary_Muallim_128kbps': 12, 'ea:khalefa_al_tunaiji_64kbps': 161 };
 window.QDC_RECITERS = QDC;
-const recCfg = () => Object.assign({ cont: true, trim: true }, store.get('reciteCfg', {}));
+const recCfg = () => Object.assign({ trim: true }, store.get('reciteCfg', {}), { cont: true }); // التلاوة المتصلة دائماً
 window.recCfg = recCfg;
+/* مصدر التلاوة المتصلة للقارئ: {k:'q', id} من Quran.com أو {k:'m', id} من mp3quran */
+const srcOf = (ed) => { if (QDC[ed]) return { k: 'q', id: QDC[ed] }; const m = /^mq:(\d+)$/.exec(ed || ''); return m ? { k: 'm', id: +m[1] } : null; };
+const srcKey = (sr) => sr.k + sr.id;
+/* قائمة قرّاء mp3quran الذين لهم توقيت آيات (رواية حفص)، تُجلب مرة وتُحفظ أسبوعاً */
+const MQ_SKIP = ['العفاسي', 'الحصري', 'المنشاوي', 'عبدالباسط', 'السديس', 'الشريم', 'الشاطري', 'الرفاعي', 'الدوسري', 'الطنيجي'];
+const normAr = (t) => String(t || '').replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/\s+/g, '');
+let mqList = null;
+async function mqReads(force) {
+  if (mqList && !force) return mqList;
+  let c = null; try { c = JSON.parse(localStorage.getItem('mqReads') || 'null'); } catch {}
+  if (c && c.list && !force && Date.now() - c.at < 7 * 864e5) return (mqList = c.list);
+  try {
+    const url = 'https://mp3quran.net/api/v3/ayat_timing/reads';
+    let j;
+    if (window.api.fetchJson) { const r = await window.api.fetchJson(url); if (!r || !r.ok) throw 0; j = r.data; }
+    else { const r = await window.api.fetchBin(url); if (!r || !r.ok) throw 0; j = JSON.parse(new TextDecoder().decode(b64Buf(r.data))); }
+    const seen = new Set(), list = [];
+    for (const x of Array.isArray(j) ? j : []) {
+      const n = String(x.name || '').trim(), u = String(x.folder_url || '');
+      if (!x.id || !n || !/حفص/.test(x.rewaya || '') || !/^https:\/\/([a-z0-9-]+\.)*mp3quran\.net\//i.test(u) || (x.soar_count || 0) < 100) continue;
+      const nn = normAr(n); if (seen.has(nn)) continue;
+      if (MQ_SKIP.some((k) => nn.includes(k)) && !(nn.includes('مجود') && !nn.includes('عبدالباسط'))) continue; // موجود من Quran.com
+      seen.add(nn); list.push({ id: +x.id, name: n, u: u.endsWith('/') ? u : u + '/' });
+    }
+    list.sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+    if (list.length) { localStorage.setItem('mqReads', JSON.stringify({ at: Date.now(), list })); return (mqList = list); }
+  } catch {}
+  return (mqList = (c && c.list) || []);
+}
+// إضافة قرّاء mp3quran إلى قائمة الاستماع، ونقل القارئ المحفوظ إن كان من قرّاء ملفات الآيات المنفردة
+mqReads().then((list) => {
+  for (const r of list) if (!VERSE_RECITERS.some((x) => x[0] === 'mq:' + r.id)) VERSE_RECITERS.push(['mq:' + r.id, r.name]);
+  const fix = (ed) => {
+    if (VERSE_RECITERS.some((x) => x[0] === ed)) return ed;
+    const old = (window.VIDEO_RECITERS || []).find((x) => x[0] === ed);
+    return (old && window.verseEdForName && verseEdForName(old[1])) || 'ar.alafasy';
+  };
+  const ve = store.get('verseEd', 'ar.alafasy'), nv = fix(ve); if (nv !== ve) store.set('verseEd', nv);
+  const rc = store.get('reciter', ''); if (typeof rc === 'string' && rc.startsWith('v:')) { const n2 = fix(rc.slice(2)); if (n2 !== rc.slice(2)) store.set('reciter', 'v:' + n2); }
+  if (typeof C !== 'undefined' && C && C.ok && typeof fillReciterSel === 'function') fillReciterSel();
+});
 const edOfItem = (it) => {
   if (it.ed) return it.ed;
+  if (/^mq:\d+\//.test(it.url || '')) return 'mq:' + it.url.slice(3).split('/')[0];
   let m = /cdn\.islamic\.network\/quran\/audio\/\d+\/([^/]+)\//.exec(it.url || ''); if (m) return m[1];
   m = /everyayah\.com\/data\/([^/]+)\//.exec(it.url || ''); return m ? 'ea:' + m[1] : '';
 };
@@ -266,18 +308,31 @@ async function audList(dir) {
 }
 const b64Buf = (b64) => { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; };
 const tmMem = {};
-async function surahTimings(id, s) {
-  const k = id + ':' + s; if (tmMem[k]) return tmMem[k];
+async function getJson(url) {
+  if (window.api.fetchJson) { const r = await window.api.fetchJson(url); if (!r || !r.ok) throw new Error('net'); return r.data; }
+  const r = await window.api.fetchBin(url); if (!r || !r.ok) throw new Error('net'); return JSON.parse(new TextDecoder().decode(b64Buf(r.data)));
+}
+async function surahTimings(sr, s) {
+  const k = srcKey(sr) + ':' + s; if (tmMem[k]) return tmMem[k];
   try { const c = JSON.parse(localStorage.getItem('qtm:' + k) || 'null'); if (c && c.u) return (tmMem[k] = c); } catch {}
-  const url = `https://api.qurancdn.com/api/qdc/audio/reciters/${id}/audio_files?chapter=${s}&segments=true`; // التوقيت لا يأتي إلا مع segments=true
-  let j;
-  if (window.api.fetchJson) { const r = await window.api.fetchJson(url); if (!r || !r.ok) throw new Error('timings'); j = r.data; }
-  else { const r = await window.api.fetchBin(url); if (!r || !r.ok) throw new Error('timings'); j = JSON.parse(new TextDecoder().decode(b64Buf(r.data))); }
-  const f = ((j && j.audio_files) || [])[0];
-  if (!f || !/^https:\/\/download\.quranicaudio\.com\//.test(f.audio_url || '') || !Array.isArray(f.verse_timings)) throw new Error('timings');
-  if (!f.verse_timings.length) throw new Error("timings");
-  const t = {}; for (const v of f.verse_timings) { const a = +String(v.verse_key).split(':')[1]; if (a) t[a] = [+v.timestamp_from, +v.timestamp_to]; }
-  const c = { u: f.audio_url, t };
+  const t = {}; let u;
+  if (sr.k === 'q') {
+    const j = await getJson(`https://api.qurancdn.com/api/qdc/audio/reciters/${sr.id}/audio_files?chapter=${s}&segments=true`); // التوقيت لا يأتي إلا مع segments=true
+    const f = ((j && j.audio_files) || [])[0];
+    if (!f || !/^https:\/\/download\.quranicaudio\.com\//.test(f.audio_url || '') || !Array.isArray(f.verse_timings) || !f.verse_timings.length) throw new Error('timings');
+    for (const v of f.verse_timings) { const a = +String(v.verse_key).split(':')[1]; if (a) t[a] = [+v.timestamp_from, +v.timestamp_to]; }
+    u = f.audio_url;
+  } else {
+    const R = (await mqReads()).find((x) => x.id === sr.id); if (!R) throw new Error('reciter');
+    const j = await getJson(`https://mp3quran.net/api/v3/ayat_timing?surah=${s}&read=${sr.id}`);
+    if (!Array.isArray(j) || !j.length) throw new Error('timings');
+    let pre = null;
+    for (const v of j) { const a = +v.ayah; if (a === 0) { pre = +v.start_time; continue; } if (a > 0) t[a] = [+v.start_time, +v.end_time]; }
+    if (t[1] && pre !== null) t[1][0] = Math.min(t[1][0], pre); // الآية الأولى تبدأ بالاستعاذة والبسملة كما سجّلها القارئ
+    u = R.u + p3(s) + '.mp3';
+  }
+  if (!t[1]) throw new Error('timings');
+  const c = { u, t };
   try { localStorage.setItem('qtm:' + k, JSON.stringify(c)); } catch {}
   return (tmMem[k] = c);
 }
@@ -285,14 +340,14 @@ audio.addEventListener('loadedmetadata', () => { if (pendingSeek != null) { try 
 function setSrc(url, at) { pendingSeek = at || null; audio.src = url; audio.play().catch(() => {}); }
 async function startVerse(it, i) {
   const tok = ++playTok, ed = edOfItem(it), cfg = recCfg(); cur = null;
-  const id = QDC[ed];
-  if (cfg.cont && id && !tmBad.has(id)) {
+  const sr = srcOf(ed), id = sr ? srcKey(sr) : null;
+  if (sr && !tmBad.has(id)) {
     try {
-      const T = await surahTimings(id, it.s), r = T.t[it.a];
-      const have = await audList('q' + id);
+      const T = await surahTimings(sr, it.s), r = T.t[it.a];
+      const have = await audList(id);
       if (tok !== playTok) return;
       if (r) {
-        const file = have.has(p3(it.s) + '.mp3') ? qurl(`_audio/q${id}/${p3(it.s)}.mp3`) : T.u;
+        const file = have.has(p3(it.s) + '.mp3') ? qurl(`_audio/${id}/${p3(it.s)}.mp3`) : T.u;
         cur = { mode: 'tm', id, s: it.s, T, from: r[0] / 1000, to: r[1] / 1000 };
         if (audio.dataset.file === file && audio.readyState >= 1) {
           if (Math.abs(audio.currentTime - cur.from) > 0.25) audio.currentTime = cur.from;
@@ -303,6 +358,7 @@ async function startVerse(it, i) {
     } catch {}
     if (tok !== playTok) return;
   }
+  if (/^mq:/.test(ed)) { $('#npSub').textContent = 'تعذّر تحميل التلاوة؛ تأكد من الاتصال بالإنترنت'; setTimeout(next, 1500); return; } // لا ملفات آيات منفردة لهذا القارئ
   const dir = audDir(ed), name = p3(it.s) + p3(it.a) + '.mp3', have = await audList(dir);
   if (tok !== playTok) return;
   const pf = pre.get(it.url);
@@ -318,7 +374,7 @@ const pre = new Map();
 let recAC = null;
 async function prefetch(it) {
   const ed = edOfItem(it), cfg = recCfg();
-  if (pre.has(it.url) || (cfg.cont && QDC[ed] && !tmBad.has(QDC[ed]))) return;
+  const sr0 = srcOf(ed); if (pre.has(it.url) || (sr0 && !tmBad.has(srcKey(sr0)) && (cfg.cont || sr0.k === 'm'))) return;
   const ent = {}; pre.set(it.url, ent);
   try {
     const dir = audDir(ed), name = p3(it.s) + p3(it.a) + '.mp3', have = await audList(dir);
@@ -344,7 +400,7 @@ function resyncTimed(t) {
   if (!cur || cur.mode !== 'tm') return;
   let best = -1;
   for (let j = 0; j < queue.length; j++) {
-    const x = queue[j]; if (!x.verse || x.s !== cur.s || QDC[edOfItem(x)] !== cur.id) continue;
+    const x = queue[j], sx = srcOf(edOfItem(x)); if (!x.verse || x.s !== cur.s || !sx || srcKey(sx) !== cur.id) continue;
     const r = cur.T.t[x.a]; if (r && r[0] / 1000 <= t + 0.05) best = j;
   }
   if (best < 0 || best === qi) return;
@@ -357,7 +413,7 @@ function reciteTick() {
     if (t < cur.from - 0.5 || t > cur.to + 0.5) { resyncTimed(t); return; }
     if (t < cur.to - 0.03) return;
     if (repeat) { audio.currentTime = cur.from; return; }
-    const it = queue[qi], nx = queue[qi + 1], r = nx && nx.verse && nx.s === cur.s && QDC[edOfItem(nx)] === cur.id ? cur.T.t[nx.a] : null;
+    const it = queue[qi], nx = queue[qi + 1], sn = nx && srcOf(edOfItem(nx)), r = nx && nx.verse && nx.s === cur.s && sn && srcKey(sn) === cur.id ? cur.T.t[nx.a] : null;
     if (r && Math.abs(r[0] / 1000 - cur.to) < 0.3) { qi++; cur.from = r[0] / 1000; cur.to = r[1] / 1000; showItem(nx); return; } // متصلة: لا يُمسّ الصوت
     void it; next();
   } else if (cur.mode === 'ay' && cur.end && t >= cur.end) {
@@ -373,13 +429,14 @@ let dlStop = false;
 window.reciteDlStop = () => { dlStop = true; };
 window.reciteDownload = async (ed, ayat, onP) => {
   dlStop = false;
-  const id = recCfg().cont && QDC[ed] && !tmBad.has(QDC[ed]) ? QDC[ed] : 0, jobs = [];
+  const sr = srcOf(ed), id = sr && (recCfg().cont || sr.k === 'm') ? srcKey(sr) : null, jobs = [];
   if (id) {
-    for (const s of [...new Set(ayat.map((x) => x[0]))]) jobs.push(async () => {
-      const T = await surahTimings(id, s), rel = `_audio/q${id}/${p3(s)}.mp3`;
+    const have = await audList(id);
+    for (const s of [...new Set(ayat.map((x) => x[0]))]) { if (have.has(p3(s) + '.mp3')) continue; jobs.push(async () => {
+      const T = await surahTimings(sr, s), rel = `_audio/${id}/${p3(s)}.mp3`;
       const r = await window.api.audDl(T.u, rel); if (!r || !r.ok) throw new Error('dl');
-      (await audList('q' + id)).add(p3(s) + '.mp3');
-    });
+      have.add(p3(s) + '.mp3');
+    }); }
   } else {
     const dir = audDir(ed), have = await audList(dir);
     let off = null;
@@ -459,7 +516,7 @@ function fillReciterSel() {
   const R = C.audio.reciters;
   let html = R.length ? '<optgroup label="على جهازك (حسب الصفحة)">' + R.map((r) => `<option value="${r.id}">${esc(r.name)}</option>`).join('') + '</optgroup>' : '';
   if (favOnline.length) html += '<optgroup label="عبر الإنترنت (حسب السورة)">' + favOnline.map((m) => `<option value="o:${m.id}">${esc(m.name)} — ${esc(m.moshaf)}</option>`).join('') + '</optgroup>';
-  if (window.VERSE_RECITERS) html += '<optgroup label="آية بآية مع تتبّع الآية (عبر الإنترنت)">' + VERSE_RECITERS.map(([id, n]) => `<option value="v:${id}">${n}</option>`).join('') + '</optgroup>';
+  if (window.VERSE_RECITERS) html += '<optgroup label="تلاوة متصلة مع تتبّع الآية (عبر الإنترنت)">' + VERSE_RECITERS.map(([id, n]) => `<option value="v:${id}">${n}</option>`).join('') + '</optgroup>';
   $('#reciterSel').innerHTML = html || '<option value="">لا توجد تلاوة</option>';
   const want = store.get('reciter', R[0] && R[0].id);
   $('#reciterSel').value = want;

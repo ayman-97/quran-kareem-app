@@ -36,9 +36,7 @@
       <div class="set-sec"><h3>${ic('headphones')} التلاوة</h3>
         ${row('القارئ في زر «استماع»', 'القارئ الذي يبدأ به الاستماع من صفحة المصحف', `<select id="stReciter">${recOpts}</select>`)}
         ${row('قارئ الاستماع للآية', 'يُستعمل عند الضغط على آية ثم «استماع» وفي صفحة التفسير', `<select id="stVerse">${VERSE_RECITERS.map(([id, n]) => `<option value="${id}"${id === verseEd ? ' selected' : ''}>${n}</option>`).join('')}</select>`)}
-        ${row('تلاوة متصلة بلا توقف', 'لقرّاء مختارين (العفاسي، الحصري، المنشاوي، عبد الباسط، السديس، الشريم، الشاطري، الرفاعي، الدوسري، الطنيجي): تُشغَّل السورة من تسجيل القارئ نفسه بوقفه ووصله، مع تتبّع الآية', sw('stCont', recCfg().cont))}
-        ${row('تجاوز السكوت بين الآيات', 'لبقية القرّاء: تُجهَّز الآية التالية مسبقاً ويُتجاوز السكوت الزائد في أول كل آية وآخرها', sw('stTrim', recCfg().trim))}
-        <div class="set-row dl-rec"><div class="lb"><b>تنزيل التلاوة للاستماع دون إنترنت</b><span>تُحفظ على جهازك وتُشغَّل منه تلقائياً، فلا تتأثر التلاوة ببطء الإنترنت</span></div>
+        <div class="set-row dl-rec"><div class="lb"><b>تنزيل التلاوة للاستماع دون إنترنت</b><span>تُحفظ سور القارئ على جهازك وتُشغَّل منها تلقائياً، فلا تتأثر التلاوة ببطء الإنترنت</span></div>
           <div class="dl-ctl"><select id="stDlRec">${VERSE_RECITERS.map(([id, n]) => `<option value="${id}"${id === verseEd ? ' selected' : ''}>${n}</option>`).join('')}</select>
           <div class="seg" id="stDlScope"><button data-v="surah" class="on">${esc('سورة ' + C.surahs[((pageSurahs[page] || [1])[0]) - 1].name)}</button><button data-v="juz">الجزء ${AR(juzOf(page))}</button><button data-v="all">المصحف كاملاً</button></div>
           <button id="stDlGo">تنزيل</button><span id="stDlSt" class="dl-st"></span></div></div>
@@ -96,9 +94,6 @@
     $('#stReciter').value = $('#reciterSel').value;
     $('#stReciter').onchange = (e) => { $('#reciterSel').value = e.target.value; store.set('reciter', e.target.value); };
     $('#stVerse').onchange = (e) => store.set('verseEd', e.target.value);
-    const setRec = (k, v) => store.set('reciteCfg', Object.assign(recCfg(), { [k]: v }));
-    $('#stCont').onchange = (e) => setRec('cont', e.target.checked);
-    $('#stTrim').onchange = (e) => setRec('trim', e.target.checked);
     let dlScope = 'surah', dlBusy = false;
     $('#stDlScope').onclick = (e) => { const b = e.target.closest('[data-v]'); if (!b || dlBusy) return; dlScope = b.dataset.v; $$('#stDlScope button').forEach((x) => x.classList.toggle('on', x === b)); };
     $('#stDlGo').onclick = async () => {

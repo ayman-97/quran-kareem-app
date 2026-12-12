@@ -1,6 +1,7 @@
 'use strict';
 /* search, per-ayah menu, verse-by-verse recitation with highlighting */
-window.VERSE_RECITERS = [
+/* قرّاء ملفات الآيات المنفردة: تُستعمل لإنشاء فيديو الآية فقط */
+window.VIDEO_RECITERS = [
   ['ar.alafasy', 'مشاري العفاسي', 128], ['ar.husary', 'محمود خليل الحصري (مرتل)', 128], ['ar.husarymujawwad', 'الحصري (مجوّد)', 128],
   ['ar.minshawi', 'محمد صديق المنشاوي (مرتل)', 128], ['ar.minshawimujawwad', 'المنشاوي (مجوّد)', 64], ['ar.abdulbasitmurattal', 'عبد الباسط عبد الصمد (مرتل)', 192],
   ['ar.abdulsamad', 'عبد الباسط عبد الصمد (مجوّد)', 64], ['ar.abdurrahmaansudais', 'عبد الرحمن السديس', 192], ['ar.saoodshuraym', 'سعود الشريم', 64],
@@ -17,9 +18,14 @@ window.VERSE_RECITERS = [
   ['ea:Muhammad_AbdulKareem_128kbps', 'محمد عبد الكريم', 128], ['ea:khalefa_al_tunaiji_64kbps', 'خليفة الطنيجي', 64], ['ea:mahmoud_ali_al_banna_32kbps', 'محمود علي البنا', 32],
   ['ea:Ahmed_Neana_128kbps', 'أحمد نعينع', 128]
 ];
-/* عنوان ملف الآية: من islamic.network أو من everyayah.com */
+/* قرّاء الاستماع: تلاوة متصلة فقط (ملف السورة مع توقيت كل آية).
+   تبدأ بقرّاء Quran.com، ثم يضيف app.js قرّاء mp3quran الذين لهم توقيت (رواية حفص) بعد جلب قائمتهم */
+const QDC_EDS = ['ar.alafasy', 'ea:Yasser_Ad-Dussary_128kbps', 'ar.husary', 'ea:Husary_Muallim_128kbps', 'ar.minshawi', 'ar.abdulbasitmurattal', 'ar.abdulsamad', 'ar.abdurrahmaansudais', 'ar.saoodshuraym', 'ar.shaatree', 'ar.hanirifai', 'ea:khalefa_al_tunaiji_64kbps'];
+window.VERSE_RECITERS = QDC_EDS.map((id) => VIDEO_RECITERS.find((r) => r[0] === id)).filter(Boolean);
+/* عنوان ملف الآية: من islamic.network أو من everyayah.com (قرّاء mp3quran ليس لهم ملفات آيات: عنوان رمزي يُحلّ إلى ملف السورة) */
 window.verseAudioUrl = (ed, s, a, g) => {
-  const r = VERSE_RECITERS.find((x) => x[0] === ed) || VERSE_RECITERS[0];
+  if (String(ed).startsWith('mq:')) return `mq:${ed.slice(3)}/${s}/${a}`;
+  const r = VIDEO_RECITERS.find((x) => x[0] === ed) || VIDEO_RECITERS[0];
   if (r[0].startsWith('ea:')) return `https://everyayah.com/data/${r[0].slice(3)}/${String(s).padStart(3, '0')}${String(a).padStart(3, '0')}.mp3`;
   return `https://cdn.islamic.network/quran/audio/${r[2]}/${r[0]}/${g}.mp3`;
 };
@@ -58,7 +64,7 @@ window.verseEdForName = (name) => {
       const m = verseEdForName(name);
       if (m) return m;
       const fb = store.get('verseEd', 'ar.alafasy'), fr = VERSE_RECITERS.find((x) => x[0] === fb) || VERSE_RECITERS[0];
-      toast(`تلاوة الآيات منفردة غير متاحة لـ«${name.split(' — ')[0].trim()}»، فتُشغَّل بصوت ${fr[1]}. اختر قارئاً من قسم «تلاوة آية آية» في القائمة.`);
+      toast(`تتبّع الآيات غير متاح لـ«${name.split(' — ')[0].trim()}»، فتُشغَّل بصوت ${fr[1]}. اختر قارئاً من قسم «تلاوة متصلة مع تتبّع الآية» في القائمة.`);
       return fb;
     }
     return store.get('verseEd', 'ar.alafasy');
@@ -69,7 +75,7 @@ window.verseEdForName = (name) => {
     for (let si = s; si <= 114; si++) {
       const sur = C.surahs[si - 1];
       for (let ai = si === s ? a : 1; ai <= sur.pages.length; ai++) {
-        q.push({ url: verseUrl(ed, si, ai), abs: true, verse: true, s: si, a: ai, page: sur.pages[ai - 1], title: `سورة ${sur.name} — الآية ${AR(ai)}`, sub: name });
+        q.push({ url: verseUrl(ed, si, ai), ed, abs: true, verse: true, s: si, a: ai, page: sur.pages[ai - 1], title: `سورة ${sur.name} — الآية ${AR(ai)}`, sub: name });
         if (onlyOne) return q;
       }
     }

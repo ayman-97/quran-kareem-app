@@ -1340,8 +1340,6 @@ body.night #textPages.nocol .qflow .ay,body.night #textPages.nocol .qflow .qge,b
 .dl-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:1 1 320px;justify-content:flex-end}
 .dl-ctl select{max-width:240px}
 .dl-st{font-size:13px;color:var(--muted);min-width:90px}
-.pr-dbg{margin-top:10px}
-.pr-dbg pre{font-size:11px;line-height:1.5;max-height:260px;overflow:auto;background:var(--bg2,#f4f1e8);padding:8px;border-radius:8px;white-space:pre-wrap;word-break:break-all;text-align:left}
 /* الإحصاءات الشاملة */
 .st-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
 .st-tabs button{border-radius:99px;padding:6px 14px;font-size:14px}

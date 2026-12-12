@@ -122,13 +122,33 @@ public class PowerPlugin extends Plugin {
         } catch (Exception ignored) {}
     }
 
+    /* حفظ الفيديو في معرض الهاتف: مجلد Movies/القرآن الكريم (أندرويد ١٠ فما فوق، بلا أذونات) */
     @PluginMethod
-    public void prayedLog(PluginCall call) {
-        android.content.SharedPreferences sp = getContext().getSharedPreferences(PrayedReceiver.Q, android.content.Context.MODE_PRIVATE);
-        JSObject r = new JSObject();
-        r.put("log", sp.getString("log", ""));
-        r.put("q", sp.getString("q", "[]"));
-        call.resolve(r);
+    public void saveVideo(PluginCall call) {
+        String path = call.getString("path"), name = call.getString("name", "quran.mp4"), mime = call.getString("mime", "video/mp4");
+        if (path == null) { call.reject("no file"); return; }
+        if (android.os.Build.VERSION.SDK_INT < 29) { call.reject("old"); return; }
+        android.content.ContentResolver cr = getContext().getContentResolver();
+        android.net.Uri uri = null;
+        try {
+            java.io.File src = new java.io.File(android.net.Uri.parse(path).getPath());
+            android.content.ContentValues v = new android.content.ContentValues();
+            v.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, name);
+            v.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, mime);
+            v.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_MOVIES + "/القرآن الكريم");
+            v.put(android.provider.MediaStore.MediaColumns.IS_PENDING, 1);
+            uri = cr.insert(android.provider.MediaStore.Video.Media.getContentUri(android.provider.MediaStore.VOLUME_EXTERNAL_PRIMARY), v);
+            if (uri == null) throw new Exception("insert");
+            try (java.io.InputStream in = new java.io.FileInputStream(src); java.io.OutputStream out = cr.openOutputStream(uri)) {
+                byte[] b = new byte[65536]; int n; while ((n = in.read(b)) > 0) out.write(b, 0, n);
+            }
+            v.clear(); v.put(android.provider.MediaStore.MediaColumns.IS_PENDING, 0);
+            cr.update(uri, v, null, null);
+            JSObject r = new JSObject(); r.put("where", "Movies/القرآن الكريم"); call.resolve(r);
+        } catch (Exception e) {
+            if (uri != null) try { cr.delete(uri, null, null); } catch (Exception ignored) {}
+            call.reject(String.valueOf(e.getMessage()));
+        }
     }
 
     /* الصلوات المسجّلة من زر «صلّيت» في الإشعار، تُسلَّم مرة واحدة ثم تُمسح */

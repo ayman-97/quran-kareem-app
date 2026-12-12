@@ -21,7 +21,7 @@
   const verseUrl = (ed, s, a) => verseAudioUrl(ed, s, a, gNum(s, a));
   function playAyah(s, a) {
     const ed = verseEd(), r = VERSE_RECITERS.find((x) => x[0] === ed) || VERSE_RECITERS[0];
-    playQueue([{ url: verseUrl(ed, s, a), abs: true, verse: true, s, a, page: pageOf(s, a), title: `سورة ${sName(s)} — الآية ${AR(a)}`, sub: r[1] }]);
+    playQueue([{ url: verseUrl(ed, s, a), ed, abs: true, verse: true, s, a, page: pageOf(s, a), title: `سورة ${sName(s)} — الآية ${AR(a)}`, sub: r[1] }]);
   }
   function goAyah(s, a) { window.hlAyah = { s, a }; setPage(pageOf(s, a)); showView('mushaf'); }
   const ref = (s, a, b) => `${sName(s)} ${AR(a)}${b && b > a ? '–' + AR(b) : ''}`;
@@ -70,7 +70,7 @@
     const card = b.closest('.md-ay'), s = +card.dataset.s, a = +card.dataset.a, last = +card.dataset.b;
     if (b.dataset.act === 'play') {
       const ed = verseEd(), r = VERSE_RECITERS.find((x) => x[0] === ed) || VERSE_RECITERS[0], q = [];
-      for (let i = a; i <= last; i++) q.push({ url: verseUrl(ed, s, i), abs: true, verse: true, s, a: i, page: pageOf(s, i), title: `سورة ${sName(s)} — الآية ${AR(i)}`, sub: r[1] });
+      for (let i = a; i <= last; i++) q.push({ url: verseUrl(ed, s, i), ed, abs: true, verse: true, s, a: i, page: pageOf(s, i), title: `سورة ${sName(s)} — الآية ${AR(i)}`, sub: r[1] });
       playQueue(q);
     }
     if (b.dataset.act === 'go') goAyah(s, a);
@@ -422,8 +422,8 @@
     }
     $('#vidTitle').textContent = vidTitle();
     vOptsUi(); mediaUi();
-    $('#vidRec').innerHTML = VERSE_RECITERS.map(([id, n]) => `<option value="${id}"${id === verseEd() ? ' selected' : ''}>${n}</option>`).join('');
-    $('#vidOut').innerHTML = ''; $('#vidSave').classList.add('hidden');
+    $('#vidRec').innerHTML = VIDEO_RECITERS.map(([id, n]) => `<option value="${id}"${id === verseEd() ? ' selected' : ''}>${n}</option>`).join('');
+    $('#vidOut').innerHTML = ''; $('#vidSave').classList.add('hidden'); $('#vidShare').classList.add('hidden');
     $('#vidSt').textContent = (multi ? `${AR(vList.length)} آيات محددة. ` : '') + 'اختر القارئ والنمط ثم اضغط «إنشاء الفيديو». يستغرق الإنشاء مدة التلاوة.' + (Array.isArray(list) && list.length > MAXV ? ` (يُكتفى بأول ${AR(MAXV)} آية)` : '');
     vBlob = null;
   }
@@ -453,7 +453,7 @@
     const subK = mode === 'text' ? vOpt.sub : 'none', trK = vOpt.tr;
     const shd = useM && vOpt.shadow;
     const st = (t) => { $('#vidSt').textContent = t; };
-    $('#vidGo').disabled = true; $('#vidSave').classList.add('hidden');
+    $('#vidGo').disabled = true; $('#vidSave').classList.add('hidden'); $('#vidShare').classList.add('hidden');
     let ac = null;
     try {
       ac = new (window.AudioContext || window.webkitAudioContext)();
@@ -495,7 +495,7 @@
           all.getChannelData(c).set(part.subarray(0, Math.max(0, Math.min(part.length, all.length - at))), at);
         }
       }
-      const reciter = (VERSE_RECITERS.find((z) => z[0] === ed) || VERSE_RECITERS[0])[1];
+      const reciter = (VIDEO_RECITERS.find((z) => z[0] === ed) || VIDEO_RECITERS[0])[1];
 
       // ٢) هندسة الشاشة حسب المقاس والموضع
       const G = {};
@@ -756,7 +756,7 @@
       vName = `${list.length > 1 ? 'آيات' : 'آية'}-${sName(f[0])}-${f[1]}${list.length > 1 ? '-' + (l[0] === f[0] ? '' : sName(l[0]) + '-') + l[1] : ''}.${mime.includes('mp4') ? 'mp4' : 'webm'}`;
       const url = URL.createObjectURL(vBlob);
       $('#vidOut').innerHTML = `<video class="vid-prev${land ? ' land' : W === H ? ' sq' : ''}" src="${url}" controls playsinline></video>`;
-      $('#vidSave').classList.remove('hidden');
+      $('#vidSave').classList.remove('hidden'); if (window.IS_NATIVE) $('#vidShare').classList.remove('hidden');
       st(`اكتمل الفيديو (${AR(Math.round(vBlob.size / 1e5) / 10)} ميغابايت).${mime.includes('mp4') ? '' : ' صيغته WebM؛ بعض التطبيقات قد لا تقبله.'}`);
     } catch (e) { st('تعذّر إنشاء الفيديو: ' + ((e && e.message) || e)); }
     finally { vBusy = false; $('#vidGo').disabled = false; if (mv) mv.pause(); if (ac) ac.close().catch(() => {}); }
@@ -787,11 +787,25 @@
   vPick('#vidTheme', 'data-vt', 'th'); vPick('#vidPat', 'data-vp', 'pat'); vPick('#vidFx', 'data-vf', 'fx');
   vPick('#vidMode', 'data-vm', 'mode'); vPick('#vidPos', 'data-vpo', 'pos'); vPick('#vidGrp', 'data-vg', 'grp'); vPick('#vidSub', 'data-vsb', 'sub'); vPick('#vidTr', 'data-vtr', 'tr'); vPick('#vidAr', 'data-var', 'ar');
   $('#vidMode').addEventListener('click', () => $('#vidTextBox').classList.toggle('hidden', vOpt.mode === 'mushaf'));
+  const vidB64 = () => new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.readAsDataURL(vBlob); });
+  if (window.IS_NATIVE) $('#vidSaveL').textContent = 'حفظ في الهاتف';
+  // حفظ: في الهاتف إلى المعرض (Movies/القرآن الكريم)، وفي الحاسوب نافذة اختيار مكان الحفظ
   $('#vidSave').onclick = async () => {
     if (!vBlob) return;
-    const b64 = await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.readAsDataURL(vBlob); });
-    const r = await window.api.saveFile({ name: vName, data: b64, mime: vBlob.type });
-    if (r && r.ok && r.path) toast('حُفظ الفيديو');
+    const btn = $('#vidSave'); btn.disabled = true;
+    try {
+      const o = { name: vName, data: await vidB64(), mime: vBlob.type };
+      const r = window.IS_NATIVE && window.api.saveVideo ? await window.api.saveVideo(o) : await window.api.saveFile(o);
+      if (r && r.ok) toast(window.IS_NATIVE ? `حُفظ الفيديو في المعرض: ${r.where || 'Movies/القرآن الكريم'} ✓` : 'حُفظ الفيديو');
+      else if (r && /old/.test(r.error || '')) toast('الحفظ المباشر يحتاج أندرويد ١٠ أو أحدث؛ استعمل «مشاركة» ثم اختر الحفظ');
+      else if (r && r.error) toast('تعذّر حفظ الفيديو: ' + r.error);
+    } finally { btn.disabled = false; }
+  };
+  // مشاركة إلى التطبيقات الأخرى (الهاتف)
+  $('#vidShare').onclick = async () => {
+    if (!vBlob) return;
+    const r = await window.api.saveFile({ name: vName, data: await vidB64(), mime: vBlob.type });
+    if (r && r.error && !/cancel/i.test(r.error)) toast('تعذّرت المشاركة: ' + r.error);
   };
 
   /* ================= العروض ================= */

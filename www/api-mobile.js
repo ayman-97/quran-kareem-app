@@ -238,7 +238,7 @@
     },
     async audDl(url, rel) {
       const m = /^_audio\/([A-Za-z0-9_.-]{1,80})\/(\d{3}(?:\d{3})?\.mp3)$/.exec(String(rel));
-      if (!native || !FS() || !m || /^\.+$/.test(m[1]) || !/^https:\/\/(cdn\.islamic\.network|everyayah\.com|download\.quranicaudio\.com)\//i.test(String(url))) return { ok: false, error: 'غير متاح' };
+      if (!native || !FS() || !m || /^\.+$/.test(m[1]) || !/^https:\/\/(cdn\.islamic\.network|everyayah\.com|download\.quranicaudio\.com|([a-z0-9-]+\.)*mp3quran\.net)\//i.test(String(url))) return { ok: false, error: 'غير متاح' };
       try {
         try { await FS().mkdir({ path: '_audio/' + m[1], directory: 'DATA', recursive: true }); } catch {}
         try { await FS().downloadFile({ url, path: rel, directory: 'DATA', recursive: true }); }
@@ -285,6 +285,18 @@
         const r = await FS().writeFile({ path: safe, data: o.data, directory: 'CACHE' });
         await P('Share').share({ title: 'من تطبيق القرآن الكريم', files: [r.uri] });
         return { ok: true };
+      } catch (e) { return err(e); }
+    },
+    // حفظ الفيديو في معرض الهاتف (Movies/القرآن الكريم)
+    async saveVideo(o) {
+      if (!native) return this.saveFile(o);
+      try {
+        const safe = (o.name || 'video.mp4').replace(/[^\w.\-\u0600-\u06FF]/g, '_');
+        const r = await FS().writeFile({ path: safe, data: o.data, directory: 'CACHE' });
+        const PW = P('Power'); if (!PW || !PW.saveVideo) throw new Error('غير متاح');
+        const x = await PW.saveVideo({ path: r.uri, name: safe, mime: o.mime || 'video/mp4' });
+        try { await FS().deleteFile({ path: safe, directory: 'CACHE' }); } catch {}
+        return { ok: true, where: x && x.where };
       } catch (e) { return err(e); }
     },
     async showWindow(v) { if (v && window.showView) showView(v); },

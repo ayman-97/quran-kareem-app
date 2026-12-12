@@ -20,17 +20,7 @@ public class PrayedReceiver extends BroadcastReceiver {
     static final String Q = "prayed_queue";
 
     /* سجل تشخيص قصير (آخر ٤٠ سطراً) يُعرض في قسم الصلاة */
-    static synchronized void dbg(Context ctx, String m) {
-        try {
-            SharedPreferences sp = ctx.getSharedPreferences(Q, Context.MODE_PRIVATE);
-            String t = new java.text.SimpleDateFormat("MM-dd HH:mm:ss", java.util.Locale.US).format(new java.util.Date());
-            String[] old = sp.getString("log", "").split("\n");
-            StringBuilder b = new StringBuilder();
-            for (int i = Math.max(0, old.length - 39); i < old.length; i++) if (old[i].length() > 0) b.append(old[i]).append('\n');
-            b.append(t).append(" [N] ").append(m);
-            sp.edit().putString("log", b.toString()).commit();
-        } catch (Exception ignored) {}
-    }
+    static void dbg(Context ctx, String m) {} // سجل التشخيص أُزيل
 
     @Override
     public void onReceive(Context ctx, Intent in) {

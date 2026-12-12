@@ -229,8 +229,7 @@
     };
     // «صلّيت» من الإشعار دون فتح التطبيق: تُسجَّل هنا بوقت الضغط عند فتح التطبيق أو العودة إليه
     const PRN = { fajr: 'الفجر', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' };
-    const dbgJ = (m) => { try { const a = (localStorage.getItem('k_prDbg') || '').split('\n').filter(Boolean).slice(-39), d = new Date(), z = (n) => String(n).padStart(2, '0'); a.push(`${z(d.getMonth() + 1)}-${z(d.getDate())} ${d.toTimeString().slice(0, 8)} [J] ${m}`); localStorage.setItem('k_prDbg', a.join('\n')); } catch {} };
-    window.prDebug = async () => { let n = {}; try { n = await PW.prayedLog(); } catch (e) { n = { log: 'prayedLog error ' + ((e && e.message) || e) }; } return { native: n.log || '', q: n.q || '', js: localStorage.getItem('k_prDbg') || '', pending: localStorage.getItem('k_prPending') || '[]' }; };
+    const dbgJ = () => {};
     let taking = null;
     const takePrayed = (noSched) => taking || (taking = takeNow(noSched).finally(() => { taking = null; }));
     const takeNow = async (noSched) => {

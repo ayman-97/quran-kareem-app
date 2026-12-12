@@ -103,7 +103,7 @@ window.TAFSIR_SOURCES = [
     const s = +b.dataset.s, a = +b.dataset.a, sur = C.surahs[s - 1];
     const off = C.surahs.slice(0, s - 1).reduce((t, x) => t + x.pages.length, 0) + a;
     const r = VERSE_RECITERS.find((x) => x[0] === ed) || VERSE_RECITERS[0];
-    playQueue([{ url: `https://cdn.islamic.network/quran/audio/${r[2]}/${r[0]}/${off}.mp3`, abs: true, verse: true, s, a, page: sur.pages[a - 1], title: `سورة ${sur.name} — الآية ${AR(a)}`, sub: r[1] }]);
+    playQueue([{ url: verseAudioUrl(r[0], s, a, off), ed: r[0], abs: true, verse: true, s, a, page: sur.pages[a - 1], title: `سورة ${sur.name} — الآية ${AR(a)}`, sub: r[1] }]);
   });
   const waitC = setInterval(() => { if (typeof C !== 'undefined' && C && C.ok) { clearInterval(waitC); fillSurahs(); if (!isValid(tafsirId)) { tafsirId = 'qc:91'; store.set('tafsir', tafsirId); } } }, 100);
 })();
