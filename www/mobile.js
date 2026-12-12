@@ -78,6 +78,11 @@
       if (cur !== 'home') { showView('home'); return; }
       App.minimizeApp();
     });
+    // أيقونة التطبيق بلون البرنامج المختار: تُطبَّق عند الخروج من التطبيق (تغييرها والتطبيق ظاهر قد يغلقه في بعض الهواتف)
+    App.addListener('pause', () => {
+      const th = store.get('theme', 'green');
+      if (PW && PW.setIcon && store.get('iconTheme', 'green') !== th) PW.setIcon({ theme: th }).then((r) => store.set('iconTheme', (r && r.theme) || th)).catch(() => {});
+    });
     App.addListener('resume', () => { schedule(); if (window.renderHome && body.dataset.view === 'home') renderHome(); });
   }
 

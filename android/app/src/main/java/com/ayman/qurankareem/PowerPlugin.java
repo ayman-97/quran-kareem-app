@@ -97,6 +97,23 @@ public class PowerPlugin extends Plugin {
         } catch (Exception e) { call.reject(e.getMessage()); }
     }
 
+    /* تغيير أيقونة التطبيق: تفعيل الاسم البديل للون المختار وتعطيل غيره */
+    @PluginMethod
+    public void setIcon(PluginCall call) {
+        String k = call.getString("theme", "green");
+        String[][] all = { {"green", "IconGreen"}, {"blue", "IconBlue"}, {"burgundy", "IconBurgundy"}, {"sepia", "IconSepia"} };
+        boolean known = false; for (String[] a : all) if (a[0].equals(k)) known = true;
+        if (!known) k = "green";
+        android.content.pm.PackageManager pm = getContext().getPackageManager();
+        String pkg = getContext().getPackageName();
+        try {
+            // المطلوب أولاً ثم تعطيل الباقي، حتى لا يبقى التطبيق بلا أيقونة لحظة
+            for (String[] a : all) if (a[0].equals(k)) pm.setComponentEnabledSetting(new android.content.ComponentName(pkg, "com.ayman.qurankareem." + a[1]), android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED, android.content.pm.PackageManager.DONT_KILL_APP);
+            for (String[] a : all) if (!a[0].equals(k)) pm.setComponentEnabledSetting(new android.content.ComponentName(pkg, "com.ayman.qurankareem." + a[1]), android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED, android.content.pm.PackageManager.DONT_KILL_APP);
+            JSObject r = new JSObject(); r.put("theme", k); call.resolve(r);
+        } catch (Exception e) { call.reject(e.getMessage()); }
+    }
+
     @PluginMethod
     public void prayedLog(PluginCall call) {
         android.content.SharedPreferences sp = getContext().getSharedPreferences(PrayedReceiver.Q, android.content.Context.MODE_PRIVATE);

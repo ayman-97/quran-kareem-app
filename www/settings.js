@@ -16,7 +16,7 @@
       <h1>${ic('settings')} الإعدادات</h1>
 
       <div class="set-sec"><h3>${ic('palette')} المظهر</h3>
-        ${row('لون البرنامج', 'اللون الأساسي للواجهة', `<div class="swatches" id="stTheme">${[['green', '#14533f', 'أخضر وذهبي'], ['blue', '#1d4a7a', 'أزرق هادئ'], ['burgundy', '#7a2335', 'عنابي'], ['sepia', '#6f4e2f', 'بني ورقي']].map(([k, c, n]) => `<span class="swatch${store.get('theme', 'green') === k ? ' on' : ''}" data-th="${k}" title="${n}" style="background:${c}"></span>`).join('')}</div>`)}
+        ${row('لون البرنامج', window.IS_NATIVE ? 'اللون الأساسي للواجهة، وتتغير أيقونة التطبيق إلى اللون نفسه بعد الخروج من التطبيق' : 'اللون الأساسي للواجهة', `<div class="swatches" id="stTheme">${[['green', '#14533f', 'أخضر وذهبي'], ['blue', '#1d4a7a', 'أزرق هادئ'], ['burgundy', '#7a2335', 'عنابي'], ['sepia', '#6f4e2f', 'بني ورقي']].map(([k, c, n]) => `<span class="swatch${store.get('theme', 'green') === k ? ' on' : ''}" data-th="${k}" title="${n}" style="background:${c}"></span>`).join('')}</div>`)}
         ${row('خلفية القراءة', 'لون الورق في المصحف النصي وحول صفحات المصحف', readBgSwatches('stBg'))}
         ${row('الوضع الليلي', 'خلفية داكنة مريحة للعين في الليل', sw('stNight', night))}
         ${row('أسود تماماً في الوضع الليلي', 'أشد سواداً، مناسب للشاشات الحديثة وللقراءة في الظلام', sw('stBlack', store.get('black', false)))}
