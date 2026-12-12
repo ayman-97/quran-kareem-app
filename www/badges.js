@@ -96,6 +96,7 @@
     }
     return { prayFull: full, prayBest: best, fajr, prayers, onTime, onTimeBest: oBest };
   }
+  window.prayStatsAll = prayStats;
   function stats() {
     const h = wird.history || {};
     const days = Object.keys(h).sort();

@@ -1342,3 +1342,20 @@ body.night #textPages.nocol .qflow .ay,body.night #textPages.nocol .qflow .qge,b
 .dl-st{font-size:13px;color:var(--muted);min-width:90px}
 .pr-dbg{margin-top:10px}
 .pr-dbg pre{font-size:11px;line-height:1.5;max-height:260px;overflow:auto;background:var(--bg2,#f4f1e8);padding:8px;border-radius:8px;white-space:pre-wrap;word-break:break-all;text-align:left}
+/* الإحصاءات الشاملة */
+.st-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+.st-tabs button{border-radius:99px;padding:6px 14px;font-size:14px}
+.st-tabs button.on{background:var(--green2);color:#fff;border-color:var(--green2)}
+.st-sec{margin-bottom:18px}
+.st-sec h3{display:flex;align-items:center;gap:6px;margin:6px 0 8px;color:var(--green2);font-size:18px}
+.st-sec h3 .ico{color:var(--gold)}
+.st-today{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.st-today .box,.stats-cards .box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.st-today .v{font-family:var(--quran);font-size:28px;color:var(--green2);font-weight:bold;line-height:1.2}
+.st-today .k{font-size:12px;color:var(--muted)}
+.st-today small,.stats-cards small{font-size:.55em;color:var(--muted);font-weight:normal}
+.stats-cards .s,.st-today .s{font-size:11px;color:var(--gold);margin-top:2px}
+.st-lbl{color:var(--muted);font-size:13px;margin-bottom:4px}
+.chart .b.two{position:relative;background:linear-gradient(180deg,var(--gold2),var(--gold));overflow:hidden}
+.chart .b.two i{position:absolute;left:0;right:0;bottom:0;background:var(--green3)}
+@media (max-width:700px){.st-today{grid-template-columns:repeat(3,1fr)}.stats-cards{grid-template-columns:repeat(2,1fr)}}

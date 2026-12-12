@@ -103,7 +103,7 @@
       const done = items.filter((_, j) => remaining(k, j) === 0).length;
       $('#adhkarHead .bar i').style.width = (done / items.length * 100) + '%';
       $('#adhkarHead .lbl').textContent = `أنجزت ${AR(done)} من ${AR(items.length)}`;
-      if (done === items.length) { toast(`أتممت ${ADHKAR[k].name}، تقبّل الله منك`); beep(660, 0.25); if (!prog[k + '_c']) { prog[k + '_c'] = 1; saveProg(); store.set('adhkarDone', store.get('adhkarDone', 0) + 1); if (window.checkBadges) setTimeout(() => checkBadges(false), 1500); } }
+      if (done === items.length) { toast(`أتممت ${ADHKAR[k].name}، تقبّل الله منك`); beep(660, 0.25); if (!prog[k + '_c']) { prog[k + '_c'] = 1; saveProg(); store.set('adhkarDone', store.get('adhkarDone', 0) + 1); { const D = store.get('adhkarDays', {}), dk = dayKey(new Date()); D[dk] = D[dk] || {}; D[dk][k] = 1; store.set('adhkarDays', D); } if (window.checkBadges) setTimeout(() => checkBadges(false), 1500); } }
       else {
         const next = [...$$('#adhkarBody .dk')].find((c) => !c.classList.contains('done'));
         if (next) setTimeout(() => next.scrollIntoView({ behavior: 'smooth', block: 'center' }), 250);
@@ -143,6 +143,7 @@
     ts.count++;
     const p = phraseText();
     ts.today[p] = (ts.today[p] || 0) + 1;
+    { const D = store.get('tasDays', {}), dk = dayKey(new Date()); D[dk] = (D[dk] || 0) + 1; store.set('tasDays', D); }
     ts.total[p] = (ts.total[p] || 0) + 1;
     tsSave();
     $('#tsCount').textContent = AR(ts.count);

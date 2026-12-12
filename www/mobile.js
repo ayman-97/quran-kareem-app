@@ -78,11 +78,6 @@
       if (cur !== 'home') { showView('home'); return; }
       App.minimizeApp();
     });
-    // أيقونة التطبيق بلون البرنامج المختار: تُطبَّق عند الخروج من التطبيق (تغييرها والتطبيق ظاهر قد يغلقه في بعض الهواتف)
-    App.addListener('pause', () => {
-      const th = store.get('theme', 'green');
-      if (PW && PW.setIcon && store.get('iconTheme', 'green') !== th) PW.setIcon({ theme: th }).then((r) => store.set('iconTheme', (r && r.theme) || th)).catch(() => {});
-    });
     App.addListener('resume', () => { schedule(); if (window.renderHome && body.dataset.view === 'home') renderHome(); });
   }
 
@@ -112,6 +107,9 @@
   // نسخة التطبيق: github (التحديث الذاتي) أو play (متجر Google Play: التحديث من المتجر)
   let STORE = '';
   if (PW) PW.status().then((r) => { STORE = r.store || ''; }).catch(() => {});
+  // أيقونة التطبيق بلون البرنامج: يُحفظ اللون عند اختياره، ويطبّقه أندرويد عند الخروج من التطبيق
+  window.mobileIconTheme = (t) => { if (PW && PW.setIcon) PW.setIcon({ theme: t || 'green' }).catch(() => {}); };
+  window.mobileIconTheme(store.get('theme', 'green'));
   window.appStore = () => STORE;
   const NAMES = { fajr: 'الفجر', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' };
   const PR = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];

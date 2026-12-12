@@ -25,7 +25,7 @@
     ['seerah', 'scroll-text', 'السيرة النبوية', 'من المولد إلى الوفاة مع الآيات المتصلة بكل حدث'],
     ['@search', 'search', 'البحث في القرآن', 'ابحث عن أي كلمة مع إحصاءات ورودها'],
     ['@marks', 'bookmark', 'العلامات والملاحظات', 'صفحاتك المحفوظة وفوائدك المكتوبة'],
-    ['@stats', 'chart-column', 'إحصاءات القراءة', 'وردك اليومي وختماتك وأيامك المتتالية'],
+    ['@stats', 'chart-column', 'الإحصاءات', 'القراءة والصلاة والأذكار والتسبيح والاستماع في مكان واحد'],
     ['badges', 'star', 'أوسمتي وإنجازاتي', 'أوسمة تكسبها بالمداومة والحفظ والذكر'],
     ['@tasbeeh', 'circle-dot', 'السبحة الإلكترونية', 'عدّاد للتسبيح والاستغفار'],
     ['settings', 'settings', 'الإعدادات', 'الألوان والخطوط والقارئ والتفسير']
@@ -73,7 +73,7 @@
     $('#homeRoot').innerHTML = `
       <div class="hero">
         <div class="hero-pattern"></div>
-        <img class="hero-logo" src="logo.png" alt="">
+        <img class="hero-logo" src="${(() => { const t = store.get('theme', 'green'); return t !== 'green' ? `logo-${t}.png` : 'logo.png'; })()}" alt="">
         <div class="hero-txt">
           <div class="hero-greet">${gi} ${gt}</div>
           <h1>القرآن الكريم</h1>

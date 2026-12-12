@@ -9,4 +9,11 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(PowerPlugin.class);
         super.onCreate(savedInstanceState);
     }
+
+    // عند خروج التطبيق من الشاشة: تطبيق لون الأيقونة المختار إن تغيّر
+    @Override
+    public void onStop() {
+        super.onStop();
+        PowerPlugin.applyIcon(getApplicationContext());
+    }
 }

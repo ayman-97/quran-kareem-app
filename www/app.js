@@ -680,7 +680,7 @@ function renderWird() {
     <div class="box"><div class="lbl">تعديل موضع الختمة (آخر صفحة قرأتها)</div>
       <div class="row2"><input type="number" id="wirdPos" min="0" max="603" value="${wird.pos}"><button id="wirdSet">حفظ</button></div>
       <button id="wirdHere" style="margin-top:6px">جعل الصفحة الحالية آخر ما قرأت</button></div>
-    <button id="wirdStats">📊 إحصاءات قراءتك</button>
+    <button id="wirdStats">📊 الإحصاءات</button>
     <button id="wirdReset">بدء ختمة جديدة من الفاتحة</button>`;
   $('#wirdStats').onclick = showStats;
   $('#wirdGo').onclick = () => setPage(next);
@@ -742,23 +742,56 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document
 /* ---------- statistics ---------- */
 function dayKey(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function sumDays(n) { let t = 0; const d = new Date(); for (let i = 0; i < n; i++) { t += wird.history[dayKey(d)] || 0; d.setDate(d.getDate() - 1); } return t; }
+/* الإحصاءات الشاملة: القراءة والصلاة والأذكار والتسبيح والاستماع */
+let statsTab = 'all';
 function showStats() {
-  const vals = Object.values(wird.history);
-  const total = vals.reduce((a, b) => a + b, 0);
-  const best = vals.length ? Math.max(...vals) : 0;
-  const goalDays = vals.filter((v) => v >= wird.daily).length;
-  const days = [];
-  const d = new Date(); d.setDate(d.getDate() - 29);
-  for (let i = 0; i < 30; i++) { days.push({ k: dayKey(d), day: d.getDate(), v: wird.history[dayKey(d)] || 0 }); d.setDate(d.getDate() + 1); }
-  const max = Math.max(wird.daily, ...days.map((x) => x.v), 1);
-  const card = (v, k) => `<div class="box"><div class="v">${AR(v)}</div><div class="k">${k}</div></div>`;
-  $('#statsBody').innerHTML = `
-    <div class="stats-cards">${card(todayCount(), 'صفحة اليوم')}${card(sumDays(7), 'صفحة آخر ٧ أيام')}${card(sumDays(30), 'صفحة آخر ٣٠ يوماً')}${card(total, 'مجموع الصفحات')}
-    ${card(wird.khatmas, 'ختمة مكتملة')}${card(goalDays, 'يوم أتممت فيه الورد')}${card(streak(), 'أيام متتالية الآن')}${card(best, 'أكثر صفحات في يوم')}</div>
-    <div class="lbl" style="color:var(--muted);font-size:13px;margin-bottom:4px">الصفحات المقروءة في آخر ٣٠ يوماً (المؤطَّر: يوم أتممت فيه الورد)</div>
-    <div class="chart">${days.map((x) => `<div class="col" title="${x.k}: ${x.v}"><div class="c">${x.v ? AR(x.v) : ''}</div><div class="b${x.v >= wird.daily ? ' goal' : ''}" style="height:${x.v / max * 100}%"></div></div>`).join('')}</div>
-    <div class="chart-x">${days.map((x, i) => `<span>${i % 3 === 0 || i === 29 ? AR(x.day) : ''}</span>`).join('')}</div>
-    <div class="stats-note">تُحسب الصفحة عندما تقرؤها ضمن الختمة الحالية وتنتقل منها إلى التي بعدها.</div>`;
+  const card = (v, k, sub) => `<div class="box"><div class="v">${v}</div><div class="k">${k}</div>${sub ? `<div class="s">${sub}</div>` : ''}</div>`;
+  const last = (n) => { const out = [], d = new Date(); d.setDate(d.getDate() - (n - 1)); for (let i = 0; i < n; i++) { out.push({ k: dayKey(d), day: d.getDate() }); d.setDate(d.getDate() + 1); } return out; };
+  const D30 = last(30), D7 = D30.slice(-7), tk = dayKey(new Date());
+  // رسم أعمدة لآخر ٣٠ يوماً؛ part: الجزء الملوّن من العمود (مثل الصلاة في وقتها)
+  const chart = (vals, max, goal, part) => `<div class="chart">${D30.map((x, i) => { const v = vals[i] || 0, p = part ? part[i] || 0 : 0; return `<div class="col" title="${x.k}: ${v}"><div class="c">${v ? AR(v) : ''}</div><div class="b${goal && v >= goal ? ' goal' : ''}${part ? ' two' : ''}" style="height:${Math.min(100, v / Math.max(max, 1) * 100)}%">${part && v ? `<i style="height:${p / v * 100}%"></i>` : ''}</div></div>`; }).join('')}</div>
+    <div class="chart-x">${D30.map((x, i) => `<span>${i % 3 === 0 || i === 29 ? AR(x.day) : ''}</span>`).join('')}</div>`;
+  const pct = (a, b) => (b ? AR(Math.round(a / b * 100)) + '٪' : '—');
+
+  // القراءة
+  const H = wird.history || {}, rv = D30.map((x) => H[x.k] || 0), hz = store.get('hifz', {});
+  const readVals = Object.values(H), best = readVals.length ? Math.max(...readVals) : 0;
+  // الصلاة
+  const PL = store.get('prayLog', {}), PS = window.prayStatsAll ? window.prayStatsAll() : null;
+  const pn = (k) => Object.keys(PL[k] || {}).length, po = (k) => Object.values(PL[k] || {}).filter((v) => v === 'o').length;
+  const p7 = D7.reduce((a, x) => a + pn(x.k), 0), o7 = D7.reduce((a, x) => a + po(x.k), 0), p30 = D30.reduce((a, x) => a + pn(x.k), 0), o30 = D30.reduce((a, x) => a + po(x.k), 0);
+  const full30 = D30.filter((x) => pn(x.k) >= 5).length;
+  const SN = window.sunnahStats ? sunnahStats() : { duha: 0, witr: 0, snFull: 0 };
+  // الأذكار والتسبيح
+  const AD = store.get('adhkarDays', {}), TD = store.get('tasDays', {}), LD = store.get('listenDays', {});
+  const an = (k) => Object.keys(AD[k] || {}).length, adh30 = D30.reduce((a, x) => a + an(x.k), 0);
+  const sabah30 = D30.filter((x) => (AD[x.k] || {}).sabah).length, masa30 = D30.filter((x) => (AD[x.k] || {}).masa).length;
+  const ts = store.get('tasbeeh', {}), tsTotal = Object.values(ts.total || {}).reduce((a, b) => a + b, 0);
+  const ad0 = Object.keys(AD).sort()[0], logSince = ad0 ? ad0 : tk;
+  const lmin = (k) => Math.round((LD[k] || 0) / 60);
+  const MF = window.maarifaStats ? maarifaStats() : null;
+  const earned = Object.keys(store.get('badgesEarned', {})).length;
+
+  const sec = (id, title, ico, body) => `<section class="st-sec" data-sec="${id}"><h3>${ic(ico)} ${title}</h3>${body}</section>`;
+  const today = `<div class="st-today">${card(`${AR(todayCount())}<small>/${AR(wird.daily)}</small>`, 'صفحات اليوم')}${card(`${AR(pn(tk))}<small>/٥</small>`, 'صلوات اليوم', po(tk) ? `${AR(po(tk))} في وقتها` : '')}${card(AR(an(tk)), 'أذكار أتممتها اليوم')}${card(AR(TD[tk] || 0), 'تسبيحة اليوم')}${card(AR(lmin(tk)), 'دقيقة استماع اليوم')}</div>`;
+  const html = `
+    <div class="st-tabs">${[['all', 'الكل'], ['read', 'القراءة'], ['pray', 'الصلاة'], ['adhkar', 'الأذكار والتسبيح'], ['more', 'أخرى']].map(([k, n]) => `<button data-st="${k}" class="${statsTab === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+    ${sec('today', 'يومك', 'sun', today)}
+    ${sec('read', 'القراءة', 'book-open', `<div class="stats-cards">${card(AR(sumDays(7)), 'صفحة آخر ٧ أيام')}${card(AR(sumDays(30)), 'صفحة آخر ٣٠ يوماً')}${card(AR(readVals.reduce((a, b) => a + b, 0)), 'مجموع الصفحات')}${card(AR(wird.khatmas || 0), 'ختمة مكتملة')}
+      ${card(AR(readVals.filter((v) => v >= wird.daily).length), 'يوم أتممت فيه الورد')}${card(AR(streak()), 'أيام متتالية الآن')}${card(AR(best), 'أكثر صفحات في يوم')}${card(AR(Object.keys(hz).length), 'صفحة محفوظة')}</div>
+      <div class="st-lbl">الصفحات المقروءة في آخر ٣٠ يوماً (المؤطَّر: يوم أتممت فيه الورد)</div>${chart(rv, Math.max(wird.daily, ...rv, 1), wird.daily)}`)}
+    ${sec('pray', 'الصلاة', 'clock', `<div class="stats-cards">${card(`${AR(p7)}<small>/٣٥</small>`, 'صلاة آخر ٧ أيام', `${pct(o7, p7)} في وقتها`)}${card(`${AR(p30)}<small>/١٥٠</small>`, 'صلاة آخر ٣٠ يوماً', `${pct(o30, p30)} في وقتها`)}${card(AR(full30), 'يوماً صلّيت فيه الخمس', 'آخر ٣٠ يوماً')}${card(AR(PS ? PS.prayBest : 0), 'أطول سلسلة أيام كاملة')}
+      ${card(AR(PS ? PS.fajr : 0), 'مرة صلّيت الفجر')}${card(AR(PS ? PS.onTime : 0), 'صلاة في أول وقتها')}${card(AR(SN.duha), 'مرة صلّيت الضحى')}${card(AR(SN.witr), 'مرة أوترت')}</div>
+      <div class="st-lbl">الصلوات المسجّلة في آخر ٣٠ يوماً (الجزء الأغمق: في وقتها، والمؤطَّر: الخمس كاملة)</div>${chart(D30.map((x) => pn(x.k)), 5, 5, D30.map((x) => po(x.k)))}`)}
+    ${sec('adhkar', 'الأذكار والتسبيح', 'circle-dot', `<div class="stats-cards">${card(AR(store.get('adhkarDone', 0)), 'مجموع الأذكار التي أتممتها')}${card(AR(adh30), 'أذكار آخر ٣٠ يوماً')}${card(`${AR(sabah30)}<small>/٣٠</small>`, 'يوماً قرأت أذكار الصباح')}${card(`${AR(masa30)}<small>/٣٠</small>`, 'يوماً قرأت أذكار المساء')}
+      ${card(AR(tsTotal), 'مجموع التسبيح')}${card(AR(D7.reduce((a, x) => a + (TD[x.k] || 0), 0)), 'تسبيحة آخر ٧ أيام')}</div>
+      <div class="st-lbl">الأذكار التي أتممتها في آخر ٣٠ يوماً</div>${chart(D30.map((x) => an(x.k)), Math.max(3, ...D30.map((x) => an(x.k))))}
+      <div class="stats-note">التسجيل اليومي للأذكار والتسبيح بدأ من ${new Intl.DateTimeFormat('ar', { day: 'numeric', month: 'long' }).format(new Date(logSince))}، وما قبله محسوب في المجموع فقط.</div>`)}
+    ${sec('more', 'الاستماع والتعلّم', 'headphones', `<div class="stats-cards">${card(AR(Math.floor(store.get('listenSec', 0) / 60)), 'دقيقة استماع للقرآن')}${card(AR(D7.reduce((a, x) => a + lmin(x.k), 0)), 'دقيقة استماع آخر ٧ أيام')}${MF ? card(`${AR(MF.mfDone)}<small>/${AR(MF.mfTotal)}</small>`, 'درساً في «اعرف ربك»') : ''}${card(AR(earned), 'وساماً حصلت عليه')}</div>`)}`;
+  $('#statsBody').innerHTML = html;
+  const filt = () => $$('#statsBody .st-sec').forEach((s) => s.classList.toggle('hidden', statsTab !== 'all' && s.dataset.sec !== statsTab && !(s.dataset.sec === 'today' && statsTab === 'all')));
+  filt();
+  $$('#statsBody [data-st]').forEach((b) => (b.onclick = () => { statsTab = b.dataset.st; $$('#statsBody [data-st]').forEach((x) => x.classList.toggle('on', x === b)); filt(); }));
   $('#statsOverlay').classList.remove('hidden');
 }
 $('#statsClose').onclick = () => $('#statsOverlay').classList.add('hidden');
@@ -774,6 +807,10 @@ function syncTitleBar() {
 function applyTheme(t) {
   if (t && t !== 'green') document.body.dataset.theme = t; else delete document.body.dataset.theme;
   store.set('theme', t || 'green'); syncTitleBar();
+  // شعار التطبيق داخل البرنامج بلون البرنامج المختار
+  const lg = t && t !== 'green' ? `logo-${t}.png` : 'logo.png';
+  document.querySelectorAll('img.logo-img, img.hero-logo').forEach((im) => { if (im.getAttribute('src') !== lg) im.setAttribute('src', lg); });
+  if (window.mobileIconTheme) window.mobileIconTheme(t || 'green');
 }
 applyTheme(store.get('theme', 'green'));
 
@@ -862,7 +899,7 @@ function refreshSurahMeta() {
 }
 
 /* listening time (for statistics and badges) */
-setInterval(() => { if (!audio.paused && audio.src) store.set('listenSec', store.get('listenSec', 0) + 10); }, 10000);
+setInterval(() => { if (!audio.paused && audio.src) { store.set('listenSec', store.get('listenSec', 0) + 10); const D = store.get('listenDays', {}), dk = dayKey(new Date()); D[dk] = (D[dk] || 0) + 10; store.set('listenDays', D); } }, 10000);
 /* reading background */
 function applyReadBg(v) { if (v && v !== 'cream') document.body.dataset.rbg = v; else delete document.body.dataset.rbg; store.set('readBg', v || 'cream'); }
 applyReadBg(store.get('readBg', 'cream'));

@@ -97,21 +97,29 @@ public class PowerPlugin extends Plugin {
         } catch (Exception e) { call.reject(e.getMessage()); }
     }
 
-    /* تغيير أيقونة التطبيق: تفعيل الاسم البديل للون المختار وتعطيل غيره */
+    /* أيقونة التطبيق بلون البرنامج: يُحفظ اللون المطلوب الآن، ويُطبَّق عند خروج التطبيق من الشاشة (MainActivity.onStop)
+       لأن تغيير الأيقونة والتطبيق ظاهر قد يغلقه في بعض الهواتف */
+    static final String[][] ICONS = { {"green", "IconGreen"}, {"blue", "IconBlue"}, {"burgundy", "IconBurgundy"}, {"sepia", "IconSepia"} };
     @PluginMethod
     public void setIcon(PluginCall call) {
         String k = call.getString("theme", "green");
-        String[][] all = { {"green", "IconGreen"}, {"blue", "IconBlue"}, {"burgundy", "IconBurgundy"}, {"sepia", "IconSepia"} };
-        boolean known = false; for (String[] a : all) if (a[0].equals(k)) known = true;
+        boolean known = false; for (String[] a : ICONS) if (a[0].equals(k)) known = true;
         if (!known) k = "green";
-        android.content.pm.PackageManager pm = getContext().getPackageManager();
-        String pkg = getContext().getPackageName();
+        getContext().getSharedPreferences("app_icon", android.content.Context.MODE_PRIVATE).edit().putString("want", k).commit();
+        JSObject r = new JSObject(); r.put("theme", k); call.resolve(r);
+    }
+    static void applyIcon(android.content.Context ctx) {
         try {
+            android.content.SharedPreferences sp = ctx.getSharedPreferences("app_icon", android.content.Context.MODE_PRIVATE);
+            String want = sp.getString("want", "green"), have = sp.getString("have", "green");
+            if (want.equals(have)) return;
+            android.content.pm.PackageManager pm = ctx.getPackageManager();
+            String pkg = ctx.getPackageName();
             // المطلوب أولاً ثم تعطيل الباقي، حتى لا يبقى التطبيق بلا أيقونة لحظة
-            for (String[] a : all) if (a[0].equals(k)) pm.setComponentEnabledSetting(new android.content.ComponentName(pkg, "com.ayman.qurankareem." + a[1]), android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED, android.content.pm.PackageManager.DONT_KILL_APP);
-            for (String[] a : all) if (!a[0].equals(k)) pm.setComponentEnabledSetting(new android.content.ComponentName(pkg, "com.ayman.qurankareem." + a[1]), android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED, android.content.pm.PackageManager.DONT_KILL_APP);
-            JSObject r = new JSObject(); r.put("theme", k); call.resolve(r);
-        } catch (Exception e) { call.reject(e.getMessage()); }
+            for (String[] a : ICONS) if (a[0].equals(want)) pm.setComponentEnabledSetting(new android.content.ComponentName(pkg, "com.ayman.qurankareem." + a[1]), android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED, android.content.pm.PackageManager.DONT_KILL_APP);
+            for (String[] a : ICONS) if (!a[0].equals(want)) pm.setComponentEnabledSetting(new android.content.ComponentName(pkg, "com.ayman.qurankareem." + a[1]), android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED, android.content.pm.PackageManager.DONT_KILL_APP);
+            sp.edit().putString("have", want).commit();
+        } catch (Exception ignored) {}
     }
 
     @PluginMethod
