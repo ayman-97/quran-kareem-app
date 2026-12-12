@@ -20,6 +20,14 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 /* استثناء التطبيق من تحسين البطارية حتى لا يؤخّر النظام تنبيه الأذان */
 @CapacitorPlugin(name = "Power")
 public class PowerPlugin extends Plugin {
+    private static PowerPlugin live;
+    @Override
+    public void load() { live = this; }
+    /* من PrayedReceiver: إبلاغ التطبيق فوراً إن كان يعمل */
+    static void notifyPrayed(org.json.JSONObject e) {
+        try { PowerPlugin p = live; if (p != null) p.notifyListeners("prayed", JSObject.fromJSONObject(e), true); } catch (Exception ignored) {}
+    }
+
     @PluginMethod
     public void status(PluginCall call) {
         JSObject r = new JSObject();

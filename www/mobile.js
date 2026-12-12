@@ -224,13 +224,33 @@
       } catch {}
     };
     // «صلّيت» من الإشعار دون فتح التطبيق: تُسجَّل هنا بوقت الضغط عند فتح التطبيق أو العودة إليه
-    const takePrayed = async (noSched) => {
-      try {
-        const r = await PW.takePrayed(); let n = 0;
-        for (const e of (r && r.items) || []) if (e.pk && window.markPrayed) { window.markPrayed(e.pk, e.day, e.at); n++; }
-        if (n && !noSched) schedule();
-      } catch {}
+    const PRN = { fajr: 'الفجر', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' };
+    let taking = null;
+    const takePrayed = (noSched) => taking || (taking = takeNow(noSched).finally(() => { taking = null; }));
+    const takeNow = async (noSched) => {
+      let pend = [];
+      try { pend = JSON.parse(localStorage.getItem('k_prPending') || '[]'); } catch {}
+      try { const r = await PW.takePrayed(); pend = pend.concat((r && r.items) || []); } catch (e) { console.log('takePrayed error', e); }
+      if (pend.length) {
+        localStorage.setItem('k_prPending', JSON.stringify(pend)); // تُحفظ أولاً حتى لا تضيع إن تعذّر التسجيل
+        const rest = [], done = []; let why = '';
+        for (const e of pend) {
+          try {
+            if (!e || !e.pk) continue;
+            if (!window.markPrayed) throw new Error('لم يجهز قسم الصلاة');
+            window.markPrayed(e.pk, e.day, e.at); done.push(PRN[e.pk] || e.pk);
+          } catch (err) { rest.push(e); why = (err && err.message) || String(err); }
+        }
+        localStorage.setItem('k_prPending', JSON.stringify(rest));
+        if (done.length) {
+          toast(`سُجّلت صلاة ${[...new Set(done)].join(' و')} ✓`);
+          if (window.renderHome && document.body.dataset.view === 'home') renderHome();
+          if (!noSched) schedule();
+        }
+        if (rest.length) { toast('تعذّر تسجيل الصلاة من الإشعار: ' + why); setTimeout(() => takePrayed(), 4000); }
+      }
     };
+    try { PW.addListener('prayed', () => setTimeout(() => takePrayed(), 300)); } catch {}
     window.mobileTakePrayed = takePrayed;
     document.addEventListener('visibilitychange', () => { if (!document.hidden) takePrayed(); });
     setTimeout(takePrayed, 1500);

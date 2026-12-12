@@ -23,6 +23,7 @@ public class PrayedReceiver extends BroadcastReceiver {
     public void onReceive(Context ctx, Intent in) {
         int nid = in.getIntExtra("nid", -1);
         NotificationManagerCompat nm = NotificationManagerCompat.from(ctx);
+        boolean ok = false;
         try {
             JSONObject ex = new JSONObject(in.getStringExtra("src")).optJSONObject("extra");
             if (ex == null) ex = new JSONObject();
@@ -33,7 +34,8 @@ public class PrayedReceiver extends BroadcastReceiver {
                 JSONObject e = new JSONObject();
                 e.put("pk", pk); e.put("day", day); e.put("at", System.currentTimeMillis());
                 q.put(e);
-                sp.edit().putString("q", q.toString()).commit();
+                ok = sp.edit().putString("q", q.toString()).commit();
+                PowerPlugin.notifyPrayed(e); // إن كان التطبيق يعمل في الخلفية: يُسجَّل فوراً
             }
             JSONArray cx = ex.optJSONArray("cx");
             if (cx != null) {
@@ -55,6 +57,6 @@ public class PrayedReceiver extends BroadcastReceiver {
             }
         } catch (Exception ignored) {}
         if (nid >= 0) nm.cancel(nid);
-        try { Toast.makeText(ctx, "تقبّل الله منك ✓", Toast.LENGTH_SHORT).show(); } catch (Exception ignored) {}
+        try { Toast.makeText(ctx, ok ? "تقبّل الله منك ✓" : "تعذّر قراءة الصلاة من الإشعار؛ افتح التطبيق وسجّلها منه", ok ? Toast.LENGTH_SHORT : Toast.LENGTH_LONG).show(); } catch (Exception ignored) {}
     }
 }
