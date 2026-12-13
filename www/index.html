@@ -447,8 +447,13 @@
     <div class="vid-sec"><b>الآيات <span id="vidRangeN" class="vr-n"></span></b><div id="vidRanges" class="vranges"></div>
       <button type="button" id="vidAdd" class="vchip">＋ آيات من سورة أخرى</button>
       <div id="vidAddBox" class="vr-add hidden"><select id="vidAddS"></select><label>من <select id="vidAddA1"></select></label><label>إلى <select id="vidAddA2"></select></label><button type="button" id="vidAddOk" class="vchip on">إضافة</button></div></div>
-    <div class="vid-sec"><b>مصدر الخلفية</b><div class="vchips" id="vidSrc"><button type="button" class="vchip" data-vs="theme">قالب جاهز</button><button type="button" class="vchip" data-vs="image">صورة من الجهاز</button><button type="button" class="vchip" data-vs="video">فيديو من الجهاز</button></div>
+    <div class="vid-sec"><b>مصدر الخلفية</b><div class="vchips" id="vidSrc"><button type="button" class="vchip" data-vs="theme">قالب جاهز</button><button type="button" class="vchip" data-vs="scene">مشهد مرسوم بمعنى الآية</button><button type="button" class="vchip" data-vs="image">صورة من الجهاز</button><button type="button" class="vchip" data-vs="video">فيديو من الجهاز</button></div>
       <input type="file" id="vidImgIn" accept="image/*" class="hidden"><input type="file" id="vidVidIn" accept="video/*" class="hidden"></div>
+    <div id="vidSceneBox" class="hidden">
+      <div class="vid-sec"><b>المشهد</b><div class="vsc-grid" id="vidScene"></div><button type="button" id="vidSceneMore" class="vchip"></button><p class="vsc-hint" id="vidSceneHint"></p></div>
+      <div class="vid-sec"><b>شدة الحركة</b><div class="vchips" id="vidSMot"></div></div>
+      <div class="vid-sec vsc-opts"><label><input type="checkbox" id="vidSDim"> تعتيم خلف النص</label><label><input type="checkbox" id="vidSMorph"> الكلمة تتحول إلى الرسم</label></div>
+    </div>
     <div id="vidThemeBox"><div class="vid-sec"><b>الخلفية</b><div class="vsws" id="vidTheme"></div></div>
     <div class="vid-sec"><b>الزخرفة</b><div class="vchips" id="vidPat"></div></div></div>
     <div id="vidMediaBox" class="vid-media hidden">
@@ -526,6 +531,7 @@
 <script src="growth.js"></script>
 <script src="mobile.js"></script>
 <script src="lib/mp4-muxer.js"></script>
+<script src="scenes.js"></script>
 <script src="extras.js"></script>
 <script src="qrcode.js"></script>
 <script src="salah.js"></script>
