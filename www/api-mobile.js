@@ -258,7 +258,7 @@
     async fetchJson(url) {
       try {
         if (native && P('CapacitorHttp')) {
-          const r = await P('CapacitorHttp').get({ url, responseType: 'json', connectTimeout: 20000, readTimeout: 60000 });
+          const r = await P('CapacitorHttp').get({ url, responseType: 'json', connectTimeout: 20000, readTimeout: 60000, headers: /wikimedia\.org\//.test(url) ? { 'User-Agent': 'QuranKareemApp/1.0 (https://github.com/ayman-97/quran-kareem-app)' } : {} });
           if (r.status < 200 || r.status >= 300) throw new Error('HTTP ' + r.status);
           return { ok: true, data: typeof r.data === 'string' ? JSON.parse(r.data) : r.data };
         }
@@ -266,10 +266,29 @@
         return { ok: true, data: await r.json() };
       } catch (e) { return err(e); }
     },
+    // جزء من ملف (Range) مع حجم الملف الكلي
+    async fetchRange(url, a, b) {
+      try {
+        const H = { Range: `bytes=${Math.floor(a)}-${Math.floor(b)}` };
+        let data, cr = '', status;
+        if (native && P('CapacitorHttp')) {
+          const r = await P('CapacitorHttp').get({ url, headers: H, responseType: 'blob', connectTimeout: 20000, readTimeout: 120000 });
+          status = r.status; if (status < 200 || status >= 300) throw new Error('HTTP ' + status);
+          data = String(r.data).replace(/^data:[^,]*,/, '');
+          for (const k in r.headers || {}) if (k.toLowerCase() === 'content-range') cr = r.headers[k];
+        } else {
+          const r = await fetch(url, { headers: H }); status = r.status; if (!r.ok) throw new Error('HTTP ' + status);
+          cr = r.headers.get('content-range') || '';
+          const bl = await r.blob(); data = await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.readAsDataURL(bl); });
+        }
+        const m = /\/(\d+)/.exec(cr);
+        return { ok: true, data, total: m ? +m[1] : 0, partial: status === 206 };
+      } catch (e) { return err(e); }
+    },
     async fetchBin(url) {
       try {
         if (native && P('CapacitorHttp')) {
-          const r = await P('CapacitorHttp').get({ url, responseType: 'blob', connectTimeout: 20000, readTimeout: 120000 });
+          const r = await P('CapacitorHttp').get({ url, responseType: 'blob', connectTimeout: 20000, readTimeout: 120000, headers: /wikimedia\.org\//.test(url) ? { 'User-Agent': 'QuranKareemApp/1.0 (https://github.com/ayman-97/quran-kareem-app)' } : {} });
           if (r.status < 200 || r.status >= 300) throw new Error('HTTP ' + r.status);
           return { ok: true, data: String(r.data).replace(/^data:[^,]*,/, '') };
         }

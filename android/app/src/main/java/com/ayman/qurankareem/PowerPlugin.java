@@ -122,7 +122,7 @@ public class PowerPlugin extends Plugin {
         } catch (Exception ignored) {}
     }
 
-    /* حفظ الفيديو في معرض الهاتف: مجلد Movies/القرآن الكريم (أندرويد ١٠ فما فوق، بلا أذونات) */
+    /* حفظ الفيديو أو الصورة في معرض الهاتف: Movies/القرآن الكريم أو Pictures/القرآن الكريم (أندرويد ١٠ فما فوق، بلا أذونات) */
     @PluginMethod
     public void saveVideo(PluginCall call) {
         String path = call.getString("path"), name = call.getString("name", "quran.mp4"), mime = call.getString("mime", "video/mp4");
@@ -135,16 +135,17 @@ public class PowerPlugin extends Plugin {
             android.content.ContentValues v = new android.content.ContentValues();
             v.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, name);
             v.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, mime);
-            v.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_MOVIES + "/القرآن الكريم");
+            boolean img = mime.startsWith("image/");
+            v.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, (img ? android.os.Environment.DIRECTORY_PICTURES : android.os.Environment.DIRECTORY_MOVIES) + "/القرآن الكريم");
             v.put(android.provider.MediaStore.MediaColumns.IS_PENDING, 1);
-            uri = cr.insert(android.provider.MediaStore.Video.Media.getContentUri(android.provider.MediaStore.VOLUME_EXTERNAL_PRIMARY), v);
+            uri = cr.insert(img ? android.provider.MediaStore.Images.Media.getContentUri(android.provider.MediaStore.VOLUME_EXTERNAL_PRIMARY) : android.provider.MediaStore.Video.Media.getContentUri(android.provider.MediaStore.VOLUME_EXTERNAL_PRIMARY), v);
             if (uri == null) throw new Exception("insert");
             try (java.io.InputStream in = new java.io.FileInputStream(src); java.io.OutputStream out = cr.openOutputStream(uri)) {
                 byte[] b = new byte[65536]; int n; while ((n = in.read(b)) > 0) out.write(b, 0, n);
             }
             v.clear(); v.put(android.provider.MediaStore.MediaColumns.IS_PENDING, 0);
             cr.update(uri, v, null, null);
-            JSObject r = new JSObject(); r.put("where", "Movies/القرآن الكريم"); call.resolve(r);
+            JSObject r = new JSObject(); r.put("where", (img ? "Pictures" : "Movies") + "/القرآن الكريم"); call.resolve(r);
         } catch (Exception e) {
             if (uri != null) try { cr.delete(uri, null, null); } catch (Exception ignored) {}
             call.reject(String.valueOf(e.getMessage()));

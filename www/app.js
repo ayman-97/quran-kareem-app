@@ -312,15 +312,21 @@ async function getJson(url) {
   if (window.api.fetchJson) { const r = await window.api.fetchJson(url); if (!r || !r.ok) throw new Error('net'); return r.data; }
   const r = await window.api.fetchBin(url); if (!r || !r.ok) throw new Error('net'); return JSON.parse(new TextDecoder().decode(b64Buf(r.data)));
 }
-async function surahTimings(sr, s) {
-  const k = srcKey(sr) + ':' + s; if (tmMem[k]) return tmMem[k];
-  try { const c = JSON.parse(localStorage.getItem('qtm:' + k) || 'null'); if (c && c.u) return (tmMem[k] = c); } catch {}
-  const t = {}; let u;
+async function surahTimings(sr, s, needW) {
+  const k = srcKey(sr) + ':' + s, okC = (c) => c && c.u && !(needW && sr.k === 'q' && !c.w);
+  if (okC(tmMem[k])) return tmMem[k];
+  try { const c = JSON.parse(localStorage.getItem('qtm:' + k) || 'null'); if (okC(c)) return (tmMem[k] = c); } catch {}
+  const t = {}, w = {}; let u;
   if (sr.k === 'q') {
     const j = await getJson(`https://api.qurancdn.com/api/qdc/audio/reciters/${sr.id}/audio_files?chapter=${s}&segments=true`); // التوقيت لا يأتي إلا مع segments=true
     const f = ((j && j.audio_files) || [])[0];
     if (!f || !/^https:\/\/download\.quranicaudio\.com\//.test(f.audio_url || '') || !Array.isArray(f.verse_timings) || !f.verse_timings.length) throw new Error('timings');
-    for (const v of f.verse_timings) { const a = +String(v.verse_key).split(':')[1]; if (a) t[a] = [+v.timestamp_from, +v.timestamp_to]; }
+    for (const v of f.verse_timings) {
+      const a = +String(v.verse_key).split(':')[1]; if (!a) continue;
+      t[a] = [+v.timestamp_from, +v.timestamp_to];
+      // توقيت كل كلمة: [رقم الكلمة، البداية] بالملّي ثانية من أول الملف
+      if (Array.isArray(v.segments)) w[a] = v.segments.filter((g) => Array.isArray(g) && g.length >= 3).map((g) => (g.length >= 4 ? [+g[0], +g[2]] : [+g[0], +g[1]]));
+    }
     u = f.audio_url;
   } else {
     const R = (await mqReads()).find((x) => x.id === sr.id); if (!R) throw new Error('reciter');
@@ -332,10 +338,13 @@ async function surahTimings(sr, s) {
     u = R.u + p3(s) + '.mp3';
   }
   if (!t[1]) throw new Error('timings');
-  const c = { u, t };
+  const c = sr.k === 'q' ? { u, t, w } : { u, t };
   try { localStorage.setItem('qtm:' + k, JSON.stringify(c)); } catch {}
   return (tmMem[k] = c);
 }
+window.reciteSrc = (ed) => srcOf(ed);
+window.surahTimings = surahTimings;
+window.mqReadsList = () => mqReads();
 audio.addEventListener('loadedmetadata', () => { if (pendingSeek != null) { try { audio.currentTime = pendingSeek; } catch {} pendingSeek = null; } });
 function setSrc(url, at) { pendingSeek = at || null; audio.src = url; audio.play().catch(() => {}); }
 async function startVerse(it, i) {
