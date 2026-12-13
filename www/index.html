@@ -450,8 +450,10 @@
     <div class="vid-sec"><b>مصدر الخلفية</b><div class="vchips" id="vidSrc"><button type="button" class="vchip" data-vs="theme">قالب جاهز</button><button type="button" class="vchip" data-vs="scene">مشهد مرسوم بمعنى الآية</button><button type="button" class="vchip" data-vs="image">صورة من الجهاز</button><button type="button" class="vchip" data-vs="video">فيديو من الجهاز</button></div>
       <input type="file" id="vidImgIn" accept="image/*" class="hidden"><input type="file" id="vidVidIn" accept="video/*" class="hidden"></div>
     <div id="vidSceneBox" class="hidden">
-      <div class="vid-sec"><b>المشهد</b><div class="vsc-grid" id="vidScene"></div><button type="button" id="vidSceneMore" class="vchip"></button><p class="vsc-hint" id="vidSceneHint"></p></div>
+      <div class="vid-sec"><b>المشهد</b><div class="vsc-grid" id="vidScene"></div><button type="button" id="vidSceneMore" class="vchip"></button><p class="vsc-hint" id="vidSceneHint"></p><p class="vsc-hint">اضغط مطوّلاً على أي مشهد لتراه متحركاً.</p></div>
+      <div class="vid-sec"><b>قوة الربط بالمعنى</b><div class="vchips" id="vidSLink"></div><p class="vsc-hint" id="vidSLinkHint"></p></div>
       <div class="vid-sec"><b>شدة الحركة</b><div class="vchips" id="vidSMot"></div></div>
+      <div id="vidScPrev" class="vsc-prev hidden"><div class="vsc-prev-in"><canvas id="vidScPrevCv"></canvas><b id="vidScPrevName"></b><span>المس للإغلاق</span></div></div>
       <div class="vid-sec vsc-opts"><label><input type="checkbox" id="vidSDim"> تعتيم خلف النص</label><label><input type="checkbox" id="vidSMorph"> الكلمة تتحول إلى الرسم</label></div>
     </div>
     <div id="vidThemeBox"><div class="vid-sec"><b>الخلفية</b><div class="vsws" id="vidTheme"></div></div>

@@ -249,7 +249,7 @@
   const VSUB = { none: 'بلا', tafsir: 'تفسير مختصر', en: 'ترجمة إنجليزية' };
   const VTR = { fade: 'تلاشٍ', slide: 'انزلاق', zoom: 'تكبير', none: 'بلا' };
   const VAR = { v: ['طولي ٩:١٦', 720, 1280], sq: ['مربع', 720, 720], h: ['عرضي ١٦:٩', 1280, 720] };
-  let vOpt = Object.assign({ th: 'green', pat: 'lattice', fx: 'word', src: 'theme', dim: 35, dc: 'black', tc: 'auto', grad: true, shadow: true, blur: false, mode: 'text', pos: 'center', grp: 'auto', sub: 'none', tr: 'fade', ar: 'v', fz: 100, font: 'naskh', gold: false, outline: false, box: 'none', frame: 'classic', scene: 'auto', smot: 'mid', sdim: true, smorph: true, numc: 'auto', wave: 'none', sig: '', q: '720' }, store.get('vidOpts', {}));
+  let vOpt = Object.assign({ th: 'green', pat: 'lattice', fx: 'word', src: 'theme', dim: 35, dc: 'black', tc: 'auto', grad: true, shadow: true, blur: false, mode: 'text', pos: 'center', grp: 'auto', sub: 'none', tr: 'fade', ar: 'v', fz: 100, font: 'naskh', gold: false, outline: false, box: 'none', frame: 'classic', scene: 'auto', smot: 'mid', slink: 'full', sdim: true, smorph: true, numc: 'auto', wave: 'none', sig: '', q: '720' }, store.get('vidOpts', {}));
   // خلفية من الجهاز (صورة أو فيديو) مع طبقة تعتيم
   const VDC = { black: ['أسود', '#000000'], green: ['أخضر', '#0b3a2c'], brown: ['بني', '#3b2414'], navy: ['كحلي', '#0f1c38'], white: ['أبيض', '#ffffff'] };
   const VTC = { auto: ['تلقائي', ''], white: ['أبيض', '#fff8e6'], gold: ['ذهبي', '#f1d98b'], black: ['أسود', '#141414'] };
@@ -655,7 +655,7 @@
     if (qpcPages.size) { st('جارٍ تحميل خط المصحف…'); await Promise.all([...qpcPages].map((p) => window.qpcPageFont(p).catch(() => {}))); }
     if (subK !== 'none' && !segs.some((g) => g.sub)) st('تعذّر تحميل التفسير أو الترجمة، سيُنشأ الفيديو بدونها…');
     const reciter = (VERSE_RECITERS.find((z) => z[0] === ed) || [0, ''])[1];
-    const plans = useS ? window.QScenes.plan(segs, vOpt.scene === 'auto' ? null : vOpt.scene) : null;
+    const plans = useS ? window.QScenes.plan(segs, vOpt.scene === 'auto' ? null : vOpt.scene, vOpt.slink) : null;
 
     // ٣) هندسة الشاشة
     const G = {};
@@ -1005,8 +1005,8 @@
     function drawSceneBg(t) {
       const i = planAt(t), pl = plans[i], pv = plans[i - 1], XF = 1.1;
       const p = pv && pv.id !== pl.id ? clamp((t - (pl.start - 0.5)) / XF) : 1;
-      if (p < 1) { QS.draw(x, W, H, t, pv, vOpt.smot); x.save(); x.globalAlpha = ease(p); QS.draw(x, W, H, t, pl, vOpt.smot); x.restore(); }
-      else QS.draw(x, W, H, t, pl, vOpt.smot);
+      if (p < 1) { QS.drawPlan(x, W, H, t, pv, vOpt.smot); x.save(); x.globalAlpha = ease(p); QS.drawPlan(x, W, H, t, pl, vOpt.smot); x.restore(); }
+      else QS.drawPlan(x, W, H, t, pl, vOpt.smot);
       if (vOpt.sdim !== false) {
         const a = mix(pv ? QS.dim(pv.id) : QS.dim(pl.id), QS.dim(pl.id), p), y0 = txY0 - 90 * u, y1 = txY1 + 90 * u;
         if (!bottom && mode !== 'mushaf') { // للنص المتوسط فقط؛ نمط الأسفل وصفحة المصحف لهما لوحة خاصة
@@ -1016,6 +1016,8 @@
         const f0 = H * (land ? 0.84 : 0.83); const g2 = x.createLinearGradient(0, f0, 0, H); g2.addColorStop(0, 'rgba(0,0,0,0)'); g2.addColorStop(1, `rgba(0,0,0,${a * 0.9})`); x.fillStyle = g2; x.fillRect(0, f0, W, H - f0);
         const g3 = x.createLinearGradient(0, 0, 0, H * 0.24); g3.addColorStop(0, `rgba(0,0,0,${a * 0.7})`); g3.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g3; x.fillRect(0, 0, W, H * 0.24);
       }
+      // العدّ المرئي تحت النص (أو أعلى الشاشة في نمط الأسفل)
+      if (mode !== 'mushaf') { const cy = bottom ? H * 0.3 : (txY0 + txY1) / 2; x.save(); x.globalAlpha = bottom ? 1 : 0.5; for (let k = Math.max(0, i - 1); k <= i; k++) QS.drawCount(x, W, H, t, plans[k], cy, u * (bottom ? 1 : 1.5)); x.restore(); }
     }
     // الكلمة تتحول إلى الرسم: نسخة مضيئة منها تطير نحو موضع الحدث في المشهد وتذوب فيه
     function drawMorph(sc, t) {
@@ -1248,9 +1250,28 @@
     $('#vidSceneMore').textContent = sceneAll ? 'إخفاء بقية المشاهد' : `كل المشاهد (${AR(QS.ORDER.length)})`;
     $('#vidSMot').innerHTML = Object.entries({ calm: 'هادئة', mid: 'متوسطة', live: 'حيّة' }).map(([k, n]) => `<button type="button" class="vchip${vOpt.smot === k ? ' on' : ''}" data-smot="${k}">${n}</button>`).join('');
     $('#vidSDim').checked = vOpt.sdim !== false; $('#vidSMorph').checked = vOpt.smorph !== false;
+    $('#vidSLink').innerHTML = Object.entries({ light: 'خفيف', mid: 'متوسط', full: 'كامل' }).map(([k, n]) => `<button type="button" class="vchip${(vOpt.slink || 'full') === k ? ' on' : ''}" data-slink="${k}">${n}</button>`).join('');
+    $('#vidSLinkHint').textContent = { light: 'المشهد فقط، بلا أحداث مرتبطة بالكلمات.', mid: 'المشهد، وأحداث تبدأ حين ينطق القارئ كلمتها، والكلمة تتحول إلى الرسم.', full: 'كل ما سبق، مع العدّ المرئي للأرقام، وانقسام الشاشة عند ذكر النقيضين.' }[vOpt.slink || 'full'];
     $('#vidSceneHint').textContent = vOpt.scene === 'auto' ? 'يُختار المشهد من معنى كل آية، ويتغيّر بنعومة حين يتغيّر المعنى، وتبدأ الحركة حين ينطق القارئ كلمتها.' : 'المشهد ثابت لكل الآيات، وتبدأ أحداثه حين ينطق القارئ كلمتها.';
   }
-  $('#vidScene').addEventListener('click', (e) => { const b = e.target.closest('[data-vsc]'); if (!b || vBusy) return; vOpt.scene = b.dataset.vsc; store.set('vidOpts', vOpt); sceneUi(); });
+  $('#vidScene').addEventListener('click', (e) => { const b = e.target.closest('[data-vsc]'); if (!b || vBusy) return; if (scPrevJustShown) { scPrevJustShown = false; return; } vOpt.scene = b.dataset.vsc; store.set('vidOpts', vOpt); sceneUi(); });
+  $('#vidSLink').addEventListener('click', (e) => { const b = e.target.closest('[data-slink]'); if (!b || vBusy) return; vOpt.slink = b.dataset.slink; store.set('vidOpts', vOpt); sceneUi(); });
+  /* معاينة المشهد متحركاً بالضغط المطوّل على صورته */
+  let scPrevTimer = 0, scPrevRaf = 0, scPrevJustShown = false;
+  function scPrevOpen(id) {
+    const QS = window.QScenes, box = $('#vidScPrev'), cv = $('#vidScPrevCv'), [, W0, H0] = VAR[vOpt.ar] || VAR.v, k = Math.min(300 / W0, 420 / H0);
+    cv.width = Math.round(W0 * k * 1.5); cv.height = Math.round(H0 * k * 1.5); cv.style.width = Math.round(W0 * k) + 'px'; cv.style.height = Math.round(H0 * k) + 'px';
+    $('#vidScPrevName').textContent = QS.name(id === 'auto' ? (sceneRank && sceneRank[0] ? sceneRank[0].id : 'calm') : id);
+    const pl = QS.previewPlan(id === 'auto' ? (sceneRank && sceneRank[0] ? sceneRank[0].id : 'calm') : id), x = cv.getContext('2d'), t0 = performance.now();
+    box.classList.remove('hidden');
+    const loop = () => { const t = ((performance.now() - t0) / 1000) % 6.5; QS.draw(x, cv.width, cv.height, t, pl, vOpt.smot); scPrevRaf = requestAnimationFrame(loop); };
+    cancelAnimationFrame(scPrevRaf); loop();
+  }
+  function scPrevClose() { cancelAnimationFrame(scPrevRaf); $('#vidScPrev').classList.add('hidden'); scPrevJustShown = false; }
+  $('#vidScene').addEventListener('pointerdown', (e) => { const b = e.target.closest('[data-vsc]'); if (!b) return; clearTimeout(scPrevTimer); scPrevTimer = setTimeout(() => { scPrevJustShown = true; scPrevOpen(b.dataset.vsc); }, 450); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => $('#vidScene').addEventListener(ev, () => clearTimeout(scPrevTimer)));
+  $('#vidScene').addEventListener('contextmenu', (e) => e.preventDefault());
+  $('#vidScPrev').addEventListener('click', scPrevClose);
   $('#vidSceneMore').onclick = () => { sceneAll = !sceneAll; sceneUi(); };
   $('#vidSMot').addEventListener('click', (e) => { const b = e.target.closest('[data-smot]'); if (!b || vBusy) return; vOpt.smot = b.dataset.smot; store.set('vidOpts', vOpt); sceneUi(); });
   $('#vidSDim').onchange = (e) => { vOpt.sdim = e.target.checked; store.set('vidOpts', vOpt); };

@@ -15,8 +15,8 @@
   function P(key, n) { if (!pts[key]) { const r = rnd(key.split('').reduce((a, c) => a * 31 + c.charCodeAt(0), 7)); pts[key] = Array.from({ length: n }, () => [r(), r(), r(), r()]); } return pts[key]; }
 
   // تطبيع النص العربي: حذف التشكيل والعلامات وتوحيد الألفات
-  // الرسم العثماني: الألف الخنجرية تُكتب ألفاً (السموٰت = السماوات، يغشىٰها = يغشاها)، و«الّيل» = الليل
-  const norm = (t) => String(t || '').replace(/[\u0649\u064A]\u0670/g, 'ا').replace(/\u0670/g, 'ا').replace(/[\u0610-\u061A\u064B-\u065F\u06D6-\u06ED\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/(^|\s|[وفبل])اليل/g, '$1الليل');
+  // الرسم العثماني: الألف الخنجرية تُكتب ألفاً (السموٰت = السماوات، يغشىٰها = يغشاها)، وفي آخر الكلمة ياءً (الأعمىٰ = الأعمي)، و«الّيل» = الليل
+  const norm = (t) => String(t || '').replace(/[\u0649\u064A]\u0670(?=[\u0610-\u061A\u064B-\u065F\u06D6-\u06ED\u0653\u0654\u0655]*[\u0621-\u064A])/g, 'ا').replace(/[\u0649\u064A]\u0670/g, 'ي').replace(/\u0670/g, 'ا').replace(/[\u0610-\u061A\u064B-\u065F\u06D6-\u06ED\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/(^|\s|[وفبل])اليل/g, '$1الليل');
   const PRE = ['', 'و', 'ف', 'ب', 'ل', 'ك', 'ال', 'وال', 'فال', 'بال', 'كال', 'لل', 'ول', 'وب', 'فب', 'ولل', 'فل', 'وك', 'اف', 'ا'];
   function forms(w) { const f = []; for (const p of PRE) if (w.startsWith(p) && w.length - p.length >= 2) f.push(w.slice(p.length)); return f; }
   // stem: يبدأ بها شكل من أشكال الكلمة؛ '=stem': تطابق تام؛ '~عبارة': تُبحث في النص الملصوق بلا مسافات
@@ -386,19 +386,36 @@
       palm(c, W * 0.2, H * 0.92, H * 0.16, '#0d1116', Math.sin(t * 2.2 * m) * 2); palm(c, W * 0.8, H * 0.94, H * 0.13, '#0d1116', Math.sin(t * 2.2 * m + 1) * 2);
     },
   });
+  // من الأرض إلى السماء: تبدأ الكاميرا على سطح الأرض ثم تبتعد حتى تظهر الأرض كرة صغيرة بين الكواكب
   def('cosmos', {
-    name: 'السماوات', dim: 0.25,
-    kw: [['سماوات', 1.6], ['=السماء', 0.9], ['=خلق', 0.5], ['عرش', 1.2], ['كرسي', 1.6], ['=فلك', 0.8], ['=سبع', 0.4], ['طباقا', 2], ['=يسبحون', 1.2], ['اقطار', 1.4]],
-    trig: [['سماوات', 'open'], ['سماء', 'open'], ['فلك', 'orbit']], tgt: [0.5, 0.35],
+    name: 'من الأرض إلى السماء', dim: 0.25,
+    kw: [['سماوات', 1.6], ['=السماء', 0.9], ['=خلق', 0.5], ['عرش', 1.2], ['كرسي', 1.6], ['=فلك', 0.8], ['=سبع', 0.4], ['طباقا', 2], ['=يسبحون', 1.2], ['اقطار', 1.4], ['=خلق السماوات', 0], ['~خلقالسماواتوالارض', 2.5], ['بديع', 1.2], ['فاطر', 1.2], ['=استوي', 1]],
+    trig: [['=خلق', 'open'], ['بديع', 'open'], ['فاطر', 'open'], ['سماوات', 'open'], ['سماء', 'open'], ['فلك', 'orbit']], tgt: [0.5, 0.35],
     draw(c, W, H, t, s) {
-      const m = s.mot, o = ease(s.ev('open', 3));
+      const m = s.mot, R0 = Math.min(W, H), p = ease(s.ev('open', 6, true));
       sky(c, W, H, ['#03040c', '#0c1030', '#1d1640']);
-      const g = c.createRadialGradient(W * 0.6, H * 0.35, 0, W * 0.6, H * 0.35, W * mix(0.4, 0.9, o)); g.addColorStop(0, 'rgba(160,110,220,.35)'); g.addColorStop(0.5, 'rgba(70,90,200,.15)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
-      stars(c, W, H, 'cos', 220, 0.5 + o * 0.5, t, m);
-      const cx = W * 0.5, cy = H * 0.42, R = Math.min(W, H);
-      c.strokeStyle = 'rgba(220,200,255,.18)'; c.lineWidth = 1.2 * W / 720;
-      [0.18, 0.28, 0.4].forEach((rr, i) => { c.beginPath(); c.ellipse(cx, cy, R * rr, R * rr * 0.32, -0.2, 0, 7); c.stroke(); const a = t * (0.25 - i * 0.06) * m + i * 2; c.fillStyle = ['#f3c46d', '#8fb5ff', '#d9a1c9'][i]; c.beginPath(); c.arc(cx + Math.cos(a) * R * rr * Math.cos(-0.2) - Math.sin(a) * R * rr * 0.32 * Math.sin(-0.2), cy + Math.cos(a) * R * rr * Math.sin(-0.2) + Math.sin(a) * R * rr * 0.32 * Math.cos(-0.2), R * (0.018 + i * 0.006), 0, 7); c.fill(); });
-      glow(c, cx, cy, R * 0.12, 'rgba(255,230,170,A)', 0.8); c.fillStyle = '#ffe9b0'; c.beginPath(); c.arc(cx, cy, R * 0.035, 0, 7); c.fill();
+      const g = c.createRadialGradient(W * 0.6, H * 0.3, 0, W * 0.6, H * 0.3, W * 0.9); g.addColorStop(0, `rgba(160,110,220,${0.35 * p})`); g.addColorStop(0.5, `rgba(70,90,200,${0.15 * p})`); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+      stars(c, W, H, 'cos', 220, 0.2 + p * 0.8, t, m);
+      // الكواكب والمدارات تظهر مع الابتعاد
+      if (p > 0.45) {
+        const q = clamp((p - 0.45) / 0.55), cx = W * 0.5, cy = H * 0.34;
+        c.globalAlpha = q; c.strokeStyle = 'rgba(220,200,255,.2)'; c.lineWidth = 1.2 * W / 720;
+        [0.16, 0.27, 0.4].forEach((rr, i) => { c.beginPath(); c.ellipse(cx, cy, R0 * rr, R0 * rr * 0.3, -0.2, 0, 7); c.stroke(); const a = t * (0.25 - i * 0.06) * m + i * 2; c.fillStyle = ['#f3c46d', '#d9a1c9', '#9ec0ff'][i]; c.beginPath(); c.arc(cx + Math.cos(a) * R0 * rr, cy + Math.sin(a) * R0 * rr * 0.3, R0 * (0.014 + i * 0.006), 0, 7); c.fill(); });
+        glow(c, cx, cy, R0 * 0.14, 'rgba(255,230,170,A)', 0.8 * q); c.fillStyle = '#ffe9b0'; c.beginPath(); c.arc(cx, cy, R0 * 0.04 * q, 0, 7); c.fill();
+        c.globalAlpha = 1;
+      }
+      // الأرض: نصف قطرها يتقلص من ضخم (أفق) إلى كرة صغيرة
+      const R = R0 * 7 * Math.pow(0.09 / 7, p), ecx = mix(W * 0.5, W * 0.72, p), ecy = mix(H * 0.74 + R, H * 0.72, p);
+      // الغلاف الجوي يغطي السماء في البداية
+      c.save(); c.globalAlpha = 1 - clamp(p * 1.8); sky(c, W, H, ['#4f86c6', '#8cbbe3', '#cfe6f2']); c.restore();
+      const ag = c.createRadialGradient(ecx, ecy, R * 0.98, ecx, ecy, R * 1.06 + 8); ag.addColorStop(0, 'rgba(120,180,255,.7)'); ag.addColorStop(1, 'rgba(120,180,255,0)'); c.fillStyle = ag; c.beginPath(); c.arc(ecx, ecy, R * 1.06 + 8, 0, 7); c.fill();
+      c.save(); c.beginPath(); c.arc(ecx, ecy, R, 0, 7); c.clip();
+      c.fillStyle = '#2c6fa8'; c.fillRect(ecx - R, ecy - R, R * 2, R * 2);
+      c.fillStyle = '#4f8f46'; P('land', 9).forEach(([a, b, d]) => { const ang = a * 6.28 + t * 0.03 * m, rr = R * (0.2 + b * 0.7); c.beginPath(); c.ellipse(ecx + Math.cos(ang) * rr, ecy + Math.sin(ang) * rr * 0.8, R * (0.18 + d * 0.22), R * (0.12 + d * 0.15), ang, 0, 7); c.fill(); });
+      // التلال قرب الأفق حين تكون الكاميرا قريبة
+      if (p < 0.4) { c.globalAlpha = 1 - p / 0.4; ridge(c, W, H, ecy - R + H * 0.02, H * 0.035, 2.7, '#3f7d35', t * 6 * m); c.globalAlpha = 1; }
+      c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.arc(ecx + R * 0.35, ecy + R * 0.2, R * 1.02, 0, 7); c.fill(); // جانب الليل
+      c.restore();
     },
   });
   def('hereafter', {
@@ -566,7 +583,47 @@
     return ORDER.map((id) => ({ id, v: tot[id] || 0 })).sort((a, b) => b.v - a.v);
   }
   // خطة الفيديو: مشهد لكل آية (مع ثبات المشهد إن لم يتغير المعنى) وأوقات الأحداث من كلمات القارئ
-  function plan(segs, choice) {
+  /* العدّ المرئي: رقم في الآية → رموز تظهر واحداً بعد واحد بحسب المعدود */
+  const NUMS = [['=اثنا', 12, 2], ['=اثني', 12, 2], ['=تسعه', 9], ['=تسع', 9], ['=سبعين', 70], ['=سبعون', 70], ['=سبعه', 7], ['=سبع', 7], ['=سبعا', 7], ['=ثلاث', 3], ['=ثلاثه', 3], ['=ثلاثين', 30], ['=اربع', 4], ['=اربعه', 4], ['=اربعين', 40], ['=خمس', 5], ['=خمسه', 5], ['=خمسين', 50], ['=ست', 6], ['=سته', 6], ['=ستين', 60], ['=ثمانيه', 8], ['=ثماني', 8], ['=ثمان', 8], ['=عشر', 10], ['=عشره', 10], ['=عشرا', 10], ['=مايه', 100], ['=مايتين', 200], ['=الف', 1000], ['=الفا', 1000], ['=الفين', 2000], ['=اثنين', 2], ['=اثنتين', 2], ['=زوجين', 2]];
+  const KINDS = [['سماوات', 'sky'], ['سنابل', 'wheat'], ['سنبل', 'wheat'], ['بقرات', 'cow'], ['ليال', 'moon'], ['=ليله', 'moon'], ['ايام', 'sun'], ['=يوم', 'sun'], ['ابواب', 'door'], ['كوكب', 'star'], ['اشهر', 'cres'], ['=شهرا', 'cres'], ['عين', 'drop'], ['بحر', 'drop'], ['سنين', 'cres'], ['=سنه', 'cres'], ['حجج', 'cres'], ['=حبه', 'wheat']];
+  function counts(words, ws) {
+    const out = [];
+    for (let i = 0; i < ws.length; i++) {
+      const n = NUMS.find(([k]) => hitWord(ws[i], k)); if (!n) continue;
+      let v = n[1];
+      if (n[2] && ws[i + 1] && hitWord(ws[i + 1], '=عشر')) v = 12; // اثنا عشر
+      else if (v === 9 && ws[i + 1] && hitWord(ws[i + 1], '=عشر')) v = 19;
+      const nx = ws.slice(i + 1, i + 3); let kind = 'dot';
+      for (const w of nx) { const k = KINDS.find(([st]) => hitWord(w, st)); if (k) { kind = k[1]; break; } }
+      if (out.length && Math.abs(out[out.length - 1].i - i) < 3) continue;
+      out.push({ i, n: v, kind, at: words[i].at });
+    }
+    return out;
+  }
+  /* المقابلة بين نقيضين: إن اجتمعا في آية تنقسم الشاشة إلى مشهدين متقابلين */
+  const DONE = -99, NEVER = 1e9;
+  const PAIRS = [
+    [['=حي', '=الحي', 'حياه', 'يحيي', 'احيا', '=احياء'], ['ميت', 'يميت', 'موت', 'اموات'], { id: 'revive', ev: { grow: DONE } }, { id: 'revive', ev: { grow: NEVER, rain: NEVER } }],
+    [['ظلمات', '=الظلمه'], ['=نور', '=النور', 'نوره'], { id: 'light', ev: { light: NEVER } }, { id: 'light', ev: { light: DONE } }],
+    [['=ليل', '=الليل'], ['نهار'], { id: 'night', ev: { night: DONE, stars: DONE, moon: DONE } }, { id: 'sun', ev: { sun: DONE } }],
+    [['=الجنه', '=جنه', '=جنات'], ['=النار', '=نار', 'جحيم', 'جهنم'], { id: 'garden', ev: { river: DONE, palm: DONE, bloom: DONE } }, { id: 'hereafter', ev: { ember: DONE } }],
+    [['=الاعمي', '=اعمي'], ['=البصير', '=بصير'], { id: 'light', ev: { light: NEVER } }, { id: 'light', ev: { light: DONE } }],
+    [['=الظل', '=ظل', '=الظلال'], ['حرور'], { id: 'garden', ev: { river: DONE, palm: DONE, bloom: DONE } }, { id: 'desert', ev: { wind: DONE } }],
+    [['عذب'], ['ملح'], { id: 'garden', ev: { river: DONE, palm: DONE } }, { id: 'sea', ev: { waves: DONE } }],
+    [['=الحق', '=بالحق'], ['=الباطل', '=باطل'], { id: 'light', ev: { light: DONE } }, { id: 'light', ev: { light: NEVER } }],
+  ];
+  function split(words, ws) {
+    for (const [ga, gb, A, B] of PAIRS) {
+      const ia = ws.findIndex((w) => ga.some((k) => hitWord(w, k))), ib = ws.findIndex((w) => gb.some((k) => hitWord(w, k)));
+      if (ia < 0 || ib < 0) continue;
+      // المذكور أولاً على اليمين (اتجاه القراءة)
+      return ia < ib ? { a: A, b: B, ta: words[ia].at, tb: words[ib].at } : { a: B, b: A, ta: words[ib].at, tb: words[ia].at };
+    }
+    return null;
+  }
+  // level: light = المشهد فقط (أحداثه مكتملة من البداية)، mid = + الأحداث عند نطق الكلمات، full = + العدّ والمقابلة
+  function plan(segs, choice, level) {
+    level = level || 'full';
     let prev = null; const out = [];
     return segs.map((g) => {
       const words = g.toks.filter((x) => !x.num), ws = words.map((x) => norm(x.t));
@@ -585,7 +642,9 @@
       // المشهد نفسه مستمر من الآية السابقة: تبقى أحداثه مكتملة ولا تُعاد من البداية
       if (last && last.id === id) for (const [, name] of S[id].trig) if (ev[name] == null) ev[name] = last.ev[name] != null ? last.ev[name] : last.start + 0.35;
       prev = id;
-      const pl = { id, ev, evTk, start: g.start, dur: g.dur }; out.push(pl); return pl;
+      if (level === 'light') { for (const [, name] of S[id].trig) ev[name] = g.start + DONE; evTk.length = 0; }
+      const pl = { id, ev, evTk, start: g.start, dur: g.dur, counts: level === 'full' ? counts(words, ws) : [], split: level === 'full' ? split(words, ws) : null };
+      out.push(pl); return pl;
     });
   }
   const MOT = { calm: 0.45, mid: 1, live: 1.7 };
@@ -604,10 +663,66 @@
     };
     c.save(); d.draw(c, W, H, t, st); c.restore();
   }
+  // رسم خطة الآية مع المقابلة: المشهد الأول يملأ الشاشة عند ذكره، ثم ينقسم بخط نور ويظهر نقيضه على اليسار
+  function drawPlan(c, W, H, t, pl, mot) {
+    const sp = pl.split;
+    if (!sp || t < sp.ta - 0.1) return draw(c, W, H, t, pl, mot);
+    const mk = (o) => ({ id: o.id, ev: Object.fromEntries(Object.entries(o.ev).map(([k, v]) => [k, v === DONE ? pl.start + DONE : v])), start: pl.start, dur: pl.dur });
+    const A = mk(sp.a), B = mk(sp.b), fa = ease(clamp((t - sp.ta + 0.1) / 0.8));
+    if (fa < 1) { draw(c, W, H, t, pl, mot); c.save(); c.globalAlpha = fa; draw(c, W, H, t, A, mot); c.restore(); }
+    else draw(c, W, H, t, A, mot);
+    const d = ease(clamp((t - sp.tb + 0.1) / 0.9)); if (d <= 0) return;
+    const dx = W * 0.5 * d;
+    c.save(); c.beginPath(); c.rect(0, 0, dx, H); c.clip(); draw(c, W, H, t, B, mot); c.restore();
+    const u = W / 720; c.save(); c.shadowColor = 'rgba(255,220,140,.9)'; c.shadowBlur = 22 * u; c.fillStyle = '#ffe7a6'; c.fillRect(dx - 1.5 * u, 0, 3 * u, H); c.restore();
+  }
+  // رموز العدّ: تظهر واحداً بعد واحد ثم تخفت؛ الأعداد الكبيرة تُكتب رقماً مذهّباً
+  const AR = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
+  function icon(c, kind, x, y, r, t) {
+    c.save(); c.translate(x, y);
+    if (kind === 'sky') { c.strokeStyle = '#cfe0ff'; c.lineWidth = r * 0.12; c.beginPath(); c.arc(0, r * 0.5, r * 0.9, Math.PI * 1.1, Math.PI * 1.9); c.stroke(); c.beginPath(); c.arc(0, r * 0.5, r * 0.55, Math.PI * 1.1, Math.PI * 1.9); c.stroke(); }
+    else if (kind === 'wheat') { c.strokeStyle = '#e8c35a'; c.fillStyle = '#f0cf6a'; c.lineWidth = r * 0.1; c.beginPath(); c.moveTo(0, r); c.lineTo(0, -r * 0.6); c.stroke(); for (let k = 0; k < 4; k++) { const yy = -r * 0.7 + k * r * 0.35; [-1, 1].forEach((sd) => { c.beginPath(); c.ellipse(sd * r * 0.2, yy, r * 0.14, r * 0.26, sd * 0.5, 0, 7); c.fill(); }); } c.beginPath(); c.ellipse(0, -r * 0.92, r * 0.12, r * 0.22, 0, 0, 7); c.fill(); }
+    else if (kind === 'cow') { c.fillStyle = '#e9dcc3'; c.beginPath(); c.ellipse(0, 0, r * 0.75, r * 0.42, 0, 0, 7); c.fill(); c.beginPath(); c.ellipse(-r * 0.82, -r * 0.2, r * 0.26, r * 0.22, 0, 0, 7); c.fill(); [-0.45, -0.2, 0.25, 0.5].forEach((lx) => c.fillRect(lx * r - r * 0.06, r * 0.25, r * 0.12, r * 0.55)); }
+    else if (kind === 'moon') { c.fillStyle = '#f6eac2'; c.beginPath(); c.arc(0, 0, r * 0.7, 0, 7); c.fill(); c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(r * 0.32, -r * 0.14, r * 0.62, 0, 7); c.fill(); }
+    else if (kind === 'sun') { c.fillStyle = '#ffd77a'; c.beginPath(); c.arc(0, 0, r * 0.45, 0, 7); c.fill(); c.strokeStyle = '#ffd77a'; c.lineWidth = r * 0.1; for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; c.beginPath(); c.moveTo(Math.cos(a) * r * 0.6, Math.sin(a) * r * 0.6); c.lineTo(Math.cos(a) * r * 0.85, Math.sin(a) * r * 0.85); c.stroke(); } }
+    else if (kind === 'door') { c.fillStyle = '#d9b25a'; c.beginPath(); c.moveTo(-r * 0.45, r * 0.9); c.lineTo(-r * 0.45, -r * 0.3); c.quadraticCurveTo(0, -r * 1.05, r * 0.45, -r * 0.3); c.lineTo(r * 0.45, r * 0.9); c.fill(); c.fillStyle = '#5a3d14'; c.fillRect(-r * 0.04, -r * 0.2, r * 0.08, r * 1.1); }
+    else if (kind === 'cres') { c.strokeStyle = '#f6eac2'; c.lineWidth = r * 0.16; c.beginPath(); c.arc(0, 0, r * 0.6, Math.PI * 0.35, Math.PI * 1.65); c.stroke(); }
+    else if (kind === 'drop') { c.fillStyle = '#8fd0f0'; c.beginPath(); c.moveTo(0, -r * 0.85); c.quadraticCurveTo(r * 0.6, 0, r * 0.45, r * 0.35); c.arc(0, r * 0.3, r * 0.45, 0, Math.PI); c.quadraticCurveTo(-r * 0.6, 0, 0, -r * 0.85); c.fill(); }
+    else { const sp = kind === 'star' ? 0.4 : 0.55; c.fillStyle = '#f2cd6b'; c.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * 0.75 * sp : r * 0.75; c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } c.fill(); }
+    c.restore();
+  }
+  function drawCount(c, W, H, t, pl, y, u) {
+    for (const ct of pl.counts || []) {
+      const t0 = ct.at, life = Math.max(3.6, Math.min(ct.n, 12) * 0.22 + 2.6), age = t - t0;
+      if (age < 0 || age > life + 0.6) continue;
+      const fade = (1 - clamp((age - life) / 0.6)) * c.globalAlpha;
+      c.save(); c.globalAlpha = fade; c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 10 * u;
+      if (ct.n <= 12) {
+        const r = 22 * u, gap = 12 * u, per = Math.min(ct.n, 7), rows = Math.ceil(ct.n / per);
+        for (let i = 0; i < ct.n; i++) {
+          const row = Math.floor(i / per), inRow = row === rows - 1 ? ct.n - row * per : per, col = i % per;
+          const xx = W / 2 + ((inRow - 1) / 2 - col) * (r * 2 + gap), yy = y + row * (r * 2 + gap) - (rows - 1) * (r + gap / 2);
+          const k = clamp((age - i * 0.22) / 0.35); if (k <= 0) continue;
+          const sc = k < 1 ? 0.4 + 0.6 * ease(k) + Math.sin(k * Math.PI) * 0.25 : 1;
+          c.globalAlpha = fade * clamp(k * 1.5); icon(c, ct.kind, xx, yy, r * sc, t);
+        }
+        // رقم العدد بجانب الرموز
+        const k = clamp((age - ct.n * 0.22) / 0.4);
+        if (k > 0) { c.globalAlpha = fade * k; c.fillStyle = '#ffe7a6'; c.font = `${30 * u}px AmiriQ, serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(AR(ct.n), W / 2, y + Math.ceil(ct.n / 7) * (r + 6 * u) + 26 * u); }
+      } else {
+        const k = ease(clamp(age / 0.8)); c.globalAlpha = fade * k;
+        c.fillStyle = '#ffe7a6'; c.font = `${mix(30, 66, k) * u}px AmiriQ, serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(AR(ct.n), W / 2, y);
+        P('cnt', 24).forEach(([a, b], i) => { const ang = a * 6.28 + age, rr = (60 + b * 60) * u * k; c.globalAlpha = fade * k * 0.6; icon(c, ct.kind, W / 2 + Math.cos(ang) * rr * 1.6, y + Math.sin(ang) * rr * 0.5, 8 * u, t); });
+      }
+      c.restore();
+    }
+  }
+  // معاينة متحركة: أحداث المشهد تتوالى كل ثانية تقريباً
+  function previewPlan(id) { const ev = {}; (S[id] || S.calm).trig.forEach(([, n], i) => { if (ev[n] == null) ev[n] = 0.8 + Object.keys(ev).length * 0.9; }); return { id, ev, evTk: [], start: 0, dur: 5 }; }
   // مشهد ثابت مكتمل الأحداث، لصور الاختيار المصغّرة
   function thumb(cv, id) {
     const c = cv.getContext('2d'), d = S[id]; const ev = {}; d.trig.forEach(([, n]) => { ev[n] = 0; });
     draw(c, cv.width, cv.height, 6, { id, ev, start: 0, dur: 6 }, 0.6);
   }
-  window.QScenes = { S, ORDER, rank, plan, draw, thumb, norm, name: (id) => (S[id] || S.calm).name, dim: (id) => (S[id] || S.calm).dim, tgt: (id) => (S[id] || S.calm).tgt || [0.5, 0.3] };
+  window.QScenes = { S, ORDER, rank, plan, draw, drawPlan, drawCount, previewPlan, thumb, norm, name: (id) => (S[id] || S.calm).name, dim: (id) => (S[id] || S.calm).dim, tgt: (id) => (S[id] || S.calm).tgt || [0.5, 0.3] };
 })();
