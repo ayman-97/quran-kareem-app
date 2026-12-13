@@ -239,7 +239,7 @@
   const VFX = { word: 'كلمة كلمة', line: 'سطراً سطراً', karaoke: 'تلوين مع التلاوة', whole: 'الآية كاملة', scroll: 'شريط متحرك' };
   const VFONT = { naskh: 'خط نسخي', mushaf: 'خط المصحف' };
   const VBOX = { none: 'بلا', dark: 'داكنة', light: 'فاتحة' };
-  const VFRAME = { classic: 'خطان', corners: 'زخرفة الأركان', arch: 'قوس محراب', mushaf: 'إطار المصحف', minimal: 'بلا إطار', glass: 'بطاقة زجاجية', cinema: 'سينمائي', shamsa: 'شمسة' };
+  const VFRAME = { classic: 'خطان', corners: 'زخرفة الأركان', arch: 'قوس محراب', mushaf: 'إطار المصحف', minimal: 'بلا إطار', glass: 'بطاقة زجاجية', cinema: 'سينمائي' };
   const VNUM = { auto: 'تلقائي', same: 'مثل النص', gold: 'ذهبي', green: 'أخضر فاتح', white: 'أبيض' };
   const VWAVE = { none: 'بلا', bars: 'أعمدة', line: 'خط متموّج' };
   const VQ = { 720: 'عادية ٧٢٠', 1080: 'عالية ١٠٨٠' };
@@ -249,7 +249,6 @@
   const VSUB = { none: 'بلا', tafsir: 'تفسير مختصر', en: 'ترجمة إنجليزية' };
   const VTR = { fade: 'تلاشٍ', slide: 'انزلاق', zoom: 'تكبير', none: 'بلا' };
   const VAR = { v: ['طولي ٩:١٦', 720, 1280], sq: ['مربع', 720, 720], h: ['عرضي ١٦:٩', 1280, 720] };
-  let vLibCredit = '';
   let vOpt = Object.assign({ th: 'green', pat: 'lattice', fx: 'word', src: 'theme', dim: 35, dc: 'black', tc: 'auto', grad: true, shadow: true, blur: false, mode: 'text', pos: 'center', grp: 'auto', sub: 'none', tr: 'fade', ar: 'v', fz: 100, font: 'naskh', gold: false, outline: false, box: 'none', frame: 'classic', numc: 'auto', wave: 'none', sig: '', q: '720' }, store.get('vidOpts', {}));
   // خلفية من الجهاز (صورة أو فيديو) مع طبقة تعتيم
   const VDC = { black: ['أسود', '#000000'], green: ['أخضر', '#0b3a2c'], brown: ['بني', '#3b2414'], navy: ['كحلي', '#0f1c38'], white: ['أبيض', '#ffffff'] };
@@ -991,19 +990,6 @@
       } else if (FR === 'cinema') {
         const bh = H * (land ? 0.06 : 0.07); x.fillStyle = '#060606'; x.fillRect(0, 0, W, bh); x.fillRect(0, H - bh, W, bh);
         x.globalAlpha = 0.8; x.fillStyle = th.bd; x.fillRect(W * 0.3, bh - 2 * u, W * 0.4, 2 * u); x.fillRect(W * 0.3, H - bh, W * 0.4, 2 * u);
-      } else if (FR === 'shamsa') {
-        if (land) {
-          [W * 0.075, W * 0.925].forEach((mx) => { const my = H * 0.5, R = 34 * u; x.lineWidth = 2.5 * u; x.beginPath(); x.arc(mx, my, R, 0, 7); x.stroke(); x.globalAlpha = 0.2; x.fill(); x.globalAlpha = 1;
-            for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; diamond(mx + Math.cos(a) * (R + 10 * u), my + Math.sin(a) * (R + 10 * u), (k % 2 ? 3 : 6) * u); } diamond(mx, my, 10 * u); });
-        } else if (!bottom) {
-          const hh = txY1 - txY0, cy = (txY0 + txY1) / 2 + (land ? 10 * u : 0);
-          const RX = land ? W * 0.4 : Math.min(W * 0.42, hh * 0.6), RY = land ? Math.min(hh * 0.5, H * 0.36) : RX;
-          const ell = (d) => { x.beginPath(); x.ellipse(cx, cy, RX - d, RY - d, 0, 0, 7); };
-          x.globalAlpha = 0.16; ell(0); x.fill(); x.globalAlpha = 0.9; x.lineWidth = 3 * u; ell(0); x.stroke();
-          x.globalAlpha = 0.5; x.lineWidth = 1.2 * u; ell(12 * u); x.stroke(); x.globalAlpha = 1;
-          for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2, e = (k % 2 ? 10 : 18) * u; diamond(cx + Math.cos(a) * (RX + e), cy + Math.sin(a) * (RY + e), (k % 2 ? 4 : 8) * u); }
-        }
-        x.globalAlpha = 0.6; x.lineWidth = 1.5 * u; x.strokeRect(28 * u, 28 * u, W - 56 * u, H - 56 * u);
       }
       x.restore();
     }
@@ -1034,7 +1020,6 @@
       // توقيعك في الزاوية
       if (vOpt.sig) { x.globalAlpha = 0.8; x.font = `${22 * u}px Plex, sans-serif`; x.fillStyle = th.fg; x.direction = /[\u0600-\u06FF]/.test(vOpt.sig) ? 'rtl' : 'ltr'; x.textAlign = 'left'; x.fillText(vOpt.sig, 60 * u, barY - 22 * u); x.textAlign = 'center'; x.direction = 'rtl'; }
       x.globalAlpha = 1; x.shadowBlur = 0; x.shadowColor = 'transparent';
-      if (useM && vLibCredit) { x.globalAlpha = 0.6; x.font = `${14 * u}px Plex, sans-serif`; x.fillStyle = th.fg; x.direction = 'ltr'; x.textAlign = 'right'; x.fillText(vLibCredit, W - 60 * u, barY + 24 * u); x.textAlign = 'center'; x.direction = 'rtl'; x.globalAlpha = 1; }
       const pr = Math.min(1, t / END); x.fillStyle = th.bd; x.fillRect(80 * u, barY, (W - 160 * u) * pr, 4 * u);
     }
     // لحظة الغلاف: حين تكتمل الشاشة الأولى
@@ -1192,58 +1177,16 @@
   const vPick = (box, attr, key) => $(box).addEventListener('click', (e) => { const b = e.target.closest(`[${attr}]`); if (!b || vBusy) return; vOpt[key] = b.getAttribute(attr); store.set('vidOpts', vOpt); $$(`${box} button`).forEach((x) => x.classList.toggle('on', x === b)); });
   const vSet = (k, v) => { if (vBusy) return; vOpt[k] = v; store.set('vidOpts', vOpt); mediaUi(); };
   /* مكتبة خلفيات: صور حرة الاستعمال (ملك عام أو CC0) من ويكيميديا كومنز */
-  const VLIB = [['sky', 'سماء', 'sky clouds landscape'], ['sea', 'بحر', 'sea ocean waves'], ['mount', 'جبال', 'mountain landscape'], ['desert', 'صحراء', 'desert sand dunes'], ['forest', 'غابة', 'forest trees landscape'], ['night', 'ليل ونجوم', 'night sky stars milky way'], ['sunrise', 'شروق', 'sunrise landscape'], ['mosque', 'مساجد', 'mosque architecture exterior']];
-  const libCache = {};
-  async function libJson(url) {
-    if (window.api.fetchJson) { const r = await window.api.fetchJson(url); if (!r || !r.ok) throw new Error('net'); return r.data; }
-    const r = await window.api.fetchBin(url); if (!r || !r.ok) throw new Error('net'); return JSON.parse(new TextDecoder().decode(new Uint8Array(b64ToBuf(r.data))));
-  }
-  async function libLoad(cat) {
-    $$('#vidLibCat button').forEach((x) => x.classList.toggle('on', x.dataset.lc === cat));
-    const grid = $('#vidLibGrid'); grid.innerHTML = '<span class="status">جارٍ البحث…</span>';
-    try {
-      let items = libCache[cat];
-      if (!items) {
-        const q = VLIB.find((c) => c[0] === cat)[2];
-        const url = `https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=50&gsrsearch=${encodeURIComponent(q + ' filetype:bitmap')}&prop=imageinfo&iiprop=url|size|extmetadata&iiurlwidth=360&iiextmetadatafilter=LicenseShortName|Artist`;
-        const j = await libJson(url);
-        items = Object.values((j && j.query && j.query.pages) || {}).map((p) => {
-          const ii = (p.imageinfo || [])[0] || {}, md = ii.extmetadata || {};
-          return { thumb: ii.thumburl, url: ii.url, w: ii.width, h: ii.height, lic: String((md.LicenseShortName || {}).value || ''), by: stripH((md.Artist || {}).value || '') };
-        }).filter((i) => i.thumb && /^https:\/\/upload\.wikimedia\.org\//.test(i.thumb) && i.w >= 1000 && /public domain|cc0|^pd|^cc[ -]by/i.test(i.lic)).slice(0, 12);
-        libCache[cat] = items;
-      }
-      if (!items.length) { grid.innerHTML = '<span class="status">لم توجد صور حرة الاستعمال في هذا التصنيف</span>'; return; }
-      grid.innerHTML = items.map((it, i) => `<button type="button" class="vlib-it" data-li="${i}"><span class="status">…</span></button>`).join('');
-      items.forEach(async (it, i) => {
-        try { const r = await window.api.fetchBin(it.thumb); if (!r || !r.ok) return; const b = grid.querySelector(`[data-li="${i}"]`); if (b) b.innerHTML = `<img src="${URL.createObjectURL(new Blob([b64ToBuf(r.data)], { type: 'image/jpeg' }))}" alt="">`; } catch {}
-      });
-      grid.onclick = async (e) => {
-        const b = e.target.closest('[data-li]'); if (!b || vBusy) return;
-        const it = items[+b.dataset.li], full = it.w > 1600 ? it.thumb.replace(/\/\d+px-/, '/1600px-') : it.url;
-        $('#vidSt').textContent = 'جارٍ تنزيل الصورة…';
-        try {
-          const r = await window.api.fetchBin(full); if (!r || !r.ok) throw new Error('net');
-          await loadMedia(new File([b64ToBuf(r.data)], 'bg.jpg', { type: 'image/jpeg' }), 'image');
-          $('#vidLibCredit').textContent = `الصورة: ${it.by || 'ويكيميديا كومنز'} — ${it.lic}`; vLibCredit = `${(it.by || 'Wikimedia Commons').slice(0, 40)} · ${it.lic}`;
-          $('#vidLibBox').classList.add('hidden');
-        } catch { $('#vidSt').textContent = 'تعذّر تنزيل الصورة'; }
-      };
-    } catch { grid.innerHTML = '<span class="status">تعذّر الاتصال بمكتبة الصور؛ تأكد من الإنترنت</span>'; }
-  }
-  $('#vidLibCat').innerHTML = VLIB.map(([k, n]) => `<button type="button" class="vchip" data-lc="${k}">${n}</button>`).join('');
-  $('#vidLibCat').addEventListener('click', (e) => { const b = e.target.closest('[data-lc]'); if (b) libLoad(b.dataset.lc); });
   $('#vidSrc').addEventListener('click', (e) => {
     const b = e.target.closest('[data-vs]'); if (!b || vBusy) return;
     const k = b.dataset.vs;
-    if (k === 'lib') { const box = $('#vidLibBox'); box.classList.toggle('hidden'); if (!box.classList.contains('hidden') && !$('#vidLibGrid').children.length) libLoad('sky'); return; }
     if (k === 'theme') { vSet('src', 'theme'); return; }
     if (vMedia && vMediaKind === k) { vSet('src', k); return; }
     const inp = $(k === 'image' ? '#vidImgIn' : '#vidVidIn'); inp.value = ''; inp.click();
   });
   $('#vidMChange').onclick = () => { if (vBusy) return; const inp = $(vMediaKind === 'video' ? '#vidVidIn' : '#vidImgIn'); inp.value = ''; inp.click(); };
-  $('#vidImgIn').onchange = (e) => { const f = e.target.files[0]; if (f) { vLibCredit = ''; $('#vidLibCredit').textContent = ''; loadMedia(f, 'image'); } };
-  $('#vidVidIn').onchange = (e) => { const f = e.target.files[0]; if (f) { vLibCredit = ''; $('#vidLibCredit').textContent = ''; loadMedia(f, 'video'); } };
+  $('#vidImgIn').onchange = (e) => { const f = e.target.files[0]; if (f) loadMedia(f, 'image'); };
+  $('#vidVidIn').onchange = (e) => { const f = e.target.files[0]; if (f) loadMedia(f, 'video'); };
   $('#vidDim').oninput = (e) => { vOpt.dim = +e.target.value; $('#vidDimV').textContent = AR(vOpt.dim); mediaPreview(); };
   $('#vidDim').onchange = () => store.set('vidOpts', vOpt);
   $('#vidFz').oninput = (e) => { vOpt.fz = +e.target.value; $('#vidFzV').textContent = AR(vOpt.fz); };
