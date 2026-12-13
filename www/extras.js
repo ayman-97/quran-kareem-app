@@ -239,6 +239,7 @@
   const VFX = { word: 'كلمة كلمة', line: 'سطراً سطراً', karaoke: 'تلوين مع التلاوة', whole: 'الآية كاملة', scroll: 'شريط متحرك' };
   const VFONT = { naskh: 'خط نسخي', mushaf: 'خط المصحف' };
   const VBOX = { none: 'بلا', dark: 'داكنة', light: 'فاتحة' };
+  const VFRAME = { classic: 'خطان', corners: 'زخرفة الأركان', arch: 'قوس محراب', mushaf: 'إطار المصحف', minimal: 'بلا إطار', glass: 'بطاقة زجاجية', cinema: 'سينمائي', shamsa: 'شمسة' };
   const VNUM = { auto: 'تلقائي', same: 'مثل النص', gold: 'ذهبي', green: 'أخضر فاتح', white: 'أبيض' };
   const VWAVE = { none: 'بلا', bars: 'أعمدة', line: 'خط متموّج' };
   const VQ = { 720: 'عادية ٧٢٠', 1080: 'عالية ١٠٨٠' };
@@ -248,7 +249,8 @@
   const VSUB = { none: 'بلا', tafsir: 'تفسير مختصر', en: 'ترجمة إنجليزية' };
   const VTR = { fade: 'تلاشٍ', slide: 'انزلاق', zoom: 'تكبير', none: 'بلا' };
   const VAR = { v: ['طولي ٩:١٦', 720, 1280], sq: ['مربع', 720, 720], h: ['عرضي ١٦:٩', 1280, 720] };
-  let vOpt = Object.assign({ th: 'green', pat: 'lattice', fx: 'word', src: 'theme', dim: 35, dc: 'black', tc: 'auto', grad: true, shadow: true, blur: false, mode: 'text', pos: 'center', grp: 'auto', sub: 'none', tr: 'fade', ar: 'v', fz: 100, font: 'naskh', gold: false, outline: false, box: 'none', numc: 'auto', wave: 'none', sig: '', q: '720' }, store.get('vidOpts', {}));
+  let vLibCredit = '';
+  let vOpt = Object.assign({ th: 'green', pat: 'lattice', fx: 'word', src: 'theme', dim: 35, dc: 'black', tc: 'auto', grad: true, shadow: true, blur: false, mode: 'text', pos: 'center', grp: 'auto', sub: 'none', tr: 'fade', ar: 'v', fz: 100, font: 'naskh', gold: false, outline: false, box: 'none', frame: 'classic', numc: 'auto', wave: 'none', sig: '', q: '720' }, store.get('vidOpts', {}));
   // خلفية من الجهاز (صورة أو فيديو) مع طبقة تعتيم
   const VDC = { black: ['أسود', '#000000'], green: ['أخضر', '#0b3a2c'], brown: ['بني', '#3b2414'], navy: ['كحلي', '#0f1c38'], white: ['أبيض', '#ffffff'] };
   const VTC = { auto: ['تلقائي', ''], white: ['أبيض', '#fff8e6'], gold: ['ذهبي', '#f1d98b'], black: ['أسود', '#141414'] };
@@ -376,7 +378,7 @@
     $('#vidTheme').innerHTML = Object.entries(VTH).map(([k, t]) => `<button type="button" class="vsw${k === vOpt.th ? ' on' : ''}" data-vt="${k}" title="${t.n}"><i style="background:linear-gradient(160deg,${t.g.join(',')});color:${t.fg};border-color:${t.bd}">ب</i><span>${t.n}</span></button>`).join('');
     $('#vidPat').innerHTML = Object.entries(VPAT).map(([k, v]) => chip(k, v, vOpt.pat, 'data-vp')).join('');
     [['#vidFx', VFX, 'fx', 'data-vf'], ['#vidMode', VMODE, 'mode', 'data-vm'], ['#vidPos', VPOS, 'pos', 'data-vpo'], ['#vidGrp', VGRP, 'grp', 'data-vg'], ['#vidSub', VSUB, 'sub', 'data-vsb'], ['#vidTr', VTR, 'tr', 'data-vtr'],
-      ['#vidFont', VFONT, 'font', 'data-vfn'], ['#vidBox', VBOX, 'box', 'data-vbx'], ['#vidNum', VNUM, 'numc', 'data-vnm'], ['#vidWave', VWAVE, 'wave', 'data-vwv'], ['#vidQ', VQ, 'q', 'data-vq']]
+      ['#vidFont', VFONT, 'font', 'data-vfn'], ['#vidBox', VBOX, 'box', 'data-vbx'], ['#vidFrame', VFRAME, 'frame', 'data-vfr'], ['#vidNum', VNUM, 'numc', 'data-vnm'], ['#vidWave', VWAVE, 'wave', 'data-vwv'], ['#vidQ', VQ, 'q', 'data-vq']]
       .forEach(([box, M, key, attr]) => { $(box).innerHTML = Object.entries(M).map(([k, v]) => chip(k, v, vOpt[key], attr)).join(''); });
     $('#vidAr').innerHTML = Object.entries(VAR).map(([k, v]) => chip(k, v[0], vOpt.ar, 'data-var')).join('');
     $('#vidTextBox').classList.toggle('hidden', vOpt.mode === 'mushaf');
@@ -573,7 +575,9 @@
   async function prepareJob(st) {
     const key = jobKey(); if (vJob && vJobKey === key) return vJob;
     const useM = vOpt.src !== 'theme' && vMedia, mv = useM && vMediaKind === 'video' ? vMedia : null;
-    const list = vList.slice(), ed = $('#vidRec').value, th = useM ? mediaColors() : (VTH[vOpt.th] || VTH.green), pat = useM ? 'none' : vOpt.pat;
+    const list = vList.slice(), ed = $('#vidRec').value, th0 = useM ? mediaColors() : (VTH[vOpt.th] || VTH.green), pat = useM ? 'none' : vOpt.pat;
+    const FR = VFRAME[vOpt.frame] ? vOpt.frame : 'classic';
+    const th = FR === 'mushaf' ? Object.assign({}, th0, { fg: '#1f3a2e', ac: '#14533f', sh: 'rgba(255,255,255,.7)' }) : th0;
     const mode = vOpt.mode === 'mushaf' ? 'mushaf' : 'text', fx = mode === 'text' ? vOpt.fx : 'word', scroll = fx === 'scroll';
     const bottom = mode === 'text' && vOpt.pos === 'bottom' && !scroll;
     const subK = mode === 'text' && !scroll ? vOpt.sub : 'none', trK = vOpt.tr, mush = vOpt.font === 'mushaf';
@@ -668,11 +672,13 @@
     function layoutToks(toks, fs) {
       x.direction = 'rtl'; x.font = FONT(fs);
       const sp = x.measureText(' ').width * (mush ? 0.9 : 1), lines = []; let cur = [], w = 0;
-      for (const tk of toks) {
+      toks.forEach((tk, ti) => {
         x.font = fontOf(tk, fs); const ww = x.measureText(tk.t).width;
-        if (cur.length && !tk.num && w + sp + ww > maxW) { lines.push({ ws: cur, w }); cur = []; w = 0; }
+        const nx = toks[ti + 1]; let tail = 0; // رقم الآية يلتصق بآخر كلمة، فيُحسب عرضه معها
+        if (nx && nx.num) { x.font = fontOf(nx, fs); tail = sp + x.measureText(nx.t).width; }
+        if (cur.length && !tk.num && w + sp + ww + tail > maxW) { lines.push({ ws: cur, w }); cur = []; w = 0; }
         w += (cur.length ? sp : 0) + ww; cur.push({ tk, w: ww });
-      }
+      });
       if (cur.length) lines.push({ ws: cur, w });
       return { lines, sp };
     }
@@ -940,6 +946,67 @@
       x.restore();
     }
     const TRD = 0.45, barY = H - (land ? 44 : 80) * u;
+
+    // الإطار المختار
+    function diamond(px, py, r) { x.beginPath(); x.moveTo(px, py - r); x.lineTo(px + r, py); x.lineTo(px, py + r); x.lineTo(px - r, py); x.closePath(); x.fill(); }
+    function ornLine(y, half) {
+      x.lineWidth = 1.5 * u; x.beginPath(); x.moveTo(cx - half, y); x.lineTo(cx - 14 * u, y); x.moveTo(cx + 14 * u, y); x.lineTo(cx + half, y); x.stroke();
+      diamond(cx, y, 7 * u); diamond(cx - half, y, 3.5 * u); diamond(cx + half, y, 3.5 * u);
+    }
+    const txY0 = bottom ? G.y0 : Math.max(40 * u, G.title - 46 * u), txY1 = bottom ? G.y1 : G.bot + G.subH + 22 * u;
+    function drawFrameDeco() {
+      x.save(); x.globalAlpha = 1; x.shadowBlur = 0; x.strokeStyle = th.bd; x.fillStyle = th.bd;
+      const m = 28 * u;
+      if (FR === 'classic') {
+        x.lineWidth = 3 * u; x.strokeRect(m, m, W - 2 * m, H - 2 * m); x.globalAlpha = 0.5; x.lineWidth = 1 * u; x.strokeRect(40 * u, 40 * u, W - 80 * u, H - 80 * u);
+      } else if (FR === 'corners') {
+        const L = 110 * u, k = 22 * u;
+        [[m, m, 1, 1], [W - m, m, -1, 1], [m, H - m, 1, -1], [W - m, H - m, -1, -1]].forEach(([px, py, sx, sy]) => {
+          x.lineWidth = 3 * u; x.beginPath(); x.moveTo(px, py + sy * L); x.lineTo(px, py); x.lineTo(px + sx * L, py); x.stroke();
+          x.lineWidth = 1.2 * u; x.beginPath(); x.moveTo(px + sx * k, py + sy * (L * 0.7)); x.lineTo(px + sx * k, py + sy * k); x.lineTo(px + sx * (L * 0.7), py + sy * k); x.stroke();
+          x.beginPath(); x.moveTo(px + sx * 12 * u, py + sy * 40 * u); x.lineTo(px + sx * 40 * u, py + sy * 12 * u); x.stroke();
+          diamond(px + sx * k * 2.2, py + sy * k * 2.2, 7 * u);
+        });
+      } else if (FR === 'arch') {
+        const l = 44 * u, r = W - 44 * u, b = H - 34 * u, sh = land ? H * 0.1 : Math.min((r - l) * 0.62, H * 0.2), top = (land ? 14 : 34) * u;
+        const path = (d) => { x.beginPath(); x.moveTo(l + d, b - d); x.lineTo(l + d, top + sh + d * 0.5); x.quadraticCurveTo(l + d, top + d * 1.6, cx, top + d); x.quadraticCurveTo(r - d, top + d * 1.6, r - d, top + sh + d * 0.5); x.lineTo(r - d, b - d); x.stroke(); };
+        x.lineWidth = 3.5 * u; path(0); x.globalAlpha = 0.55; x.lineWidth = 1.2 * u; path(12 * u); x.globalAlpha = 1;
+        diamond(cx, top - 1 * u, 9 * u); x.lineWidth = 3.5 * u; x.beginPath(); x.moveTo(l - 10 * u, b); x.lineTo(r + 10 * u, b); x.stroke();
+      } else if (FR === 'mushaf') {
+        const bw = 22 * u, o = 18 * u;
+        x.fillStyle = th.bd; x.fillRect(o, o, W - 2 * o, H - 2 * o);
+        x.fillStyle = 'rgba(0,0,0,.18)'; for (let k = o + 6 * u; k < W - o; k += 18 * u) { x.beginPath(); x.arc(k + 4 * u, o + bw / 2, 4 * u, 0, 7); x.arc(k + 4 * u, H - o - bw / 2, 4 * u, 0, 7); x.fill(); }
+        for (let k = o + 6 * u; k < H - o; k += 18 * u) { x.beginPath(); x.arc(o + bw / 2, k + 4 * u, 4 * u, 0, 7); x.arc(W - o - bw / 2, k + 4 * u, 4 * u, 0, 7); x.fill(); }
+        const ix = o + bw, iy = o + bw;
+        x.fillStyle = useM ? 'rgba(248,241,222,.9)' : '#f8f1de'; x.fillRect(ix, iy, W - 2 * ix, H - 2 * iy);
+        x.strokeStyle = '#14533f'; x.lineWidth = 2 * u; x.strokeRect(ix + 8 * u, iy + 8 * u, W - 2 * ix - 16 * u, H - 2 * iy - 16 * u);
+      } else if (FR === 'minimal') {
+        if (!bottom) { ornLine(G.title + 34 * u, Math.min(W * 0.28, 200 * u)); ornLine(txY1 - 8 * u, Math.min(W * 0.28, 200 * u)); }
+      } else if (FR === 'glass') {
+        if (!bottom) {
+          const gx = 40 * u, dark = lumHex(th.fg) < 0.4;
+          x.fillStyle = dark ? 'rgba(255,255,255,.42)' : 'rgba(255,255,255,.12)'; x.beginPath(); x.roundRect(gx, txY0, W - 2 * gx, txY1 - txY0, 34 * u); x.fill();
+          x.strokeStyle = 'rgba(255,255,255,.45)'; x.lineWidth = 1.5 * u; x.stroke();
+        }
+      } else if (FR === 'cinema') {
+        const bh = H * (land ? 0.06 : 0.07); x.fillStyle = '#060606'; x.fillRect(0, 0, W, bh); x.fillRect(0, H - bh, W, bh);
+        x.globalAlpha = 0.8; x.fillStyle = th.bd; x.fillRect(W * 0.3, bh - 2 * u, W * 0.4, 2 * u); x.fillRect(W * 0.3, H - bh, W * 0.4, 2 * u);
+      } else if (FR === 'shamsa') {
+        if (land) {
+          [W * 0.075, W * 0.925].forEach((mx) => { const my = H * 0.5, R = 34 * u; x.lineWidth = 2.5 * u; x.beginPath(); x.arc(mx, my, R, 0, 7); x.stroke(); x.globalAlpha = 0.2; x.fill(); x.globalAlpha = 1;
+            for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; diamond(mx + Math.cos(a) * (R + 10 * u), my + Math.sin(a) * (R + 10 * u), (k % 2 ? 3 : 6) * u); } diamond(mx, my, 10 * u); });
+        } else if (!bottom) {
+          const hh = txY1 - txY0, cy = (txY0 + txY1) / 2 + (land ? 10 * u : 0);
+          const RX = land ? W * 0.4 : Math.min(W * 0.42, hh * 0.6), RY = land ? Math.min(hh * 0.5, H * 0.36) : RX;
+          const ell = (d) => { x.beginPath(); x.ellipse(cx, cy, RX - d, RY - d, 0, 0, 7); };
+          x.globalAlpha = 0.16; ell(0); x.fill(); x.globalAlpha = 0.9; x.lineWidth = 3 * u; ell(0); x.stroke();
+          x.globalAlpha = 0.5; x.lineWidth = 1.2 * u; ell(12 * u); x.stroke(); x.globalAlpha = 1;
+          for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2, e = (k % 2 ? 10 : 18) * u; diamond(cx + Math.cos(a) * (RX + e), cy + Math.sin(a) * (RY + e), (k % 2 ? 4 : 8) * u); }
+        }
+        x.globalAlpha = 0.6; x.lineWidth = 1.5 * u; x.strokeRect(28 * u, 28 * u, W - 56 * u, H - 56 * u);
+      }
+      x.restore();
+    }
     function frame(t) {
       x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.shadowBlur = 0; x.shadowColor = 'transparent';
       if (useM) { x.fillStyle = '#000'; x.fillRect(0, 0, W, H); drawCover(x, vMedia, W, H, vOpt.blur); drawDim(x, W, H); }
@@ -948,7 +1015,7 @@
         x.fillStyle = gr; x.fillRect(0, 0, W, H);
         drawPattern(x, W, H, th, pat, t);
       }
-      x.globalAlpha = 1; x.strokeStyle = th.bd; x.lineWidth = 3 * u; x.strokeRect(28 * u, 28 * u, W - 56 * u, H - 56 * u); x.globalAlpha = 0.5; x.lineWidth = 1 * u; x.strokeRect(40 * u, 40 * u, W - 80 * u, H - 80 * u); x.globalAlpha = 1;
+      drawFrameDeco();
       if (bottom) {
         const dark = lumHex(th.fg) < 0.4;
         x.fillStyle = dark ? 'rgba(255,255,255,.62)' : 'rgba(0,0,0,.5)'; x.beginPath(); x.roundRect(44 * u, G.y0, W - 88 * u, G.y1 - G.y0, 22 * u); x.fill();
@@ -967,6 +1034,7 @@
       // توقيعك في الزاوية
       if (vOpt.sig) { x.globalAlpha = 0.8; x.font = `${22 * u}px Plex, sans-serif`; x.fillStyle = th.fg; x.direction = /[\u0600-\u06FF]/.test(vOpt.sig) ? 'rtl' : 'ltr'; x.textAlign = 'left'; x.fillText(vOpt.sig, 60 * u, barY - 22 * u); x.textAlign = 'center'; x.direction = 'rtl'; }
       x.globalAlpha = 1; x.shadowBlur = 0; x.shadowColor = 'transparent';
+      if (useM && vLibCredit) { x.globalAlpha = 0.6; x.font = `${14 * u}px Plex, sans-serif`; x.fillStyle = th.fg; x.direction = 'ltr'; x.textAlign = 'right'; x.fillText(vLibCredit, W - 60 * u, barY + 24 * u); x.textAlign = 'center'; x.direction = 'rtl'; x.globalAlpha = 1; }
       const pr = Math.min(1, t / END); x.fillStyle = th.bd; x.fillRect(80 * u, barY, (W - 160 * u) * pr, 4 * u);
     }
     // لحظة الغلاف: حين تكتمل الشاشة الأولى
@@ -1142,7 +1210,7 @@
         items = Object.values((j && j.query && j.query.pages) || {}).map((p) => {
           const ii = (p.imageinfo || [])[0] || {}, md = ii.extmetadata || {};
           return { thumb: ii.thumburl, url: ii.url, w: ii.width, h: ii.height, lic: String((md.LicenseShortName || {}).value || ''), by: stripH((md.Artist || {}).value || '') };
-        }).filter((i) => i.thumb && /^https:\/\/upload\.wikimedia\.org\//.test(i.thumb) && i.w >= 1000 && /public domain|cc0|^pd/i.test(i.lic)).slice(0, 12);
+        }).filter((i) => i.thumb && /^https:\/\/upload\.wikimedia\.org\//.test(i.thumb) && i.w >= 1000 && /public domain|cc0|^pd|^cc[ -]by/i.test(i.lic)).slice(0, 12);
         libCache[cat] = items;
       }
       if (!items.length) { grid.innerHTML = '<span class="status">لم توجد صور حرة الاستعمال في هذا التصنيف</span>'; return; }
@@ -1157,7 +1225,7 @@
         try {
           const r = await window.api.fetchBin(full); if (!r || !r.ok) throw new Error('net');
           await loadMedia(new File([b64ToBuf(r.data)], 'bg.jpg', { type: 'image/jpeg' }), 'image');
-          $('#vidLibCredit').textContent = `الصورة: ${it.by || 'ويكيميديا كومنز'} — ${it.lic}`;
+          $('#vidLibCredit').textContent = `الصورة: ${it.by || 'ويكيميديا كومنز'} — ${it.lic}`; vLibCredit = `${(it.by || 'Wikimedia Commons').slice(0, 40)} · ${it.lic}`;
           $('#vidLibBox').classList.add('hidden');
         } catch { $('#vidSt').textContent = 'تعذّر تنزيل الصورة'; }
       };
@@ -1174,8 +1242,8 @@
     const inp = $(k === 'image' ? '#vidImgIn' : '#vidVidIn'); inp.value = ''; inp.click();
   });
   $('#vidMChange').onclick = () => { if (vBusy) return; const inp = $(vMediaKind === 'video' ? '#vidVidIn' : '#vidImgIn'); inp.value = ''; inp.click(); };
-  $('#vidImgIn').onchange = (e) => { const f = e.target.files[0]; if (f) loadMedia(f, 'image'); };
-  $('#vidVidIn').onchange = (e) => { const f = e.target.files[0]; if (f) loadMedia(f, 'video'); };
+  $('#vidImgIn').onchange = (e) => { const f = e.target.files[0]; if (f) { vLibCredit = ''; $('#vidLibCredit').textContent = ''; loadMedia(f, 'image'); } };
+  $('#vidVidIn').onchange = (e) => { const f = e.target.files[0]; if (f) { vLibCredit = ''; $('#vidLibCredit').textContent = ''; loadMedia(f, 'video'); } };
   $('#vidDim').oninput = (e) => { vOpt.dim = +e.target.value; $('#vidDimV').textContent = AR(vOpt.dim); mediaPreview(); };
   $('#vidDim').onchange = () => store.set('vidOpts', vOpt);
   $('#vidFz').oninput = (e) => { vOpt.fz = +e.target.value; $('#vidFzV').textContent = AR(vOpt.fz); };
@@ -1186,7 +1254,7 @@
   $('#vidShadow').onchange = (e) => vSet('shadow', e.target.checked);
   $('#vidBlur').onchange = (e) => vSet('blur', e.target.checked);
   vPick('#vidTheme', 'data-vt', 'th'); vPick('#vidPat', 'data-vp', 'pat'); vPick('#vidFx', 'data-vf', 'fx');
-  vPick('#vidFont', 'data-vfn', 'font'); vPick('#vidBox', 'data-vbx', 'box'); vPick('#vidNum', 'data-vnm', 'numc'); vPick('#vidWave', 'data-vwv', 'wave'); vPick('#vidQ', 'data-vq', 'q');
+  vPick('#vidFont', 'data-vfn', 'font'); vPick('#vidBox', 'data-vbx', 'box'); vPick('#vidFrame', 'data-vfr', 'frame'); vPick('#vidNum', 'data-vnm', 'numc'); vPick('#vidWave', 'data-vwv', 'wave'); vPick('#vidQ', 'data-vq', 'q');
   $('#vidGold').onchange = (e) => { vOpt.gold = e.target.checked; store.set('vidOpts', vOpt); };
   $('#vidOutline').onchange = (e) => { vOpt.outline = e.target.checked; store.set('vidOpts', vOpt); };
   $('#vidSig').onchange = (e) => { vOpt.sig = e.target.value.trim().slice(0, 40); store.set('vidOpts', vOpt); };
