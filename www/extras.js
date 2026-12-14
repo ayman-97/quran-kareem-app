@@ -520,6 +520,14 @@
       if (fl & 2) p += 4;
       if (fl & 4) I.toc = Array.from(u.slice(p, p + 100));
       I.audioStart += h.len; // إطار الوسم بلا صوت؛ يبدأ الصوت بعده
+    } else if (String.fromCharCode(u[f.i + 36], u[f.i + 37], u[f.i + 38], u[f.i + 39]) === 'VBRI') {
+      // وسم VBRI (من بعض المرمِّزات): معدّل متغيّر بلا جدول نعتمد عليه
+      I.vbr = true; I.frames = ((u[f.i + 50] << 24) | (u[f.i + 51] << 16) | (u[f.i + 52] << 8) | u[f.i + 53]) >>> 0; I.audioStart += h.len;
+    } else {
+      // بلا وسم: نتأكد أن المعدّل ثابت فعلاً بفحص الإطارات الأولى؛ إن تغيّر فالملف متغيّر المعدّل بلا جدول
+      let q = f.i, n = 0; const brs = new Set();
+      while (n < 400) { const hh = mp3Hdr(u, q); if (!hh) break; brs.add(hh.br); q += hh.len; n++; }
+      if (brs.size > 1) I.vbr = true;
     }
     if (!I.total) I.total = I.audioStart + 1e9;
     I.dur = I.frames ? (I.frames * h.spf) / h.sr : ((I.total - I.audioStart) * 8) / h.br;
@@ -543,7 +551,8 @@
     const ck = `${url}|${from}|${to}|${dac.sampleRate}`; if (cutCache.has(ck)) return cutCache.get(ck);
     const I = await mp3Info(url);
     let bytes, t0;
-    if (I.whole || I.total < (window.__cutSmall || 6e6) || (I.vbr && I.total < 25e6)) { // متغيّر المعدّل: جدوله تقريبي، فيُنزَّل كاملاً إن لم يكن كبيراً
+    // متغيّر المعدّل: جدوله تقريبي، فيُنزَّل كاملاً إن لم يكن كبيراً؛ وبلا جدول يُنزَّل كاملاً دائماً تقريباً
+    if (I.whole || I.total < (window.__cutSmall || 6e6) || (I.vbr && I.total < 25e6) || (I.vbr && !I.toc && I.total < 120e6)) {
       if (!I.whole) { const r = await window.api.fetchRange(url, 0, I.total - 1); if (!r || !r.ok) throw new Error('تعذّر تنزيل التلاوة'); I.whole = u8(r); }
       bytes = I.whole; t0 = 0;
     } else {
@@ -552,7 +561,17 @@
       const u = u8(r), f = mp3Find(u, 0, I.h); if (!f) throw new Error('تعذّر قراءة ملف التلاوة');
       bytes = u.subarray(f.i); t0 = mp3TimeAt(I, b0 + f.i);
     }
-    const ab = await dac.decodeAudioData(bytes.slice().buffer);
+    let ab = await dac.decodeAudioData(bytes.slice().buffer);
+    // تحقّق: هل يغطي الجزء المنزَّل الفترة المطلوبة كاملة؟ وهل طوله يطابق المعدّل الثابت المفترض؟
+    // إن لم يتحقق (ملف متغيّر المعدّل لم يُكتشف) يُنزَّل الملف كاملاً ويُعاد القص، حتى لا ينقطع الصوت
+    if (t0 > 0 || bytes !== I.whole) {
+      const cbrOk = I.vbr || Math.abs(ab.duration - (bytes.length * 8) / I.h.br) < ab.duration * 0.03 + 0.3;
+      if (!cbrOk || t0 > from + 0.05 || t0 + ab.duration < to - 0.05) {
+        I.vbr = true; I.toc = null;
+        if (!I.whole) { const r = await window.api.fetchRange(url, 0, I.total - 1); if (!r || !r.ok) throw new Error('تعذّر تنزيل التلاوة'); I.whole = u8(r); }
+        bytes = I.whole; t0 = 0; ab = await dac.decodeAudioData(bytes.slice().buffer);
+      }
+    }
     const sr = ab.sampleRate, k0 = Math.max(0, Math.round((from - t0) * sr)), k1 = Math.min(ab.length, Math.round((to - t0) * sr));
     if (k1 - k0 < sr * 0.2) throw new Error('تعذّر قصّ التلاوة');
     const out = new Float32Array(k1 - k0), nc = ab.numberOfChannels;
