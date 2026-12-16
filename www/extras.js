@@ -543,7 +543,7 @@
         `<div class="vm-sc"><img alt="" src="${sceneThumb(p.id)}"><select data-shot="${k}">${QS.ORDER.map((id) => `<option value="${id}"${id === p.id ? ' selected' : ''}>${QS.name(id)}${id === p.auto ? ' (المقترح)' : ''}</option>`).join('')}</select></div>`)).join('');
     } else if (m === 'cartoon') {
       const ds = window.QCartoon.describe(d.segs, QS.hit, QS.norm);
-      h += `<p class="vsc-hint">${ds.story ? `قصة «${esc2(ds.story.name)}» برسوم كرتونية مسطّحة. الأنبياء والملائكة لا يُصوَّرون، والناس ظلال بلا ملامح.` : 'رسوم تُركَّب من كلمات الآية: يظهر كل شيء حين ينطق القارئ كلمته.'}</p>`
+      h += `<p class="vsc-hint">${ds.story ? `قصة «${esc2(ds.story.name)}» برسوم كرتونية مسطّحة. الأنبياء والملائكة لا يُصوَّرون، والناس ظلال بلا ملامح.` : ds.hereafter ? 'مشهد لكل آية من أهوال يوم القيامة، بالرموز دون تصوير الملائكة أو الغيب.' : 'رسوم تُركَّب من كلمات الآية: يظهر كل شيء حين ينطق القارئ كلمته.'}</p>`
         + (ds.rows.map((r, k) => row(k + 1, `${r.w ? `<span class="q">«${esc2(r.w)}»</span> <small>آية ${AR(r.a)}</small><br>` : ''}<small>${esc2(r.d.join('، '))}</small>`)).join('') || '<span class="status">لا توجد كلمات تُرسم في هذه الآيات؛ اختر طريقة أخرى.</span>');
     } else if (m === 'evo') {
       const st = QT.stagesOf(d.segs, QS);
@@ -724,8 +724,9 @@
   // إعدادات المخرج تُطبَّق مؤقتاً على هذا الفيديو دون تغيير إعدادات المستخدم المحفوظة
   function dirOpts(d, force) {
     const m = force || vDirMode || d.mode, o = {};
-    if (m === 'scene') Object.assign(o, { mode: 'text', src: 'scene', scene: 'auto' });
-    else if (m === 'cartoon') Object.assign(o, { mode: 'text', src: 'cartoon', pos: 'top', frame: 'minimal', box: 'dark', fx: vOpt.fx === 'scroll' ? 'word' : vOpt.fx });
+    const CLEAN = { mode: 'text', pos: 'top', frame: 'minimal', box: 'none', grp: 'one', look: 'clean', fx: vOpt.fx === 'scroll' ? 'word' : vOpt.fx };
+    if (m === 'scene') Object.assign(o, CLEAN, { src: 'scene', scene: 'auto' });
+    else if (m === 'cartoon') Object.assign(o, CLEAN, { src: 'cartoon' });
     else o.mode = m;
     if (vOpt.pal === 'auto') o.pal = d.pal;
     return o;
@@ -754,6 +755,8 @@
     const bottom = !tplMode && mode === 'text' && vOpt.pos === 'bottom' && !scroll;
     const subK = mode === 'text' && !scroll ? vOpt.sub : 'none', trK = vOpt.tr, mush = vOpt.font === 'mushaf';
     const shd = useS || useC || (useM && vOpt.shadow);
+    // المظهر النظيف: آية واحدة في أعلى الشاشة بلا صندوق، فوقها «سورة … · الآية …» بخط صغير، والمشهد يملأ الشاشة
+    const clean = vOpt.look === 'clean' && (useS || useC) && mode === 'text' && !scroll;
     const [, W0, H0] = VAR[vOpt.ar] || VAR.v, qm = QMUL[vOpt.q] || 1, W = Math.round(W0 * qm), H = Math.round(H0 * qm);
     const land = W >= H, u = Math.min(W, H) / 720;
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
@@ -833,6 +836,9 @@
       G.y0 = H * (land ? 0.5 : 0.58); G.y1 = H * 0.9; G.title = G.y0 + 38 * u;
       G.top = G.y0 + 72 * u; G.subH = subK !== 'none' ? H * (land ? 0.11 : 0.09) : 0;
       G.bot = G.y1 - 18 * u - G.subH; G.fsMax = 50 * u; G.fsOk = 36 * u; G.fsSplit = 32 * u; G.fsMin = 22 * u;
+    } else if (clean) {
+      G.orn = 0; G.title = H * (land ? 0.06 : 0.065); G.top = H * (land ? 0.11 : 0.095); G.subH = 0;
+      G.bot = H * (land ? 0.4 : 0.31); G.fsMax = 58 * u; G.fsOk = 44 * u; G.fsSplit = 36 * u; G.fsMin = 24 * u;
     } else if (vOpt.pos === 'top' && mode === 'text' && !scroll) {
       // النص في أعلى الشاشة حتى تبقى الرسوم المتحركة ظاهرة تحته
       G.orn = 0; G.title = H * (land ? 0.07 : 0.055); G.top = H * (land ? 0.13 : 0.1); G.subH = 0;
@@ -1042,6 +1048,12 @@
     };
     function drawHeader(sc, t) {
       x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl';
+      if (clean) {
+        const g = sc.gs.length === 1 ? sc.gs[0] : segOf(sc, t), f = sc.gs[0], l = sc.gs[sc.gs.length - 1];
+        const tt = f === l || mode === 'mushaf' ? `سورة ${sName(g.s)} · الآية ${AR(g.a)}` : `سورة ${sName(f.s)} · الآيات ${AR(f.a)}–${AR(l.a)}`;
+        x.save(); x.globalAlpha *= 0.8; x.fillStyle = th.fg; x.font = `${24 * u}px Plex, sans-serif`; x.fillText(tt, cx, G.title); x.globalAlpha = 0.9; x.fillStyle = th.ac; x.fillRect(cx - 28 * u, G.title + 22 * u, 56 * u, 2 * u); x.restore();
+        return;
+      }
       if (!bottom) {
         if (G.orn) { x.fillStyle = th.bd; x.font = `${54 * u}px AmiriQ, serif`; x.fillText('۞', cx, G.orn); }
         x.fillStyle = th.ac; x.font = `${40 * u}px AmiriQ, serif`; x.fillText(titleOf(sc, t), cx, G.title);
@@ -1176,7 +1188,7 @@
         x.fillStyle = useM ? 'rgba(248,241,222,.9)' : '#f8f1de'; x.fillRect(ix, iy, W - 2 * ix, H - 2 * iy);
         x.strokeStyle = '#14533f'; x.lineWidth = 2 * u; x.strokeRect(ix + 8 * u, iy + 8 * u, W - 2 * ix - 16 * u, H - 2 * iy - 16 * u);
       } else if (FR === 'minimal') {
-        if (!bottom && !useC) { ornLine(G.title + 34 * u, Math.min(W * 0.28, 200 * u)); ornLine(txY1 - 8 * u, Math.min(W * 0.28, 200 * u)); }
+        if (!bottom && !useC && !clean) { ornLine(G.title + 34 * u, Math.min(W * 0.28, 200 * u)); ornLine(txY1 - 8 * u, Math.min(W * 0.28, 200 * u)); }
       } else if (FR === 'glass') {
         if (!bottom) {
           const gx = 40 * u, dark = lumHex(th.fg) < 0.4;
@@ -1231,8 +1243,10 @@
     function frame(t) {
       x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.shadowBlur = 0; x.shadowColor = 'transparent';
       if (tplMode) { TPL.frame(t); return; }
-      if (useC) { window.QCartoon.draw(x, W, H, t, CT); x.save(); x.fillStyle = 'rgba(22,18,34,.62)'; x.beginPath(); x.roundRect(26 * u, H * 0.018, W - 52 * u, G.bot - H * 0.018 + 26 * u, 26 * u); x.fill(); x.restore(); }
+      if (useC && clean) { window.QCartoon.draw(x, W, H, t, CT); }
+      else if (useC) { window.QCartoon.draw(x, W, H, t, CT); x.save(); x.fillStyle = 'rgba(22,18,34,.62)'; x.beginPath(); x.roundRect(26 * u, H * 0.018, W - 52 * u, G.bot - H * 0.018 + 26 * u, 26 * u); x.fill(); x.restore(); }
       else if (useS) drawSceneBg(t);
+      if (clean) { const gg = x.createLinearGradient(0, 0, 0, G.bot + 90 * u); gg.addColorStop(0, 'rgba(8,6,16,.62)'); gg.addColorStop(0.7, 'rgba(8,6,16,.3)'); gg.addColorStop(1, 'rgba(8,6,16,0)'); x.fillStyle = gg; x.fillRect(0, 0, W, G.bot + 90 * u); }
       else if (useM) { x.fillStyle = '#000'; x.fillRect(0, 0, W, H); drawCover(x, vMedia, W, H, vOpt.blur); drawDim(x, W, H); }
       else {
         const gr = x.createLinearGradient(0, 0, 0, H); th.g.forEach((c, i) => gr.addColorStop(i / (th.g.length - 1), c));

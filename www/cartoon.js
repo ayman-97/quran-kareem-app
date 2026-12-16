@@ -25,9 +25,9 @@
   // كل خلفية: سماء + أرض؛ gy خط الأرض
   const BG = {
     sky(c, W, H, t, S) { // السماء حسب الوقت: day / dusk / night / dawn
-      const m = S.tod || 'day', cols = { day: ['#7cc4f2', '#bfe6fb'], dusk: ['#f39a6b', '#fbd49b'], night: ['#1b2350', '#3a3f7a'], dawn: ['#f7a8a2', '#fde3b8'], dark: ['#2b2233', '#4a3b40'], sea: ['#7cc4f2', '#cdeefc'] }[m] || ['#7cc4f2', '#bfe6fb'];
+      const m = S.tod || 'day', cols = { day: ['#7cc4f2', '#bfe6fb'], dusk: ['#f39a6b', '#fbd49b'], night: ['#1b2350', '#3a3f7a'], dawn: ['#f7a8a2', '#fde3b8'], dark: ['#2b2233', '#4a3b40'], sea: ['#7cc4f2', '#cdeefc'], doom: ['#1e0f12', '#6e2f1c'], void: ['#05040a', '#18122a'] }[m] || ['#7cc4f2', '#bfe6fb'];
       const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, cols[0]); g.addColorStop(1, cols[1]); c.fillStyle = g; c.fillRect(0, 0, W, H);
-      if (m === 'night') { const R = rnd(3); c.fillStyle = '#fff'; for (let i = 0; i < 60; i++) { const a = 0.4 + 0.6 * Math.abs(Math.sin(t * (0.6 + R()) + i)); c.globalAlpha = a; c.fillRect(R() * W, R() * H * 0.55, 2.2, 2.2); } c.globalAlpha = 1; }
+      if (m === 'night' || m === 'void') { const R = rnd(3); c.fillStyle = '#fff'; for (let i = 0; i < 60; i++) { const a = 0.4 + 0.6 * Math.abs(Math.sin(t * (0.6 + R()) + i)); c.globalAlpha = a; c.fillRect(R() * W, R() * H * 0.55, 2.2, 2.2); } c.globalAlpha = 1; }
     },
     clouds(c, W, H, t, u) { [[0.15, 0.42, 1], [0.7, 0.47, 0.8]].forEach(([fx, fy, s], i) => { const x = ((fx * W + t * 10 * u * (i + 1)) % (W * 1.3)) - W * 0.15, y = fy * H, r = 34 * u * s; c.fillStyle = '#ffffff'; c.beginPath(); c.arc(x, y, r, 0, 7); c.arc(x + r, y + r * 0.25, r * 0.8, 0, 7); c.arc(x - r, y + r * 0.3, r * 0.7, 0, 7); c.fill(); }); },
     desert(c, W, H, t, u, gy) { hills(c, W, gy - 40 * u, 30 * u, 1, '#e8b56b'); c.fillStyle = '#f2c97c'; c.fillRect(0, gy, W, H - gy); hills(c, W, gy + 20 * u, 10 * u, 3, '#e6b468'); },
@@ -241,6 +241,26 @@
       if (a.berry) circ(c, 10 * s, -62 * s, 5 * s, '#b4561f', INK, 1 * u);
       c.restore();
     },
+    sunW(c, a, t, u) { // الشمس تُكوَّر: ينطفئ ضوؤها ويلتف حولها شريط داكن
+      const k = a.k || 0, r = (a.r || 60) * u * (1 - 0.25 * k), col = mixC('#ffd34d', '#3a1a12', k);
+      c.save(); c.translate(a.x, a.y);
+      const g = c.createRadialGradient(0, 0, r * 0.8, 0, 0, r * 3.2); g.addColorStop(0, `rgba(255,170,60,${0.55 * (1 - k)})`); g.addColorStop(1, 'rgba(255,170,60,0)'); c.fillStyle = g; c.fillRect(-r * 3.2, -r * 3.2, r * 6.4, r * 6.4);
+      circ(c, 0, 0, r, col, INK, 3 * u);
+      c.rotate(t * 1.6); c.strokeStyle = `rgba(20,10,12,${0.35 + 0.6 * k})`; c.lineWidth = r * 0.28 * (0.3 + k); c.lineCap = 'round';
+      for (let i = 0; i < 3; i++) { c.beginPath(); c.ellipse(0, 0, r * (1.05 + i * 0.12), r * (0.35 + 0.25 * k), i * 1.05, 0.2, Math.PI * (0.6 + k)); c.stroke(); }
+      c.restore();
+    },
+    flower(c, a, t, u) { // رمز الموءودة: زهرة صغيرة يحيط بها نور (لا يُرسم إنسان)
+      const s = (a.s || 1) * u, b = Math.sin(t * 1.5) * 3 * s; c.save(); c.translate(a.x, a.y);
+      const g = c.createRadialGradient(0, -60 * s, 0, 0, -60 * s, 150 * s); g.addColorStop(0, 'rgba(255,245,200,.7)'); g.addColorStop(1, 'rgba(255,245,200,0)'); c.fillStyle = g; c.fillRect(-150 * s, -210 * s, 300 * s, 300 * s);
+      c.strokeStyle = '#4f9a3e'; c.lineWidth = 5 * s; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(6 * s, -40 * s, b, -80 * s); c.stroke(); ell(c, 14 * s, -36 * s, 14 * s, 6 * s, '#5aa84a', INK, 1.5 * u, -0.5);
+      for (let k = 0; k < 6; k++) { const an = k / 6 * 6.28 + t * 0.3; ell(c, b + Math.cos(an) * 14 * s, -80 * s + Math.sin(an) * 14 * s, 12 * s, 7 * s, '#f7f2ff', INK, 1.5 * u, an); }
+      circ(c, b, -80 * s, 7 * s, '#ffd34d', INK, 1.5 * u); c.restore();
+    },
+    beasts(c, a, t, u) { // الوحوش محشورة: ظلال حيوانات متقاربة
+      const R = rnd(21), L = [['elephant', 0.55], ['camel', 0.6], ['cow', 0.55], ['dog', 0.8], ['cow', 0.5], ['camel', 0.55], ['elephant', 0.5], ['dog', 0.7], ['cow', 0.6]];
+      L.forEach(([k, sc], i) => { const x = a.x + (i - 4) * 70 * u + (R() - 0.5) * 30 * u, y = a.y + (i % 3) * 16 * u; A[k](c, { x, y, s: sc, col: ['#3a2c30', '#4a383a', '#2e2428'][i % 3], flip: i % 2 === 0, walk: true, ph: i }, t, u); });
+    },
     pool(c, a, t, u) { ell(c, a.x, a.y, 260 * u, 44 * u, '#3a2e26', INK, 3 * u); ell(c, a.x, a.y - 6 * u, 200 * u, 22 * u, '#5a4636'); },
     kaaba(c, a, t, u) { const s = (a.s || 1) * u; rr(c, a.x - 46 * s, a.y - 90 * s, 92 * s, 90 * s, 2 * s, '#151515', INK, 3 * u); rr(c, a.x - 46 * s, a.y - 72 * s, 92 * s, 10 * s, 0, '#d4a845'); },
     well(c, a, t, u) { const s = (a.s || 1) * u; rr(c, a.x - 50 * s, a.y - 46 * s, 100 * s, 46 * s, 8 * s, '#a49686', INK, 3 * u); rr(c, a.x - 56 * s, a.y - 54 * s, 112 * s, 12 * s, 6 * s, '#8a7c6c', INK, 2 * u); c.strokeStyle = '#6b4a2c'; c.lineWidth = 6 * s; c.beginPath(); c.moveTo(a.x - 40 * s, a.y - 50 * s); c.lineTo(a.x - 40 * s, a.y - 110 * s); c.lineTo(a.x + 40 * s, a.y - 110 * s); c.lineTo(a.x + 40 * s, a.y - 50 * s); c.stroke(); },
@@ -272,6 +292,20 @@
       const age = clamp(k), lvl = H * (0.78 + 0.1 * (1 - age)); c.fillStyle = `rgba(74,150,210,${0.75 * k})`; c.beginPath(); c.moveTo(0, H); c.lineTo(0, lvl); for (let i = 0; i <= 30; i++) c.lineTo(i / 30 * W, lvl + Math.sin(i * 0.9 + t * 6) * 10 * u); c.lineTo(W, H); c.fill();
       c.strokeStyle = `rgba(230,245,255,${0.8 * k})`; c.lineWidth = 4 * u; for (let r = 0; r < 3; r++) { c.beginPath(); for (let i = 0; i <= 30; i++) { const x = i / 30 * W, y = lvl + 20 * u + r * 30 * u + Math.sin(i * 1.3 + t * 8 + r) * 6 * u; i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); }
     },
+    starfall(c, W, H, t, u, k) { const R = rnd(31); c.lineCap = 'round'; for (let i = 0; i < 26; i++) { const x0 = R() * W * 1.2, sp = 0.4 + R() * 0.6, p = ((t * sp + R()) % 1), x = x0 - p * W * 0.25, y = p * H * 0.75; c.strokeStyle = `rgba(255,240,200,${k * (1 - p)})`; c.lineWidth = 3 * u; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 26 * u, y - 70 * u); c.stroke(); circ(c, x, y, 4 * u, `rgba(255,250,220,${k})`); } },
+    crack(c, W, H, t, u, k, ev) { // السماء تنفطر/تنشق: شقوق مضيئة تتسع
+      const R = rnd(41), g = clamp(k * 1.2); c.strokeStyle = `rgba(255,200,120,${0.9 * k})`; c.lineCap = 'round'; c.lineJoin = 'round';
+      for (let b = 0; b < 4; b++) { let x = W * (0.2 + b * 0.2), y = 0; c.lineWidth = (6 - b) * u; c.beginPath(); c.moveTo(x, y); const n = Math.floor(8 * g); for (let i = 0; i < n; i++) { x += (R() - 0.5) * 90 * u; y += H * 0.055; c.lineTo(x, y); } c.stroke(); }
+      const gg = c.createLinearGradient(0, 0, 0, H * 0.55); gg.addColorStop(0, `rgba(255,180,90,${0.22 * k})`); gg.addColorStop(1, 'rgba(255,180,90,0)'); c.fillStyle = gg; c.fillRect(0, 0, W, H * 0.55);
+    },
+    peel(c, W, H, t, u, k) { // السماء تُكشط: تُطوى من أعلاها كالغطاء فيظهر ما وراءها
+      const h = H * 0.62 * clamp(k * 1.1); c.fillStyle = '#06040c'; c.fillRect(0, 0, W, h); const R = rnd(4); c.fillStyle = '#fff'; for (let i = 0; i < 40; i++) { const y = R() * h, x = R() * W; c.globalAlpha = 0.6 * k; c.fillRect(x, y, 2 * u, 2 * u); } c.globalAlpha = 1;
+      const g = c.createLinearGradient(0, h - 30 * u, 0, h + 30 * u); g.addColorStop(0, '#8fb6e8'); g.addColorStop(0.5, '#d8ecff'); g.addColorStop(1, '#6a8fc4'); c.fillStyle = g; c.beginPath(); c.ellipse(W / 2, h, W * 0.62, 30 * u, 0, 0, 7); c.fill(); c.strokeStyle = INK; c.lineWidth = 2 * u; c.stroke();
+    },
+    scrolls(c, W, H, t, u, k) { const R = rnd(51); for (let i = 0; i < 22; i++) { const x = (R() * 1.2 - 0.1) * W + Math.sin(t * 1.3 + i) * 40 * u, y = H * (0.15 + ((R() + t * (0.06 + R() * 0.06)) % 1) * 0.7), r = t * (1 + R()) + i; c.save(); c.globalAlpha = k; c.translate(x, y); c.rotate(r); rr(c, -16 * u, -11 * u, 32 * u, 22 * u, 3 * u, '#f3e6c8', INK, 1.5 * u); c.strokeStyle = '#a89470'; c.lineWidth = 1.2 * u; for (let j = 0; j < 3; j++) { c.beginPath(); c.moveTo(-10 * u, -5 * u + j * 5 * u); c.lineTo(10 * u, -5 * u + j * 5 * u); c.stroke(); } c.restore(); } },
+    moths(c, W, H, t, u, k) { const R = rnd(61); for (let i = 0; i < 40; i++) { const x = R() * W + Math.sin(t * 2 + i) * 30 * u, y = H * (0.3 + R() * 0.55) + Math.cos(t * 1.7 + i) * 20 * u, f = Math.abs(Math.sin(t * 12 + i)); c.globalAlpha = k * 0.9; const col = ['#f3e6c8', '#e8c87a', '#cfd6e8'][i % 3]; ell(c, x - 6 * u * f, y, 6 * u * f + 1, 8 * u, col); ell(c, x + 6 * u * f, y, 6 * u * f + 1, 8 * u, col); } c.globalAlpha = 1; },
+    wool(c, W, H, t, u, k) { const R = rnd(71); for (let i = 0; i < 26; i++) { const x = R() * W + Math.sin(t + i) * 25 * u, y = H * (0.85 - ((R() + t * 0.05) % 1) * 0.6), r = (14 + R() * 18) * u; c.globalAlpha = k * 0.85; circ(c, x, y, r, ['#e85a5a', '#f2b94a', '#8a6fd1', '#e8e2d6', '#5ab0e8'][i % 5]); circ(c, x + r * 0.6, y + r * 0.2, r * 0.7, ['#e85a5a', '#f2b94a', '#8a6fd1', '#e8e2d6', '#5ab0e8'][i % 5]); } c.globalAlpha = 1; },
+    waves(c, W, H, t, u, k) { c.lineWidth = 4 * u; for (let i = 0; i < 6; i++) { const p = ((t * 0.5 + i / 6) % 1), r = p * W * 0.9; c.strokeStyle = `rgba(255,236,180,${k * (1 - p) * 0.8})`; c.beginPath(); c.arc(W / 2, H * 0.2, r, 0, Math.PI); c.stroke(); } },
     wind(c, W, H, t, u, k) { c.strokeStyle = `rgba(255,255,255,${0.6 * k})`; c.lineWidth = 3 * u; for (let i = 0; i < 8; i++) { const y = H * (0.45 + i * 0.05), x = ((t * 500 * u + i * 170 * u) % (W * 1.4)) - W * 0.2; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 60 * u, y - 14 * u, x + 120 * u, y); c.stroke(); } },
   };
 
@@ -492,6 +526,73 @@
     return { ev, n: nP };
   }
 
+  /* ———— أهوال يوم القيامة: مشهد لكل آية ————
+     لكل آية أول كلمة دالّة فيها تفتح مشهداً جديداً بأحداثه؛ وما عليه علامة cont يضيف إلى المشهد القائم دون تغيير المكان */
+  const D = 0.8;
+  const HW = [
+    ['كورت', () => [['bg', 'desert', 'doom'], ['add', 'sun', 'sunW', 0.5, 0.52, { r: 70 }], ['set', 'sun', 'k', 1, 5]]],
+    ['=جمع', () => [['bg', 'plain', 'void'], ['add', 'sun', 'sunW', 0.38, 0.52, { r: 50, k: 0.6 }], ['add', 'moon', 'moon', 0.62, 0.52, { r: 46, bg: '#18122a' }], ['move', 'sun', 0.47, 0.52, 4], ['move', 'moon', 0.53, 0.52, 4]]],
+    ['خسف', () => [['bg', 'plain', 'void'], ['add', 'moon', 'moon', 0.5, 0.5, { r: 56, bg: '#18122a' }], ['fx', 'dark', 5]]],
+    ['انكدرت', () => [['bg', 'mountains', 'night'], ['fx', 'starfall', 7]]],
+    ['انتثرت', () => [['bg', 'plain', 'night'], ['fx', 'starfall', 7]]],
+    ['طمست', () => [['bg', 'plain', 'void'], ['fx', 'starfall', 5]]],
+    ['انفطرت', () => [['bg', 'plain', 'night'], ['fx', 'crack', 7]]],
+    ['انشقت', () => [['bg', 'plain', 'night'], ['fx', 'crack', 7]]],
+    ['فرجت', () => [['bg', 'plain', 'night'], ['fx', 'crack', 7]]],
+    ['كشطت', () => [['bg', 'plain', 'doom'], ['add', 'cr', 'crowd', 0.5, G + 0.1, { n: 7, s: 0.6 }], ['fx', 'peel', 7]]],
+    ['سيرت', () => [['bg', 'mountains', 'doom'], ['fx', 'quake', 4], ['fx', 'dust', 6, { y: 0.6 }]]],
+    ['نسفت', () => [['bg', 'mountains', 'doom'], ['fx', 'quake', 3], ['fx', 'dust', 6, { y: 0.55 }]]],
+    ['بست', () => [['bg', 'mountains', 'doom'], ['fx', 'dust', 6, { y: 0.55 }]]],
+    ['كالعهن', () => [['bg', 'plain', 'doom'], ['fx', 'wool', 7]]],
+    ['=العهن', () => [['bg', 'plain', 'doom'], ['fx', 'wool', 7]]],
+    ['عطلت', () => [['bg', 'desert', 'doom'], ['add', 'c1', 'camel', 0.25, G + 0.06, { s: 0.75 }], ['add', 'c2', 'camel', 0.62, G + 0.03, { s: 0.6, flip: true }], ['add', 'c3', 'camel', 0.85, G + 0.08, { s: 0.7 }]]],
+    ['حشرت', () => [['bg', 'desert', 'doom'], ['add', 'bs', 'beasts', 0.5, G + 0.08]]],
+    ['سجرت', () => [['bg', 'sea', 'doom'], ['add', 'f1', 'fire', 0.25, G - 0.06, { n: 4, s: 1.1 }], ['add', 'f2', 'fire', 0.72, G - 0.02, { n: 5, s: 1.2 }]]],
+    ['فجرت', () => [['bg', 'sea', 'doom'], ['fx', 'flood', 6]]],
+    ['زوجت', () => [['bg', 'plain', 'doom'], ['add', 'g1', 'crowd', 0.15, G + 0.06, { n: 3, s: 0.6 }], ['add', 'g2', 'crowd', 0.5, G + 0.02, { n: 4, s: 0.55 }], ['add', 'g3', 'crowd', 0.85, G + 0.06, { n: 3, s: 0.6, flip: true }], ['add', 'g4', 'crowd', 0.33, G + 0.12, { n: 3, s: 0.7 }], ['add', 'g5', 'crowd', 0.68, G + 0.12, { n: 3, s: 0.7, flip: true }]]],
+    ['موء', () => [['bg', 'desert', 'dusk'], ['add', 'fl', 'flower', 0.5, G + 0.06, { s: 1.4 }]]],
+    ['=ذنب', () => [['fx', 'questions', 4, { x: 0.5, y: 0.6 }]], true],
+    ['نشرت', () => [['bg', 'plain', 'doom'], ['add', 'cr', 'crowd', 0.5, G + 0.1, { n: 6, s: 0.6 }], ['fx', 'scrolls', 7]]],
+    ['سعرت', () => [['bg', 'desert', 'dark'], ['add', 'tr', 'trench', 0.5, G + 0.1, { s: 0.8, fire: true, big: 1.6 }], ['fx', 'glow', 3, { x: 0.5, y: 0.8 }]]],
+    ['برزت', () => [['bg', 'desert', 'dark'], ['add', 'tr', 'trench', 0.5, G + 0.1, { s: 0.8, fire: true, big: 1.4 }]]],
+    ['ازلفت', () => [['bg', 'garden', 'day'], ['add', 'rv', 'river', 0.5, G + 0.1], ['add', 't1', 'tree', 0.15, G + 0.04, { fruit: true }], ['add', 't2', 'palm', 0.38, G + 0.02, { fruit: true }], ['add', 't3', 'tree', 0.65, G + 0.03, { fruit: true, fruitCol: '#f29a2e' }], ['add', 't4', 'palm', 0.88, G + 0.04, { fruit: true }], ['fx', 'glow', 4, { x: 0.5, y: 0.45 }]]],
+    ['احضرت', () => [['add', 'sc', 'scroll', 0.5, G - 0.08, { s: 1.2, glow: true, z: 2 }]], true],
+    ['قدمت', () => [['add', 'sc', 'scroll', 0.5, G - 0.08, { s: 1.2, glow: true, z: 2 }]], true],
+    ['بعثرت', () => [['bg', 'desert', 'doom'], ['fx', 'dust', 6, { y: 0.8 }], ['add', 'cr', 'crowd', 0.5, G + 0.12, { n: 6, s: 0.6, pose: 'raise' }]]],
+    ['زلزلت', () => [['bg', 'desert', 'doom'], ['fx', 'quake', 5], ['fx', 'dust', 6, { y: 0.75 }]]],
+    ['اثقال', () => [['fx', 'dust', 5, { y: 0.8 }]], true],
+    ['=القارعه', () => [['bg', 'plain', 'doom'], ['add', 'cr', 'crowd', 0.5, G + 0.1, { n: 7, s: 0.55 }], ['fx', 'quake', 3], ['fx', 'lightning', 5]]],
+    ['=القت', () => [['bg', 'desert', 'doom'], ['fx', 'dust', 6, { y: 0.8 }], ['add', 'cr', 'crowd', 0.5, G + 0.12, { n: 6, s: 0.6, pose: 'raise' }]]],
+    ['=الفراش', () => [['bg', 'plain', 'doom'], ['fx', 'moths', 7], ['add', 'cr', 'crowd', 0.5, G + 0.1, { n: 7, s: 0.55 }]]],
+    ['نفخ', () => [['bg', 'plain', 'void'], ['fx', 'waves', 7]]],
+    ['=الطامه', () => [['bg', 'plain', 'doom'], ['fx', 'quake', 4], ['fx', 'dark', 4]]],
+    ['=الصاخه', () => [['bg', 'plain', 'void'], ['fx', 'waves', 6]]],
+    ['=مدت', () => [['bg', 'plain', 'doom']]],
+  ];
+  function composeH(segs, hit, norm) {
+    const ev = []; let n = 0, k = 0;
+    for (const g of segs) {
+      const ws = g.toks.filter((x) => !x.num); let done = false;
+      for (const tk of ws) {
+        const w = norm(tk.t).replace(/\s+/g, ''), e = HW.find(([st]) => hit(w, st)); if (!e) continue;
+        const cont = !!e[2]; if (done && !cont) continue;
+        const t = Math.max(g.start, tk.at - 0.3), base = 'h' + k++ + '_';
+        for (const [type, ...p] of e[1]()) {
+          if (type === 'bg') ev.push({ t, type, bg: p[0], tod: p[1] });
+          else if (type === 'add') ev.push({ t, type, id: base + p[0], kind: p[1], x: p[2], y: p[3], o: p[4] });
+          else if (type === 'set') ev.push({ t: t + 0.4, type, id: base + p[0], k: p[1], v: p[2], dur: p[3] });
+          else if (type === 'move') ev.push({ t: t + 0.4, type, id: base + p[0], x: p[1], y: p[2], dur: p[3], walk: false });
+          else if (type === 'fx') ev.push(Object.assign({ t, type, name: p[0], dur: p[1] }, p[2] || {}));
+        }
+        if (!cont) { done = true; n++; }
+      }
+    }
+    // يبدأ الفيديو بمكان المشهد الأول وسمائه من اللحظة الأولى
+    const fb = ev.find((e) => e.type === 'bg'); ev.unshift({ t: 0, type: 'bg', bg: fb ? fb.bg : 'plain', tod: fb ? fb.tod : 'doom' });
+    ev.forEach((e, i) => { e.i = i; }); ev.sort((a, b) => a.t - b.t || a.i - b.i);
+    return { ev, n };
+  }
+
   /* ———— بناء الخط الزمني من الآيات المختارة ———— */
   function storyFor(list) { // القصة التي تتقاطع مع الآيات المختارة
     let best = null, bn = 0;
@@ -500,7 +601,7 @@
   }
   function build(segs, hit, norm) {
     const story = storyFor(segs.map((g) => [g.s, g.a]));
-    if (!story) { const c = compose(segs, hit, norm); return { story: null, ev: c.ev, n: c.n }; }
+    if (!story) { const h = composeH(segs, hit, norm); if (h.n >= 2) return { story: null, hereafter: true, ev: h.ev, n: h.n }; const c = compose(segs, hit, norm); return { story: null, ev: c.ev, n: c.n }; }
     const ev = [], land = false;
     // الآيات الأولى من القصة قبل المختارة: تُطبَّق أحداثها عند الزمن صفر حتى يبدأ المشهد من حالته الصحيحة
     const first = segs[0].a, bySeg = new Map(segs.filter((g) => g.s === story.s).map((g) => [g.a, g]));
@@ -525,16 +626,16 @@
   }
   function draw(c, W, H, t, job) { drawState(c, W, H, t, stateAt(job.ev, t)); }
   // وصف السيناريو بالعربية لصفحة «فيديو من آية»
-  const KN = { person: 'رجل (ظلّ)', crowd: 'جماعة من الناس (ظلال)', cow: 'بقرة', camel: 'ناقة', elephant: 'فيل', dog: 'كلب', birds: 'طيور', whale: 'حوت', ship: 'سفينة', palm: 'نخلة', tree: 'شجرة', vine: 'كرمة عنب', crop: 'زرع', river: 'نهر', house: 'بيت', palace: 'قصر', cave: 'الكهف', tablet: 'الرقيم', coins: 'دراهم', sun: 'الشمس', moon: 'القمر', cloud: 'سحاب', ironWall: 'زُبَر الحديد', fire: 'نار', pour: 'القِطْر المذاب', straw: 'عصف مأكول', kaaba: 'الكعبة', well: 'بئر', plow: 'محراث', treasure: 'كنوز', gourd: 'شجرة اليقطين', pool: 'عين حمئة', hoopoe: 'الهدهد', throne: 'العرش', scroll: 'الكتاب', trench: 'الأخدود', dam: 'السد', shrub: 'شجر شائك' };
+  const KN = { person: 'رجل (ظلّ)', crowd: 'جماعة من الناس (ظلال)', cow: 'بقرة', camel: 'ناقة', elephant: 'فيل', dog: 'كلب', birds: 'طيور', whale: 'حوت', ship: 'سفينة', palm: 'نخلة', tree: 'شجرة', vine: 'كرمة عنب', crop: 'زرع', river: 'نهر', house: 'بيت', palace: 'قصر', cave: 'الكهف', tablet: 'الرقيم', coins: 'دراهم', sun: 'الشمس', moon: 'القمر', cloud: 'سحاب', ironWall: 'زُبَر الحديد', fire: 'نار', pour: 'القِطْر المذاب', straw: 'عصف مأكول', kaaba: 'الكعبة', well: 'بئر', plow: 'محراث', treasure: 'كنوز', gourd: 'شجرة اليقطين', pool: 'عين حمئة', hoopoe: 'الهدهد', throne: 'العرش', scroll: 'الكتاب', trench: 'الأخدود', dam: 'السد', shrub: 'شجر شائك', sunW: 'الشمس تُكوَّر', flower: 'زهرة مضيئة (رمز الموءودة)', beasts: 'الوحوش محشورة' };
   const BN = { village: 'قرية', field: 'أرض خضراء', garden: 'بستان', desert: 'صحراء', mountains: 'جبال', caveIn: 'داخل الكهف', city: 'مدينة', rockcity: 'بيوت منحوتة في الجبال', sea: 'البحر', under: 'ظلمات البحر', shore: 'شاطئ', gap: 'بين السدّين', mecca: 'وادي مكة', sunsetSpring: 'مغرب الشمس' };
-  const FN = { rain: 'مطر', hail: 'بَرَد', lightning: 'برق', glow: 'نور', dark: 'ظلمة', dust: 'غبار', quake: 'زلزلة', sparkle: 'لمعان', questions: 'تساؤل', zzz: 'نوم', years: 'مرور السنين', stones: 'حجارة', cross: 'نفي (ليست هي)', wind: 'ريح', flood: 'سيل' };
-  const TN = { night: 'يحلّ الليل', day: 'نهار', dawn: 'فجر', dusk: 'غروب', dark: 'إظلام', sea: 'نهار' };
+  const FN = { rain: 'مطر', hail: 'بَرَد', lightning: 'برق', glow: 'نور', dark: 'ظلمة', dust: 'غبار', quake: 'زلزلة', sparkle: 'لمعان', questions: 'تساؤل', zzz: 'نوم', years: 'مرور السنين', stones: 'حجارة', cross: 'نفي (ليست هي)', wind: 'ريح', flood: 'سيل', starfall: 'نجوم تتساقط', crack: 'السماء تنشقّ', peel: 'السماء تُكشط', scrolls: 'صحف تتطاير', moths: 'فراش مبثوث', wool: 'جبال كالعهن', waves: 'نفخ في الصور' };
+  const TN = { doom: 'سماء مظلمة حمراء', void: 'ظلام', night: 'يحلّ الليل', day: 'نهار', dawn: 'فجر', dusk: 'غروب', dark: 'إظلام', sea: 'نهار' };
   function describe(segs, hit, norm) {
     const b = build(segs, hit, norm), out = [];
     const desc = (e) => e.type === 'bg' ? 'المكان: ' + (BN[e.bg] || e.bg) : e.type === 'tod' ? TN[e.tod] || '' : e.type === 'add' ? 'يظهر: ' + (KN[e.kind] || e.kind) : e.type === 'fx' ? (FN[e.name] || '') : e.type === 'label' ? e.text : e.type === 'del' ? 'يختفي' : e.type === 'move' ? 'حركة' : 'تغيّر';
     const at = (t) => { let w = null; segs.forEach((g) => g.toks.forEach((tk) => { if (!tk.num && tk.at <= t + 0.2) w = { a: g.a, t: tk.t }; })); return w; };
     for (const e of b.ev) { if (e.type === 'set' || e.type === 'del' || e.type === 'move') continue; const d = desc(e); if (!d) continue; const w = at(e.t); const k = w ? w.a + '|' + w.t : 'start'; const last = out[out.length - 1]; if (last && last.k === k) { if (!last.d.includes(d)) last.d.push(d); } else out.push({ k, a: w ? w.a : segs[0].a, w: w ? w.t : '', d: [d] }); }
-    return { story: b.story, rows: out };
+    return { story: b.story, hereafter: b.hereafter, rows: out };
   }
-  window.QCartoon = { build, draw, STORIES, storyFor, WORDS, compose, describe };
+  window.QCartoon = { build, draw, STORIES, storyFor, WORDS, compose, composeH, describe };
 })();

@@ -582,11 +582,13 @@
     // القصص القرآنية المرسومة أولاً، ثم بقية القوالب، ثم رسوم تُركَّب من كلمات الآية
     const CQ = window.QCartoon, story = CQ ? CQ.storyFor(segs.map((g) => [g.s, g.a])) : null;
     const comp = CQ && QS && !story ? CQ.compose(segs, QS.hit, QS.norm) : null;
+    const hcomp = CQ && QS && !story && CQ.composeH ? CQ.composeH(segs, QS.hit, QS.norm) : null;
     if (story) { mode = 'cartoon'; why = `قصة «${story.name}» برسوم متحركة تتبع الآيات`; }
     else if (A.cols && A.cols.kind === 'fatiha') { mode = 'cols'; why = 'حوار الفاتحة بين العبد وربه'; }
     else if (qaReal) { mode = 'qa'; why = 'في الآيات سؤال يتبعه جواب'; }
     else if (A.cols) { mode = 'cols'; why = `مقارنة بين «${A.cols.titles[0]}» و«${A.cols.titles[1]}»`; }
     else if (syms.size >= 3) { mode = 'evo'; why = 'مراحل متتابعة: ' + stg.map((z) => z.tk.t.replace(/[ۖ-ۜ]/g, '')).join(' ← '); }
+    else if (hcomp && hcomp.n >= 2) { mode = 'cartoon'; why = 'مشهد لكل آية من أهوال يوم القيامة، يتبدّل مع كل آية'; }
     else if (comp && comp.n >= 2 && !shots.some((z) => z.id === 'hereafter')) { mode = 'cartoon'; why = 'رسوم متحركة تُركَّب من كلمات الآية: كل كلمة تُضيف ما تصفه'; }
     else if (strong.length >= 2) { mode = 'scene'; why = shots.map((z) => QS.name(z.id)).join(' ← '); }
     else if (A.qa && A.qa.some((q) => q.a.length)) { mode = 'qa'; why = 'في الآيات سؤال يتبعه جواب'; }
