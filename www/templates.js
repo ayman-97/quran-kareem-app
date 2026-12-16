@@ -575,12 +575,16 @@
     const enumN = A.listItems.length > A.sents.length ? A.listItems.length : 0;
     const shots = QS ? QS.shots(segs, 'full') : [], strong = shots.filter((z) => z.id !== 'calm');
     const dom = (() => { const c = {}; shots.forEach((z) => { c[z.id] = (c[z.id] || 0) + z.text.split(' ').length; }); return Object.keys(c).sort((a, b) => c[b] - c[a])[0] || 'calm'; })();
+    // سؤال حقيقي له جواب: «يسألونك/يستفتونك»، أو جواب يبدأ بـ«قل»؛ أما الاستفهام البلاغي (هل في ذلك قسم…) فلا يغلب المشاهد
+    const nq = (S) => S.toks.filter((t) => !t.num).map((t) => (QS ? QS.norm(t.t).replace(/\s+/g, '') : t.t));
+    const qaReal = !!(A.qa && A.qa.some((q) => { const w = nq(q.q); return q.a.length && (w.some((x) => /^(و|ف)?(يسالونك|يسلونك|يستفتونك)/.test(x)) || nq(q.a[0])[0] === 'قل'); }));
     let mode, why;
     if (A.cols && A.cols.kind === 'fatiha') { mode = 'cols'; why = 'حوار الفاتحة بين العبد وربه'; }
-    else if (A.qa && A.qa.some((q) => q.a.length)) { mode = 'qa'; why = 'في الآيات سؤال يتبعه جواب'; }
+    else if (qaReal) { mode = 'qa'; why = 'في الآيات سؤال يتبعه جواب'; }
     else if (A.cols) { mode = 'cols'; why = `مقارنة بين «${A.cols.titles[0]}» و«${A.cols.titles[1]}»`; }
     else if (syms.size >= 3) { mode = 'evo'; why = 'مراحل متتابعة: ' + stg.map((z) => z.tk.t.replace(/[ۖ-ۜ]/g, '')).join(' ← '); }
     else if (strong.length >= 2) { mode = 'scene'; why = shots.map((z) => QS.name(z.id)).join(' ← '); }
+    else if (A.qa && A.qa.some((q) => q.a.length)) { mode = 'qa'; why = 'في الآيات سؤال يتبعه جواب'; }
     else if (enumN >= 4) { mode = 'list'; why = `تعداد من ${enumN} عناصر`; }
     else if (A.names.length >= 5) { mode = 'circle'; why = 'أسماء الله الحسنى: ' + A.names.map((n) => n.n[1]).join('، '); }
     else if (strong.length && (A.sents.length < 6 || strong.some((z) => z.id === 'hereafter'))) { mode = 'scene'; why = shots.map((z) => QS.name(z.id)).join(' ← '); }

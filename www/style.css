@@ -953,7 +953,8 @@ body.night .gr-head h2,body.night .gm-score b{color:var(--gold2)}
 @media (max-width:1100px){.gm-wrap{grid-template-columns:1fr}.sn-g{grid-template-columns:1fr}}
 
 /* ===== آية لحالتك · حديقتك · خيط الآيات · فيديو الآية ===== */
-#view-mood,#view-garden,#view-thread{overflow:auto}
+#view-mood,#view-garden,#view-thread,#view-vidmaker{overflow:auto}
+#view-vidmaker{display:none}#view-vidmaker.active{display:block}
 .extras{max-width:1000px}
 .ex-head{margin-bottom:16px}
 .ex-head h2{display:flex;align-items:center;gap:10px;margin:0;color:var(--green2);font-family:var(--quran);font-size:32px}
