@@ -57,6 +57,7 @@
       const sy = gy - 140 * u; c.fillStyle = '#3d8fc9'; c.fillRect(0, sy, W, H - sy);
       c.strokeStyle = '#bfe6fb'; c.lineWidth = 4 * u; for (let k = 0; k < 6; k++) { const y = sy + 20 * u + k * 45 * u; c.beginPath(); for (let i = 0; i <= 30; i++) { const x = i / 30 * W, v = Math.sin(i * 0.8 + t * 2 + k) * 6 * u; i ? c.lineTo(x, y + v) : c.moveTo(x, y + v); } c.stroke(); }
     },
+    plain(c, W, H, t, u, gy) { c.fillStyle = '#e9dcc0'; c.fillRect(0, gy, W, H - gy); c.fillStyle = '#ddcca8'; c.fillRect(0, gy, W, 6 * u); },
     under(c, W, H, t, u) { // في الظلمات تحت الماء
       const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0d2a4a'); g.addColorStop(1, '#050d1c'); c.fillStyle = g; c.fillRect(0, 0, W, H);
       c.fillStyle = 'rgba(160,210,255,.25)'; const R = rnd(5); for (let i = 0; i < 30; i++) { const x = R() * W, y = H - ((t * 30 * u + R() * H) % H); circ(c, x, y, (2 + R() * 4) * u, 'rgba(160,210,255,.25)'); }
@@ -205,6 +206,41 @@
     pour(c, a, t, u) { // تيار من النحاس المذاب
       const k = a.k == null ? 1 : a.k; if (k <= 0) return; c.fillStyle = '#ff9a3a'; c.fillRect(a.x - 10 * u, a.y - a.h, 20 * u, a.h * k); for (let i = 0; i < 6; i++) circ(c, a.x + Math.sin(t * 8 + i) * 12 * u, a.y - a.h + ((t * 300 * u + i * 40 * u) % (a.h * k)), 6 * u, '#ffd34d'); },
     straw(c, a, t, u) { c.strokeStyle = '#c9a85a'; c.lineWidth = 3 * u; const R = rnd(9); for (let i = 0; i < 40; i++) { const x = a.x + (R() - 0.5) * 500 * u, y = a.y - R() * 10 * u, l = (10 + R() * 16) * u, an = R() * 3; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(an) * l, y + Math.sin(an) * l * 0.3); c.stroke(); } },
+    hoopoe(c, a, t, u) { // الهدهد: جسم بنّي برتقالي وتاج وجناحان مخططان
+      const s = (a.s || 1) * u, fly = a.fly, f = fly ? Math.sin(t * 14) : 0, hop = fly ? 0 : Math.abs(Math.sin(t * 3)) * 4 * s;
+      c.save(); c.translate(a.x, a.y - hop); c.scale(a.flip ? -1 : 1, 1);
+      if (!fly) { c.strokeStyle = '#6b4a2c'; c.lineWidth = 3 * s; c.beginPath(); c.moveTo(-4 * s, -8 * s); c.lineTo(-6 * s, 0); c.moveTo(6 * s, -8 * s); c.lineTo(8 * s, 0); c.stroke(); }
+      blob(c, [[22 * s, -22 * s], [46 * s, -30 * s], [44 * s, -16 * s]], '#2b2b2b', INK, 2 * u);
+      ell(c, 0, -22 * s, 26 * s, 15 * s, '#d9935a', INK, 2.5 * u);
+      c.save(); c.translate(4 * s, -24 * s); c.rotate(fly ? -0.6 - f * 0.6 : 0.15); ell(c, 10 * s, 0, 22 * s, 9 * s, '#2b2b2b', INK, 2 * u); for (let k = 0; k < 3; k++) rr(c, (0 + k * 9) * s, -6 * s, 4 * s, 12 * s, 1 * s, '#f4efe4'); c.restore();
+      circ(c, -24 * s, -34 * s, 12 * s, '#d9935a', INK, 2.5 * u);
+      for (let k = 0; k < 5; k++) { const an = -2.5 + k * 0.32; c.save(); c.translate(-24 * s, -42 * s); c.rotate(an); ell(c, 0, -12 * s, 4 * s, 12 * s, '#e8a060', INK, 1.5 * u); ell(c, 0, -21 * s, 3 * s, 3 * s, '#2b2b2b'); c.restore(); }
+      c.strokeStyle = '#3a2a20'; c.lineWidth = 3 * s; c.lineCap = 'round'; c.beginPath(); c.moveTo(-34 * s, -34 * s); c.quadraticCurveTo(-46 * s, -32 * s, -54 * s, -26 * s); c.stroke();
+      circ(c, -27 * s, -36 * s, 2.4 * s, INK);
+      if (a.letter) { c.save(); c.translate(-50 * s, -24 * s); rr(c, -10 * s, -2 * s, 22 * s, 12 * s, 3 * s, '#f6ecd6', INK, 1.5 * u); c.restore(); }
+      c.restore();
+    },
+    throne(c, a, t, u) { const s = (a.s || 1) * u; c.save(); c.translate(a.x, a.y); rr(c, -50 * s, -190 * s, 100 * s, 150 * s, 24 * s, '#d4a845', INK, 3 * u); rr(c, -38 * s, -176 * s, 76 * s, 120 * s, 18 * s, '#b03a3a', INK, 2 * u); rr(c, -62 * s, -64 * s, 124 * s, 26 * s, 8 * s, '#d4a845', INK, 3 * u); rr(c, -58 * s, -40 * s, 14 * s, 40 * s, 4 * s, '#b88a2e', INK, 2 * u); rr(c, 44 * s, -40 * s, 14 * s, 40 * s, 4 * s, '#b88a2e', INK, 2 * u); [-30, 0, 30].forEach((dx) => circ(c, dx * s, -196 * s, 8 * s, '#f2d06b', INK, 2 * u)); circ(c, 0, -150 * s, 9 * s, '#4fb0e0', INK, 1.5 * u); c.restore(); },
+    scroll(c, a, t, u) { const s = (a.s || 1) * u, b = Math.sin(t * 2) * 4 * s; c.save(); c.translate(a.x, a.y - 30 * s + b); if (a.glow) { const g = c.createRadialGradient(0, 0, 0, 0, 0, 90 * s); g.addColorStop(0, 'rgba(255,240,170,.8)'); g.addColorStop(1, 'rgba(255,240,170,0)'); c.fillStyle = g; c.fillRect(-90 * s, -90 * s, 180 * s, 180 * s); } rr(c, -40 * s, -26 * s, 80 * s, 52 * s, 4 * s, '#f6ecd6', INK, 2.5 * u); ell(c, -40 * s, 0, 8 * s, 28 * s, '#e3d3b0', INK, 2 * u); ell(c, 40 * s, 0, 8 * s, 28 * s, '#e3d3b0', INK, 2 * u); circ(c, 0, 14 * s, 8 * s, '#b03a3a', INK, 1.5 * u); c.strokeStyle = '#a89470'; c.lineWidth = 2 * u; for (let k = 0; k < 3; k++) { c.beginPath(); c.moveTo(-26 * s, -14 * s + k * 9 * s); c.lineTo(26 * s, -14 * s + k * 9 * s); c.stroke(); } c.restore(); },
+    trench(c, a, t, u) { // الأخدود: شقّ طويل في الأرض تتقد فيه النار (دون تصوير أحد فيه)
+      const s = (a.s || 1) * u, big = a.big || 1; ell(c, a.x, a.y, 330 * s, 44 * s, '#3a2418', INK, 3 * u); ell(c, a.x, a.y - 6 * s, 305 * s, 28 * s, '#1e120c');
+      if (a.fire) { for (let i = 0; i < 13; i++) { const x = a.x + (i - 6) * 44 * s, f = Math.sin(t * 11 + i * 1.7) * 6 * s, h = (34 + (i % 3) * 12) * s * big; blob(c, [[x - 18 * s, a.y - 4 * s], [x - 8 * s, a.y - h * 0.55 + f], [x, a.y - h - f], [x + 9 * s, a.y - h * 0.55 + f], [x + 18 * s, a.y - 4 * s]], '#ff6a2b', INK, 1.5 * u); blob(c, [[x - 8 * s, a.y - 4 * s], [x, a.y - h * 0.55 - f], [x + 8 * s, a.y - 4 * s]], '#ffd34d'); } const g = c.createRadialGradient(a.x, a.y - 40 * s, 0, a.x, a.y - 40 * s, 360 * s); g.addColorStop(0, 'rgba(255,140,60,.35)'); g.addColorStop(1, 'rgba(255,140,60,0)'); c.fillStyle = g; c.fillRect(a.x - 360 * s, a.y - 400 * s, 720 * s, 440 * s); }
+    },
+    dam(c, a, t, u) { // سد مأرب بين تلّين، ينكسر عند السيل
+      const s = (a.s || 1) * u, w = 280 * s, h = 90 * s; c.save(); c.translate(a.x, a.y);
+      blob(c, [[-w * 1.3, 0], [-w * 0.9, -h * 1.6], [-w * 0.45, -h * 1.1], [-w * 0.42, 0]], '#a6886e', INK, 3 * u); blob(c, [[w * 1.3, 0], [w * 0.9, -h * 1.7], [w * 0.45, -h * 1.1], [w * 0.42, 0]], '#a6886e', INK, 3 * u);
+      if (!a.broken) { c.fillStyle = '#5bb5e8'; c.fillRect(-w * 0.44, -h * 1.05, w * 0.88, 14 * s); }
+      for (let r = 0; r < 4; r++) for (let q = 0; q < 8; q++) { const bw = w * 0.88 / 8, xx = -w * 0.44 + q * bw, yy = -(r + 1) * h / 4; if (a.broken && q >= 3 && q <= 4 + (r > 1 ? 1 : 0)) continue; rr(c, xx + 1.5 * u, yy + 1.5 * u, bw - 3 * u, h / 4 - 3 * u, 3 * u, '#c9a77c', '#6e5038', 1.2 * u); }
+      if (a.broken) { c.fillStyle = '#4aa3dc'; c.beginPath(); c.moveTo(-w * 0.1, -h); c.lineTo(w * 0.18, -h); c.lineTo(w * 0.34, 0); c.lineTo(-w * 0.26, 0); c.fill(); }
+      c.restore();
+    },
+    shrub(c, a, t, u) { // شجر الخمط والأثل والسدر: شجيرات شائكة قليلة الثمر
+      const s = (a.s || 1) * u; c.save(); c.translate(a.x, a.y); c.strokeStyle = '#6b5a3e'; c.lineWidth = 5 * s; c.lineCap = 'round';
+      for (let k = 0; k < 6; k++) { const an = -Math.PI / 2 + (k - 2.5) * 0.35; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(an) * 70 * s, Math.sin(an) * 70 * s); c.stroke(); for (let j = 1; j < 4; j++) { const px = Math.cos(an) * 20 * j * s, py = Math.sin(an) * 20 * j * s; c.lineWidth = 2 * s; c.beginPath(); c.moveTo(px, py); c.lineTo(px + 8 * s, py - 6 * s); c.stroke(); c.lineWidth = 5 * s; } }
+      [[-30, -50], [26, -56], [0, -70], [-12, -34], [18, -30]].forEach(([x, y]) => ell(c, x * s, y * s, 14 * s, 8 * s, a.col || '#8a9a6a', INK, 1.5 * u));
+      if (a.berry) circ(c, 10 * s, -62 * s, 5 * s, '#b4561f', INK, 1 * u);
+      c.restore();
+    },
     pool(c, a, t, u) { ell(c, a.x, a.y, 260 * u, 44 * u, '#3a2e26', INK, 3 * u); ell(c, a.x, a.y - 6 * u, 200 * u, 22 * u, '#5a4636'); },
     kaaba(c, a, t, u) { const s = (a.s || 1) * u; rr(c, a.x - 46 * s, a.y - 90 * s, 92 * s, 90 * s, 2 * s, '#151515', INK, 3 * u); rr(c, a.x - 46 * s, a.y - 72 * s, 92 * s, 10 * s, 0, '#d4a845'); },
     well(c, a, t, u) { const s = (a.s || 1) * u; rr(c, a.x - 50 * s, a.y - 46 * s, 100 * s, 46 * s, 8 * s, '#a49686', INK, 3 * u); rr(c, a.x - 56 * s, a.y - 54 * s, 112 * s, 12 * s, 6 * s, '#8a7c6c', INK, 2 * u); c.strokeStyle = '#6b4a2c'; c.lineWidth = 6 * s; c.beginPath(); c.moveTo(a.x - 40 * s, a.y - 50 * s); c.lineTo(a.x - 40 * s, a.y - 110 * s); c.lineTo(a.x + 40 * s, a.y - 110 * s); c.lineTo(a.x + 40 * s, a.y - 50 * s); c.stroke(); },
@@ -232,6 +268,10 @@
     },
     stones(c, W, H, t, u, k, ev) { const R = rnd(8); for (let i = 0; i < 30; i++) { const x = (0.05 + R() * 0.5) * W, y = H * (0.42 + ((R() + t * 0.5) % 1) * 0.42); circ(c, x, y, 6 * u, '#7a5a3c', INK, 1.5 * u); } },
     cross(c, W, H, t, u, k, ev) { const x = ev.x * W, y = ev.y * H, r = 34 * u; c.globalAlpha = k; c.strokeStyle = '#e53935'; c.lineWidth = 9 * u; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - r, y - r); c.lineTo(x + r, y + r); c.moveTo(x + r, y - r); c.lineTo(x - r, y + r); c.stroke(); c.globalAlpha = 1; },
+    flood(c, W, H, t, u, k, ev) { // سيل يجتاح من جهة السد
+      const age = clamp(k), lvl = H * (0.78 + 0.1 * (1 - age)); c.fillStyle = `rgba(74,150,210,${0.75 * k})`; c.beginPath(); c.moveTo(0, H); c.lineTo(0, lvl); for (let i = 0; i <= 30; i++) c.lineTo(i / 30 * W, lvl + Math.sin(i * 0.9 + t * 6) * 10 * u); c.lineTo(W, H); c.fill();
+      c.strokeStyle = `rgba(230,245,255,${0.8 * k})`; c.lineWidth = 4 * u; for (let r = 0; r < 3; r++) { c.beginPath(); for (let i = 0; i <= 30; i++) { const x = i / 30 * W, y = lvl + 20 * u + r * 30 * u + Math.sin(i * 1.3 + t * 8 + r) * 6 * u; i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); }
+    },
     wind(c, W, H, t, u, k) { c.strokeStyle = `rgba(255,255,255,${0.6 * k})`; c.lineWidth = 3 * u; for (let i = 0; i < 8; i++) { const y = H * (0.45 + i * 0.05), x = ((t * 500 * u + i * 170 * u) % (W * 1.4)) - W * 0.2; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 60 * u, y - 14 * u, x + 120 * u, y); c.stroke(); } },
   };
 
@@ -372,6 +412,37 @@
       [146, 'يقطين', ['add', 'gourd', 'gourd', 0.62, G + 0.02, { grow: 0, s: 1.2 }]], [146, 'يقطين', ['set', 'gourd', 'grow', 1, 3]],
       [147, 'ماي', ['bg', 'city', 'day']], [147, 'ماي', ['add', 'nation', 'crowd', 0.5, G + 0.09, { n: 7, s: 0.8 }]], [147, 'الف', ['label', '١٠٠٬٠٠٠ أو يزيدون', 4]], [148, 'فامنوا', ['set', 'nation', 'pose', 'raise']], [148, 'فامنوا', ['fx', 'glow', 3]],
     ] },
+    { id: 'saba', name: 'سبأ وسيل العرم', s: 34, a1: 15, a2: 19, beats: [
+      [15, null, ['bg', 'field', 'day']], [15, 'سبا', ['add', 'dam', 'dam', 0.5, G - 0.1, { s: 0.75, z: 0.05 }]], [15, 'مسكن', ['add', 'h1', 'house', 0.42, G + 0.02, { s: 0.6, z: 0.3 }]], [15, 'مسكن', ['add', 'h2', 'house', 0.58, G + 0.03, { s: 0.6, z: 0.31, col: '#e0b88a' }]],
+      [15, 'جنتان', ['add', 't1', 'tree', 0.08, G + 0.04, { fruit: true, s: 0.8 }]], [15, 'جنتان', ['add', 't2', 'tree', 0.24, G + 0.06, { fruit: true, fruitCol: '#f29a2e', s: 0.75 }]], [15, 'جنتان', ['add', 't3', 'tree', 0.76, G + 0.06, { fruit: true, s: 0.75 }]], [15, 'جنتان', ['add', 't4', 'tree', 0.92, G + 0.04, { fruit: true, fruitCol: '#f29a2e', s: 0.8 }]],
+      [15, 'يمين', ['fx', 'sparkle', 2, { x: 0.16, y: 0.66 }]], [15, 'شمال', ['fx', 'sparkle', 2, { x: 0.84, y: 0.66 }]], [15, 'كلوا', ['add', 'folk', 'crowd', 0.5, G + 0.11, { n: 4, s: 0.8 }]], [15, 'اشكروا', ['set', 'folk', 'pose', 'raise']], [15, 'بلده', ['fx', 'glow', 3, { x: 0.5, y: 0.55 }]],
+      [16, 'اعرضوا', ['set', 'folk', 'pose', 'proud']], [16, 'اعرضوا', ['set', 'folk', 'flip', true]], [16, 'سيل', ['set', 'dam', 'broken', true]], [16, 'سيل', ['fx', 'flood', 4.5]], [16, 'العرم', ['fx', 'quake', 2]],
+      [16, 'بدلناهم', ['del', 't1']], [16, 'بدلناهم', ['del', 't2']], [16, 'بدلناهم', ['del', 't3']], [16, 'بدلناهم', ['del', 't4']], [16, 'بدلناهم', ['set', 'folk', 'pose', 'regret']],
+      [16, 'خمط', ['add', 's1', 'shrub', 0.12, G + 0.05, { s: 0.9 }]], [16, 'اثل', ['add', 's2', 'shrub', 0.86, G + 0.05, { s: 0.9, col: '#9aa58a' }]], [16, 'سدر', ['add', 's3', 'shrub', 0.28, G + 0.07, { s: 0.6, berry: true }]], [16, 'قليل', ['label', 'وشيءٍ من سدرٍ قليل', 3]],
+      [17, null, ['tod', 'dusk']],
+      [18, 'القري', ['bg', 'desert', 'day']], [18, 'القري', ['add', 'v1', 'house', 0.1, G + 0.02, { s: 0.55 }]], [18, 'ظاهره', ['add', 'v2', 'house', 0.5, G + 0.0, { s: 0.45 }]], [18, 'ظاهره', ['add', 'v3', 'house', 0.9, G + 0.02, { s: 0.55 }]],
+      [18, 'سير', ['add', 'car', 'camel', -0.1, G + 0.08, { pack: true, s: 0.55 }]], [18, 'سير', ['move', 'car', 0.75, G + 0.08, 9]], [18, 'ليالي', ['tod', 'night']], [18, 'ايام', ['tod', 'day']], [18, 'امنين', ['fx', 'glow', 3, { x: 0.5, y: 0.6 }]],
+      [19, 'باعد', ['fx', 'questions', 3, { x: 0.5, y: 0.62 }]], [19, 'احاديث', ['add', 'f1', 'crowd', 0.42, G + 0.1, { n: 3, s: 0.75 }]], [19, 'احاديث', ['add', 'f2', 'crowd', 0.58, G + 0.1, { n: 3, s: 0.75, flip: true }]],
+      [19, 'مزقناهم', ['move', 'f1', -0.3, G + 0.1, 3.5]], [19, 'مزقناهم', ['move', 'f2', 1.3, G + 0.1, 3.5]], [19, 'مزقناهم', ['fx', 'dust', 3, { y: 0.78 }]], [19, 'صبار', ['fx', 'glow', 3, { x: 0.5, y: 0.45 }]],
+    ] },
+    { id: 'hudhud', name: 'الهدهد وملكة سبأ', s: 27, a1: 20, a2: 31, beats: [
+      [20, null, ['bg', 'garden', 'day']], [20, 'تفقد', ['add', 'birds', 'birds', 0.5, 0.52, { n: 12 }]], [20, 'هدهد', ['fx', 'questions', 3, { x: 0.5, y: 0.62 }]], [20, 'غايبين', ['label', 'أين الهدهد؟', 2.5]],
+      [22, 'مكث', ['add', 'hud', 'hoopoe', 1.2, 0.5, { fly: true, s: 1.2 }]], [22, 'مكث', ['move', 'hud', 0.6, G + 0.06, 3, { walk: false }]], [22, 'احطت', ['set', 'hud', 'fly', false]], [22, 'سبا', ['fx', 'sparkle', 2.5, { x: 0.6, y: 0.72 }]],
+      [23, 'وجدت', ['bg', 'city', 'day']], [23, 'وجدت', ['add', 'pal', 'palace', 0.5, G + 0.02, { s: 0.9, z: 0.1 }]], [23, 'شيء', ['fx', 'sparkle', 2.5, { x: 0.5, y: 0.6 }]], [23, 'عرش', ['add', 'th', 'throne', 0.5, G + 0.08, { s: 0.85, z: 0.95 }]], [23, 'عظيم', ['fx', 'glow', 2.5, { x: 0.5, y: 0.66 }]],
+      [24, 'يسجدون', ['add', 'folk', 'crowd', 0.25, G + 0.11, { n: 4, s: 0.75, pose: 'sit' }]], [24, 'شمس', ['add', 'sun', 'sun', 0.85, 0.5, { r: 40 }]], [24, 'يهتدون', ['fx', 'dark', 2.5]],
+      [25, 'يخرج', ['fx', 'glow', 3, { x: 0.5, y: 0.5 }]], [26, null, ['fx', 'glow', 4, { x: 0.5, y: 0.35 }]], [27, 'سننظر', ['fx', 'questions', 3, { x: 0.5, y: 0.6 }]],
+      [28, 'كتابي', ['bg', 'garden', 'day']], [28, 'كتابي', ['add', 'hud2', 'hoopoe', 0.5, G + 0.06, { s: 1.2, letter: true }]], [28, 'فالقه', ['set', 'hud2', 'fly', true]], [28, 'فالقه', ['move', 'hud2', -0.3, 0.45, 3.5, { walk: false }]],
+      [29, null, ['bg', 'city', 'day']], [29, null, ['add', 'pal2', 'palace', 0.5, G + 0.02, { s: 0.9, z: 0.1 }]], [29, 'الملو', ['add', 'mala', 'crowd', 0.22, G + 0.11, { n: 5, s: 0.75 }]], [29, 'كتاب', ['add', 'sc', 'scroll', 0.62, G + 0.04, { s: 1.1, glow: true, z: 0.95 }]],
+      [30, 'بسم', ['label', 'بسم الله الرحمن الرحيم', 4.5]], [31, null, ['fx', 'glow', 3, { x: 0.6, y: 0.62 }]],
+    ] },
+    { id: 'ukhdud', name: 'أصحاب الأخدود', s: 85, a1: 1, a2: 10, beats: [
+      [1, null, ['bg', 'desert', 'night']], [1, 'بروج', ['fx', 'sparkle', 3, { x: 0.5, y: 0.5 }]], [2, 'موعود', ['fx', 'glow', 3, { x: 0.5, y: 0.4 }]], [3, 'شاهد', ['fx', 'glow', 2.5, { x: 0.5, y: 0.6 }]],
+      [4, 'اخدود', ['add', 'tr', 'trench', 0.5, G + 0.1, { z: 0.6, s: 0.55 }]], [5, 'النار', ['set', 'tr', 'fire', true]], [5, 'وقود', ['set', 'tr', 'big', 1.3, 1.5]],
+      [6, 'قعود', ['add', 'k1', 'crowd', 0.1, G + 0.12, { n: 2, s: 0.7, pose: 'sit', z: 0.9 }]], [6, 'قعود', ['add', 'k2', 'crowd', 0.9, G + 0.12, { n: 2, s: 0.7, pose: 'sit', flip: true, z: 0.9 }]],
+      [7, 'مومنين', ['add', 'mu', 'crowd', 0.5, G - 0.08, { n: 4, s: 0.55, z: 0.3 }]], [7, 'مومنين', ['fx', 'glow', 3, { x: 0.5, y: 0.6 }]], [7, 'شهود', ['set', 'k1', 'pose', 'point']],
+      [8, 'يومنوا', ['set', 'mu', 'pose', 'raise']], [8, 'يومنوا', ['fx', 'glow', 4, { x: 0.5, y: 0.58 }]], [8, 'الحميد', ['fx', 'sparkle', 2.5, { x: 0.5, y: 0.58 }]],
+      [9, 'ملك', ['fx', 'glow', 4, { x: 0.5, y: 0.3 }]], [10, 'فتنوا', ['fx', 'dark', 3]],
+    ] },
   ];
 
   /* ———— مركّب المشهد لكلمات أي آية ———— */
@@ -383,7 +454,7 @@
     ['شمس', 'sky', 'sun'], ['=الضحي', 'sky', 'sun'], ['قمر', 'sky', 'moon'], ['=ليل', 'tod', 'night'], ['=الليل', 'tod', 'night'], ['=ليال', 'tod', 'night'], ['نهار', 'tod', 'day'], ['فجر', 'tod', 'dawn'], ['=الصبح', 'tod', 'dawn'], ['=اصباح', 'tod', 'dawn'], ['نجوم', 'tod', 'night'], ['=النجم', 'tod', 'night'], ['سحاب', 'sky', 'cloud'],
     ['=ماء', 'fx', 'rain'], ['=ماءا', 'fx', 'rain'], ['مطر', 'fx', 'rain'], ['غيث', 'fx', 'rain'], ['ودق', 'fx', 'rain'], ['برق', 'fx', 'lightning'], ['رعد', 'fx', 'lightning'], ['صاعقه', 'fx', 'lightning'], ['ريح', 'fx', 'wind'], ['رياح', 'fx', 'wind'], ['زلزل', 'fx', 'quake'], ['=نور', 'fx', 'glow'], ['=النور', 'fx', 'glow'], ['ظلمات', 'fx', 'dark'],
     ['نبات', 'prop', 'crop'], ['زرع', 'prop', 'crop'], ['حب', 'prop', 'crop'], ['سنابل', 'prop', 'crop'], ['نخل', 'prop', 'palm'], ['شجر', 'prop', 'tree'], ['=الزيتون', 'prop', 'tree', { col: '#7a9a4a', fruit: true, fruitCol: '#3d4a1f' }], ['رمان', 'prop', 'tree', { fruit: true }], ['اعناب', 'prop', 'vine', { fruit: true }], ['عنب', 'prop', 'vine', { fruit: true }], ['فاكه', 'prop', 'tree', { fruit: true, fruitCol: '#f29a2e' }], ['ثمر', 'prop', 'tree', { fruit: true }],
-    ['=ابل', 'prop', 'camel'], ['=الابل', 'prop', 'camel'], ['ناقه', 'prop', 'camel'], ['=بقره', 'prop', 'cow'], ['=البقر', 'prop', 'cow'], ['انعام', 'prop', 'cow'], ['كلب', 'prop', 'dog'], ['=طير', 'prop', 'birds'], ['=الطير', 'prop', 'birds'], ['=حوت', 'prop', 'whale'], ['=الحوت', 'prop', 'whale'],
+    ['=ابل', 'prop', 'camel'], ['=الابل', 'prop', 'camel'], ['ناقه', 'prop', 'camel'], ['=بقره', 'prop', 'cow'], ['=البقر', 'prop', 'cow'], ['انعام', 'prop', 'cow'], ['كلب', 'prop', 'dog'], ['=طير', 'prop', 'birds'], ['=الطير', 'prop', 'birds'], ['=حوت', 'prop', 'whale'], ['هدهد', 'prop', 'hoopoe'], ['سيل', 'fx', 'flood'], ['=الحوت', 'prop', 'whale'],
     ['فلك', 'prop', 'ship'], ['سفين', 'prop', 'ship'], ['=بيت', 'prop', 'house'], ['قصور', 'prop', 'palace'], ['=نار', 'prop', 'fire'], ['=النار', 'prop', 'fire'], ['=نهر', 'prop', 'river'], ['انهار', 'prop', 'river'], ['عيون', 'prop', 'river'], ['كنوز', 'prop', 'treasure'], ['ذهب', 'prop', 'treasure'], ['حديد', 'prop', 'ironWall'],
     ['=الناس', 'crowd', 'crowd'], ['=قوم', 'crowd', 'crowd'], ['=قوما', 'crowd', 'crowd'], ['=رجل', 'crowd', 'person'], ['=رجلين', 'crowd', 'person'], ['=رجال', 'crowd', 'crowd'], ['فتيه', 'crowd', 'crowd'],
   ];
@@ -395,7 +466,8 @@
     W.forEach(({ tk, w }) => {
       const e = WORDS.find(([k]) => hit(w, k)); if (!e) return;
       const t = Math.max(0, tk.at - 0.2), [, ty, v, o] = e;
-      if (ty === 'place') { if (!bgSet || first) { ev.push({ t: first ? 0 : t, type: 'bg', bg: v, tod: o }); bgSet = true; } else ev.push({ t, type: 'bg', bg: v, tod: o }); first = false; live.length = 0; nP++; return; }
+      const wgt = ty === 'crowd' || (ty === 'place' && v === 'field') ? 0.4 : 1;
+      if (ty === 'place') { if (!bgSet || first) { ev.push({ t: first ? 0 : t, type: 'bg', bg: v, tod: o }); bgSet = true; } else ev.push({ t, type: 'bg', bg: v, tod: o }); first = false; live.length = 0; nP += wgt; return; }
       if (ty === 'tod') { ev.push({ t, type: 'tod', tod: v }); if (v === 'night') ev.push({ t, type: 'add', id: 'moon' + t, kind: 'moon', x: 0.8, y: 0.5, o: { keep: true } }); nP++; return; }
       if (ty === 'sky') { const [x, y] = SKYPOS[v] || [0.5, 0.5]; ev.push({ t, type: 'add', id: v + t, kind: v, x, y, o: { keep: true } }); nP++; return; }
       if (ty === 'fx') { ev.push({ t, type: 'fx', name: v, dur: 4 }); nP++; return; }
@@ -410,10 +482,12 @@
       else if (v === 'crowd') ev.push({ t, type: 'add', id, kind: 'crowd', x: fx, y: G2 + 0.05, o: { n: 4, s: 0.75 } });
       else if (v === 'person') ev.push({ t, type: 'add', id, kind: 'person', x: fx, y: G2 + 0.05, o: { s: 0.9 } });
       else ev.push({ t, type: 'add', id, kind: v, x: fx, y: G2, o: Object.assign({ s: v === 'palm' || v === 'tree' ? 0.8 : 0.85 }, props) });
-      live.push({ id, t, kind: v }); nP++;
+      live.push({ id, t, kind: v }); nP += wgt;
       if (live.length > 5) { const old = live.shift(); ev.push({ t: t + 0.01, type: 'del', id: old.id }); }
     });
-    if (!ev.length || ev[0].type !== 'bg') ev.unshift({ t: 0, type: 'bg', bg: 'field', tod: 'day' });
+    // بلا كلمة مكان: أرض خضراء إن ذُكر نبات، وإلا أفق بسيط لا يضيف معنى من عندنا
+    const plant = ev.some((e) => e.type === 'add' && /^(crop|palm|tree|vine)$/.test(e.kind));
+    if (!ev.length || ev[0].type !== 'bg') ev.unshift({ t: 0, type: 'bg', bg: plant ? 'field' : 'plain', tod: 'day' });
     ev.sort((a, b) => a.t - b.t);
     return { ev, n: nP };
   }
@@ -451,9 +525,9 @@
   }
   function draw(c, W, H, t, job) { drawState(c, W, H, t, stateAt(job.ev, t)); }
   // وصف السيناريو بالعربية لصفحة «فيديو من آية»
-  const KN = { person: 'رجل (ظلّ)', crowd: 'جماعة من الناس (ظلال)', cow: 'بقرة', camel: 'ناقة', elephant: 'فيل', dog: 'كلب', birds: 'طيور', whale: 'حوت', ship: 'سفينة', palm: 'نخلة', tree: 'شجرة', vine: 'كرمة عنب', crop: 'زرع', river: 'نهر', house: 'بيت', palace: 'قصر', cave: 'الكهف', tablet: 'الرقيم', coins: 'دراهم', sun: 'الشمس', moon: 'القمر', cloud: 'سحاب', ironWall: 'زُبَر الحديد', fire: 'نار', pour: 'القِطْر المذاب', straw: 'عصف مأكول', kaaba: 'الكعبة', well: 'بئر', plow: 'محراث', treasure: 'كنوز', gourd: 'شجرة اليقطين', pool: 'عين حمئة' };
+  const KN = { person: 'رجل (ظلّ)', crowd: 'جماعة من الناس (ظلال)', cow: 'بقرة', camel: 'ناقة', elephant: 'فيل', dog: 'كلب', birds: 'طيور', whale: 'حوت', ship: 'سفينة', palm: 'نخلة', tree: 'شجرة', vine: 'كرمة عنب', crop: 'زرع', river: 'نهر', house: 'بيت', palace: 'قصر', cave: 'الكهف', tablet: 'الرقيم', coins: 'دراهم', sun: 'الشمس', moon: 'القمر', cloud: 'سحاب', ironWall: 'زُبَر الحديد', fire: 'نار', pour: 'القِطْر المذاب', straw: 'عصف مأكول', kaaba: 'الكعبة', well: 'بئر', plow: 'محراث', treasure: 'كنوز', gourd: 'شجرة اليقطين', pool: 'عين حمئة', hoopoe: 'الهدهد', throne: 'العرش', scroll: 'الكتاب', trench: 'الأخدود', dam: 'السد', shrub: 'شجر شائك' };
   const BN = { village: 'قرية', field: 'أرض خضراء', garden: 'بستان', desert: 'صحراء', mountains: 'جبال', caveIn: 'داخل الكهف', city: 'مدينة', rockcity: 'بيوت منحوتة في الجبال', sea: 'البحر', under: 'ظلمات البحر', shore: 'شاطئ', gap: 'بين السدّين', mecca: 'وادي مكة', sunsetSpring: 'مغرب الشمس' };
-  const FN = { rain: 'مطر', hail: 'بَرَد', lightning: 'برق', glow: 'نور', dark: 'ظلمة', dust: 'غبار', quake: 'زلزلة', sparkle: 'لمعان', questions: 'تساؤل', zzz: 'نوم', years: 'مرور السنين', stones: 'حجارة', cross: 'نفي (ليست هي)', wind: 'ريح' };
+  const FN = { rain: 'مطر', hail: 'بَرَد', lightning: 'برق', glow: 'نور', dark: 'ظلمة', dust: 'غبار', quake: 'زلزلة', sparkle: 'لمعان', questions: 'تساؤل', zzz: 'نوم', years: 'مرور السنين', stones: 'حجارة', cross: 'نفي (ليست هي)', wind: 'ريح', flood: 'سيل' };
   const TN = { night: 'يحلّ الليل', day: 'نهار', dawn: 'فجر', dusk: 'غروب', dark: 'إظلام', sea: 'نهار' };
   function describe(segs, hit, norm) {
     const b = build(segs, hit, norm), out = [];

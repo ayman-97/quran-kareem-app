@@ -420,7 +420,7 @@
   });
   def('hereafter', {
     name: 'يوم القيامة (رموز)', dim: 0.3,
-    kw: [['=الساعه', 1.6], ['قيامه', 2], ['نفخ', 2], ['=النار', 1.5], ['=نار', 1.2], ['جهنم', 2], ['جحيم', 2], ['سعير', 2], ['زلزل', 2.5], ['قارعه', 2.5], ['حاقه', 2.5], ['=الواقعه', 2.5], ['طامه', 2.5], ['صاخه', 2.5], ['=حشر', 1.2], ['يحشر', 1.2], ['ميزان', 1.2], ['موازين', 1.6], ['بعثر', 2], ['كورت', 2.5], ['انفطرت', 2.5], ['انشقت', 2.5], ['انكدرت', 2.5], ['سجرت', 2.5], ['انتثرت', 2.5], ['سقر', 2], ['لظي', 2], ['=يومئذ', 0.8], ['غاشيه', 2.5], ['=الحطمه', 2]],
+    kw: [['=الساعه', 1.6], ['قيامه', 2], ['نفخ', 2], ['=النار', 1.5], ['=نار', 1.2], ['جهنم', 2], ['جحيم', 2], ['سعير', 2], ['زلزل', 2.5], ['قارعه', 2.5], ['حاقه', 2.5], ['=الواقعه', 2.5], ['طامه', 2.5], ['صاخه', 2.5], ['=حشر', 1.2], ['يحشر', 1.2], ['ميزان', 1], ['موازين', 1.6], ['بعثر', 2], ['كورت', 2.5], ['انفطرت', 2.5], ['انشقت', 2.5], ['انكدرت', 2.5], ['سجرت', 2.5], ['انتثرت', 2.5], ['سقر', 2], ['لظي', 2], ['=يومئذ', 0.8], ['غاشيه', 2.5], ['=الحطمه', 2]],
     sur: { 99: 2.5, 101: 2.5, 81: 2, 82: 2, 84: 2, 69: 2, 56: 1.5, 75: 1.5, 88: 1, 104: 1.5, 79: 1.5, 80: 1 },
     trig: [['زلزل', 'quake'], ['نفخ', 'quake'], ['قارعه', 'quake'], ['انشقت', 'quake'], ['انفطرت', 'quake'], ['كورت', 'dark'], ['انكدرت', 'dark'], ['نار', 'ember'], ['جحيم', 'ember'], ['سعير', 'ember'], ['جهنم', 'ember']], tgt: [0.5, 0.75],
     draw(c, W, H, t, s) {
@@ -669,13 +669,9 @@
     if (!W.length) return { W, cuts: [] };
     const lock = segs.length && (S.hereafter.sur[segs[0].s] || 0) >= 2 ? 'hereafter' : null;
     const A0 = W.map((x) => anchorOf(x.w, x.g.s, lock)), anc = A0.map((z) => (z ? z[0] : null)), wt = A0.map((z) => (z ? z[1] : 0));
-    // آية بلا كلمة قوية: تأخذ مشهدها من أقوى كلماتها الأضعف (مثل «وإلى السماء كيف رُفعت») حتى يكون لكل آية مشهدها
-    const byAyah = new Map(); W.forEach((x, i) => { if (!byAyah.has(x.g)) byAyah.set(x.g, []); byAyah.get(x.g).push(i); });
-    for (const idx of byAyah.values()) {
-      if (idx.some((i) => anc[i])) continue;
-      let bi = -1, bz = null; for (const i of idx) { const z = anchorOf(W[i].w, W[i].g.s, lock, 0.84); if (z && (!bz || z[1] > bz[1])) { bz = z; bi = i; } }
-      if (bi >= 0) { anc[bi] = bz[0]; wt[bi] = bz[1]; }
-    }
+    // آية بلا كلمة دالّة لا تُلصق بها صورة من عندنا: تأخذ خلفية هادئة محايدة (إلا في سور القيامة)
+    const bare = new Set(); const byAyah = new Map(); W.forEach((x, i) => { if (!byAyah.has(x.g)) byAyah.set(x.g, []); byAyah.get(x.g).push(i); });
+    for (const [g, idx] of byAyah) if (!idx.some((i) => anc[i])) bare.add(g);
     // عبارات من عدة كلمات (مثل «بعد موتها»، «المسجد الأقصى») على نافذة من ثلاث كلمات
     for (let i = 0; i < W.length; i++) {
       const j3 = W.slice(i, i + 3).map((x) => x.w).join('');
@@ -685,9 +681,11 @@
     let fi = -1; for (let i = 0; i < Math.min(MINW, W.length); i++) if (anc[i] && (fi < 0 || wt[i] > wt[fi])) fi = i;
     let first = fi >= 0 ? anc[fi] : lock, anchored = !!first;
     if (!first) first = anc.find(Boolean) || null; // أول كلمة دالّة في النص
-    if (!first) { const r = rank(segs.slice(0, 1).map((g) => ({ text: g.toks.map((t) => t.t).join(' '), s: g.s })))[0]; first = r && r.v >= 1.2 ? r.id : 'calm'; }
+    if (!first || (!anchored && !lock && bare.has(W[0].g))) first = 'calm';
     const cuts = [{ i: 0, id: first, anchored, v: fi >= 0 ? wt[fi] : 0 }];
     for (let i = 0; i < W.length; i++) {
+      const cur0 = cuts[cuts.length - 1];
+      if (!lock && i > 0 && W[i].g !== W[i - 1].g && bare.has(W[i].g) && cur0.id !== 'calm') { cuts.push({ i, id: 'calm', anchored: false, v: 0 }); continue; }
       const id = anc[i], cur = cuts[cuts.length - 1]; if (!id || id === cur.id) { if (id === cur.id) { cur.anchored = true; cur.v = Math.max(cur.v, wt[i]); } continue; }
       // قريب من بداية اللقطة: يحلّ محلها إن كان أقوى دلالة؛ إلا في آية جديدة فيبدأ مشهدها مباشرة
       if (i - cur.i < MINW && W[i].g === W[cur.i].g) { if (!cur.anchored || wt[i] > cur.v) { cur.id = id; cur.anchored = true; cur.v = wt[i]; } continue; }

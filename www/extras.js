@@ -1257,7 +1257,7 @@
       x.fillStyle = th.ac;
       if (useC) { // اسم القارئ في شريط صغير أسفل الشاشة حتى لا يغطي الرسوم
         x.font = `${20 * u}px Plex, sans-serif`; const ft = 'بصوت ' + reciter + '  ·  القرآن الكريم', fw = x.measureText(ft).width + 36 * u;
-        x.fillStyle = 'rgba(22,18,34,.6)'; x.beginPath(); x.roundRect(cx - fw / 2, H - 100 * u, fw, 34 * u, 17 * u); x.fill(); x.fillStyle = '#fff6dc'; x.fillText(ft, cx, H - 82 * u);
+        x.fillStyle = 'rgba(22,18,34,.6)'; x.beginPath(); x.roundRect(cx - fw / 2, barY - 48 * u, fw, 34 * u, 17 * u); x.fill(); x.fillStyle = '#fff6dc'; x.fillText(ft, cx, barY - 30 * u);
       } else if (bottom) { x.font = `${22 * u}px Plex, sans-serif`; x.globalAlpha = 0.85; x.fillText('القرآن الكريم', cx, H * 0.945); }
       else if (land) { x.font = `${24 * u}px Plex, sans-serif`; x.fillText('بصوت ' + reciter + '  —  القرآن الكريم', cx, H * 0.9); }
       else { x.font = `${28 * u}px Plex, sans-serif`; x.fillText('بصوت ' + reciter, cx, H * 0.867); x.globalAlpha = 0.85; x.fillText('القرآن الكريم', cx, H * 0.906); }

@@ -565,7 +565,7 @@
   /* ———— المخرج التلقائي: يقرأ الآيات ويختار طريقة العرض الأنسب لمعناها ————
      الترتيب: حوار الفاتحة، ثم سؤال له جواب، ثم مقارنة بين فريقين، ثم مراحل متتابعة (٣ رموز مختلفة فأكثر)،
      ثم تعداد (٤ عناصر فأكثر)، ثم أسماء الله الحسنى (٣ فأكثر)، ثم مشاهد تتبع المعنى، ثم جمل مرقّمة للآيات الطويلة. */
-  const MODE_NAME = { cartoon: 'رسوم متحركة', scene: 'مشاهد تتبع معنى الآية', sent: 'الجمل المرقّمة', evo: 'الرمز المتطوّر', list: 'القائمة المرقّمة', circle: 'الدائرة (أسماء الله الحسنى)', cols: 'العمودان', qa: 'السؤال والجواب' };
+  const MODE_NAME = { cartoon: 'رسوم متحركة', text: 'نص الآيات فقط', scene: 'مشاهد تتبع معنى الآية', sent: 'الجمل المرقّمة', evo: 'الرمز المتطوّر', list: 'القائمة المرقّمة', circle: 'الدائرة (أسماء الله الحسنى)', cols: 'العمودان', qa: 'السؤال والجواب' };
   const DARK = new Set(['night', 'cosmos', 'hereafter', 'light', 'kaaba', 'aqsa', 'tur', 'storm', 'calm', 'kahf']);
   function direct(segs) {
     const QS = window.QScenes;
@@ -594,7 +594,7 @@
     else if (A.names.length >= 5) { mode = 'circle'; why = 'أسماء الله الحسنى: ' + A.names.map((n) => n.n[1]).join('، '); }
     else if (strong.length && (A.sents.length < 6 || strong.some((z) => z.id === 'hereafter'))) { mode = 'scene'; why = shots.map((z) => QS.name(z.id)).join(' ← '); }
     else if (A.sents.length >= 3) { mode = 'sent'; why = `آية طويلة تُعرض في ${A.sents.length} جمل`; }
-    else { mode = 'scene'; why = 'مشهد هادئ'; }
+    else { mode = 'text'; why = 'لا توجد في الآيات صورة تُرسم، فتُعرض بنص واضح دون مشهد لا يتعلق بالمعنى'; }
     const nature = !DARK.has(dom);
     const pal = mode === 'evo' ? (nature ? 'earth' : 'night') : DARK.has(dom) ? 'night' : 'paper';
     return { mode, why, pal, name: MODE_NAME[mode], shots, ana: A, stages: stg, story, comp };
