@@ -30,6 +30,7 @@
     ['@tasbeeh', 'circle-dot', 'السبحة الإلكترونية', 'عدّاد للتسبيح والاستغفار'],
     ['settings', 'settings', 'الإعدادات', 'الألوان والخطوط والقارئ والتفسير']
   ];
+  window.dailyAyah = () => DAILY_AYAT[dayIndex() % DAILY_AYAT.length];
   const dayIndex = () => { const d = new Date(); return Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5) + d.getFullYear(); };
   function greeting() {
     const h = new Date().getHours();

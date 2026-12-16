@@ -40,7 +40,9 @@
     ['wrong', 'الظلم', '#7a3a4a', 'ولا تحسبن الله غافلاً عما يعمل الظالمون', [[14, 42], [40, 44], [26, 227], [42, 39, 40]], ['وأفوض أمري إلى الله إن الله بصير بالعباد', 'غافر ٤٤']],
     ['confused', 'الحيرة واتخاذ القرار', '#5a6a3a', 'فإذا عزمت فتوكل على الله', [[3, 159], [2, 216], [18, 24], [65, 3]], ['رب اشرح لي صدري ويسر لي أمري', 'طه ٢٥–٢٦ — ومع الأمر المهم: صلاة الاستخارة']],
     ['rizq', 'الرزق والدَّين', '#8a6d1f', 'وما من دابة في الأرض إلا على الله رزقها', [[11, 6], [65, 2, 3], [71, 10, 12], [51, 22]], ['اللهم اكفني بحلالك عن حرامك، وأغنني بفضلك عمن سواك', 'رواه الترمذي']],
-    ['thanks', 'الشكر والفرح', '#2f8a6b', 'لئن شكرتم لأزيدنكم', [[14, 7], [10, 58], [16, 18], [93, 11], [27, 40]], ['رب أوزعني أن أشكر نعمتك التي أنعمت علي وعلى والدي وأن أعمل صالحاً ترضاه', 'النمل ١٩']]
+    ['thanks', 'الشكر والفرح', '#2f8a6b', 'لئن شكرتم لأزيدنكم', [[14, 7], [10, 58], [16, 18], [93, 11], [27, 40]], ['رب أوزعني أن أشكر نعمتك التي أنعمت علي وعلى والدي وأن أعمل صالحاً ترضاه', 'النمل ١٩']],
+    ['calm', 'الطمأنينة والسكينة', '#2f6f8f', 'هو الذي أنزل السكينة في قلوب المؤمنين', [[48, 4], [13, 28], [89, 27, 30], [2, 255], [3, 173]], ['حسبي الله لا إله إلا هو عليه توكلت وهو رب العرش العظيم', 'التوبة ١٢٩']],
+    ['study', 'الدراسة والامتحان', '#3a5f9a', 'وقل رب زدني علماً', [[20, 25, 28], [20, 114], [94, 5, 6], [65, 3], [2, 286]], ['رب اشرح لي صدري ويسر لي أمري واحلل عقدة من لساني يفقهوا قولي', 'طه ٢٥–٢٨']]
   ];
   let moodCur = null;
   function renderMood() {
@@ -53,7 +55,7 @@
     const [, n, c, q, refs, dua] = MOODS.find((m) => m[0] === moodCur);
     root.innerHTML = `<div class="ex-head" style="--mc:${c}"><button class="ex-back" data-md="">${ic('arrow-right')} كل الحالات</button><h2 class="md-title">${n}</h2><span class="sub">﴿${q}﴾</span></div>
       <div class="md-list">${refs.map(([s, a, b]) => `<div class="md-ay" data-s="${s}" data-a="${a}" data-b="${b || a}"><div class="md-tx"><span class="status">جارٍ التحميل…</span></div>
-        <div class="md-f"><span class="md-ref">${ref(s, a, b)}</span><div class="md-btns"><button data-act="play">${ic('play')} استماع</button><button data-act="tf">${ic('book-open-text')} التفسير</button><button data-act="go">${ic('book-open')} المصحف</button></div></div><div class="md-tf hidden"></div></div>`).join('')}
+        <div class="md-f"><span class="md-ref">${ref(s, a, b)}</span><div class="md-btns"><button data-act="play">${ic('play')} استماع</button><button data-act="tf">${ic('book-open-text')} التفسير</button><button data-act="go">${ic('book-open')} المصحف</button><button data-act="vid">${ic('video')} فيديو</button></div></div><div class="md-tf hidden"></div></div>`).join('')}
         <div class="md-dua" style="--mc:${c}"><div class="k">${ic('hand-heart')} دعاء</div><div class="x">${dua[0]}</div><div class="s">${dua[1]}</div></div></div>`;
     $$('#moodRoot .md-ay').forEach(async (el) => {
       const s = +el.dataset.s, a = +el.dataset.a, b = +el.dataset.b;
@@ -74,6 +76,7 @@
       playQueue(q);
     }
     if (b.dataset.act === 'go') goAyah(s, a);
+    if (b.dataset.act === 'vid') { const L = []; for (let i = a; i <= last; i++) L.push([s, i]); const m = MOODS.find((z) => z[0] === moodCur); sugHook(m ? m[3] : ''); window.openAyahVideo(s, a, L); }
     if (b.dataset.act === 'tf') {
       const box = card.querySelector('.md-tf');
       if (!box.classList.contains('hidden')) { box.classList.add('hidden'); return; }
@@ -243,14 +246,15 @@
   const VNUM = { auto: 'تلقائي', same: 'مثل النص', gold: 'ذهبي', green: 'أخضر فاتح', white: 'أبيض' };
   const VWAVE = { none: 'بلا', bars: 'أعمدة', line: 'خط متموّج' };
   const VQ = { 720: 'عادية ٧٢٠', 1080: 'عالية ١٠٨٠' };
-  const VMODE = { text: 'نص الآيات', mushaf: 'صفحة المصحف', sent: 'الجمل المرقّمة', evo: 'الرمز المتطوّر' };
-  const VPAL = { night: 'ليلي ذهبي', paper: 'ورقي كريمي', earth: 'طبيعي ترابي' };
+  const VMODE = { text: 'نص الآيات', mushaf: 'صفحة المصحف', sent: 'الجمل المرقّمة', evo: 'الرمز المتطوّر', list: 'القائمة المرقّمة', circle: 'الدائرة', cols: 'العمودان', qa: 'السؤال والجواب' };
+  const TPLM = ['sent', 'evo', 'list', 'circle', 'cols', 'qa'];
+  const VPAL = { night: 'ليلي ذهبي', paper: 'ورقي كريمي', earth: 'طبيعي ترابي', ramadan: 'رمضاني', eid: 'العيد' };
   const VPOS = { center: 'وسط الشاشة', bottom: 'أسفل الشاشة' };
   const VGRP = { auto: 'تُجمع في شاشة واحدة', one: 'آية في كل شاشة' };
   const VSUB = { none: 'بلا', tafsir: 'تفسير مختصر', en: 'ترجمة إنجليزية' };
   const VTR = { fade: 'تلاشٍ', slide: 'انزلاق', zoom: 'تكبير', none: 'بلا' };
   const VAR = { v: ['طولي ٩:١٦', 720, 1280], sq: ['مربع', 720, 720], h: ['عرضي ١٦:٩', 1280, 720] };
-  let vOpt = Object.assign({ th: 'green', pat: 'lattice', fx: 'word', src: 'theme', dim: 35, dc: 'black', tc: 'auto', grad: true, shadow: true, blur: false, mode: 'text', pos: 'center', grp: 'auto', sub: 'none', tr: 'fade', ar: 'v', fz: 100, font: 'naskh', gold: false, outline: false, box: 'none', frame: 'classic', scene: 'auto', smot: 'mid', slink: 'full', pal: 'night', hookOn: false, hook: '', sdim: true, smorph: true, numc: 'auto', wave: 'none', sig: '', q: '720' }, store.get('vidOpts', {}));
+  let vOpt = Object.assign({ th: 'green', pat: 'lattice', fx: 'word', src: 'theme', dim: 35, dc: 'black', tc: 'auto', grad: true, shadow: true, blur: false, mode: 'text', pos: 'center', grp: 'auto', sub: 'none', tr: 'fade', ar: 'v', fz: 100, font: 'naskh', gold: false, outline: false, box: 'none', frame: 'classic', scene: 'auto', smot: 'mid', slink: 'full', pal: 'night', hookOn: false, hook: '', occ: true, sdim: true, smorph: true, numc: 'auto', wave: 'none', sig: '', q: '720' }, store.get('vidOpts', {}));
   // خلفية من الجهاز (صورة أو فيديو) مع طبقة تعتيم
   const VDC = { black: ['أسود', '#000000'], green: ['أخضر', '#0b3a2c'], brown: ['بني', '#3b2414'], navy: ['كحلي', '#0f1c38'], white: ['أبيض', '#ffffff'] };
   const VTC = { auto: ['تلقائي', ''], white: ['أبيض', '#fff8e6'], gold: ['ذهبي', '#f1d98b'], black: ['أسود', '#141414'] };
@@ -450,6 +454,35 @@
     $('#vidAddBox').classList.add('hidden'); rangesUi();
   };
   // list: قائمة [سورة، آية] اختيارية (من التحديد بالسحب)
+  /* اقتراح آيات للفيديو: آية اليوم، ومناسبة اليوم (رمضان، العيد، الجمعة)، وآيات لحال المستخدم */
+  const SUG_OCC = { ramadan: ['آيات رمضان', [[2, 183, 185], [2, 186], [97, 1, 5]]], eid: ['آيات العيد', [[2, 185], [5, 3], [22, 36, 37], [108, 1, 3], [10, 58]]] };
+  let sugCur = null;
+  // العنوان الافتتاحي يُملأ من الحالة المختارة، ما لم يكتب المستخدم عنواناً بنفسه
+  function sugHook(q) { if (!q) return; if (!vOpt.hook || vOpt.hookAuto) { vOpt.hook = q; vOpt.hookAuto = true; store.set('vidOpts', vOpt); const h = document.getElementById('vidHook'); if (h) h.value = q; } }
+  function sugGroups() {
+    const g = [];
+    if (window.dailyAyah) { const [s, a] = window.dailyAyah(); g.push(['today', 'آية اليوم', 'آية اليوم', [[s, a]]]); }
+    const oc = window.QTpl && window.QTpl.occasion(); if (oc) g.push(['occ', SUG_OCC[oc][0], SUG_OCC[oc][0], SUG_OCC[oc][1]]);
+    if (new Date().getDay() === 5) g.push(['fri', 'يوم الجمعة', 'من هدي يوم الجمعة', [[62, 9, 10], [18, 1, 10]]]);
+    for (const m of MOODS) g.push([m[0], m[1], m[3], m[4], m[2]]);
+    return g;
+  }
+  async function sugUi() {
+    const box = $('#vidSug'), G = sugGroups();
+    box.innerHTML = `<div class="vsug-chips">${G.map(([k, n, , , c]) => `<button type="button" class="vchip${sugCur === k ? ' on' : ''}" data-sg="${k}"${c ? ` style="--mc:${c}"` : ''}>${n}</button>`).join('')}</div><div class="vsug-list" id="vidSugList"></div>`;
+    const cur = G.find((z) => z[0] === sugCur); if (!cur) return;
+    const L = $('#vidSugList');
+    L.innerHTML = `<p class="vsc-hint">﴿${cur[2]}﴾ — اختر آية لتصنع منها الفيديو:</p>` + cur[3].map(([s, a, b]) => `<button type="button" class="vsug-it" data-s="${s}" data-a="${a}" data-b="${b || a}"><span class="tx">…</span><span class="rf">${ref(s, a, b)}</span></button>`).join('');
+    for (const el of L.querySelectorAll('.vsug-it')) { try { const t = (await getAyah(+el.dataset.s, +el.dataset.a)).plain; el.querySelector('.tx').textContent = t.length > 90 ? t.slice(0, 88) + '…' : t; } catch { el.querySelector('.tx').textContent = ''; } }
+  }
+  $('#vidSugBtn').onclick = () => { const b = $('#vidSug'); b.classList.toggle('hidden'); if (!b.classList.contains('hidden')) sugUi(); };
+  $('#vidSug').addEventListener('click', (e) => {
+    const c = e.target.closest('[data-sg]'); if (c) { sugCur = sugCur === c.dataset.sg ? null : c.dataset.sg; sugUi(); return; }
+    const it = e.target.closest('.vsug-it'); if (!it || vBusy) return;
+    const s = +it.dataset.s, a = +it.dataset.a, b = +it.dataset.b, G = sugGroups().find((z) => z[0] === sugCur);
+    vRanges = [{ s, a1: a, a2: b }]; rangesUi(); sugHook(G ? G[2] : '');
+    $('#vidSug').classList.add('hidden'); toast(`اخترت ${ref(s, a, b)}`);
+  });
   function openVideo(s, a, list) {
     vRanges = [];
     const L = Array.isArray(list) && list.length ? list : [[s, a]];
@@ -597,7 +630,7 @@
   window.__vidJob = () => vJob;
   async function prepareJob(st) {
     const key = jobKey(); if (vJob && vJobKey === key) return vJob;
-    const tplMode = (vOpt.mode === 'sent' || vOpt.mode === 'evo') && window.QTpl ? vOpt.mode : null;
+    const tplMode = TPLM.includes(vOpt.mode) && window.QTpl ? vOpt.mode : null;
     const INTRO = vOpt.hookOn ? 2.4 : 0; // العنوان الافتتاحي قبل التلاوة
     const useS = !tplMode && vOpt.src === 'scene' && !!window.QScenes;
     const useM = !tplMode && !useS && vOpt.src !== 'theme' && vMedia, mv = useM && vMediaKind === 'video' ? vMedia : null;
@@ -725,7 +758,7 @@
     const fl = list[0], ll = list[list.length - 1];
     const hookText = INTRO ? ((vOpt.hook || '').trim() || window.QTpl.suggestHook(list, window.QScenes, segs.map((g) => ({ s: g.s, text: g.toks.map((t) => t.t).join(' ') })))) : '';
     const hookSub = `سورة ${sName(fl[0])} · ${list.length > 1 && fl[0] === ll[0] ? 'الآيات ' + AR(fl[1]) + '–' + AR(ll[1]) : 'الآية ' + AR(fl[1])}`;
-    const TPL = window.QTpl ? window.QTpl.make({ x, W, H, u, land, segs, mode: tplMode || 'sent', pal: vOpt.pal, fontOf, AR, sName, reciter, intro: INTRO, hook: hookText, hookSub, END, layoutTok }) : null;
+    const TPL = window.QTpl ? window.QTpl.make({ x, W, H, u, land, segs, mode: tplMode || 'sent', pal: vOpt.pal, occ: vOpt.occ !== false, fontOf, AR, sName, reciter, intro: INTRO, hook: hookText, hookSub, END, layoutTok }) : null;
     const toksOf = (gs) => gs.flatMap((g) => g.toks);
     function fit(gs) {
       const tk = toksOf(gs); let fs = G.fsMax, L = layoutToks(tk, fs);
@@ -1352,19 +1385,29 @@
   vPick('#vidMode', 'data-vm', 'mode'); vPick('#vidPos', 'data-vpo', 'pos'); vPick('#vidGrp', 'data-vg', 'grp'); vPick('#vidSub', 'data-vsb', 'sub'); vPick('#vidTr', 'data-vtr', 'tr'); vPick('#vidAr', 'data-var', 'ar');
   // القوالب لها خلفيتها وألوانها؛ تُخفى خيارات النص والإطار والخلفية وتظهر أنماط الألوان
   function tplUi() {
-    const tpl = vOpt.mode === 'sent' || vOpt.mode === 'evo';
+    const tpl = TPLM.includes(vOpt.mode);
     $('#vidTextBox').classList.toggle('hidden', vOpt.mode !== 'text');
     $('#vidPalBox').classList.toggle('hidden', !tpl);
     $('#vidFrame').closest('.vid-sec').classList.toggle('hidden', tpl);
     $('#vidSrc').closest('.vid-sec').classList.toggle('hidden', tpl);
     ['#vidTr', '#vidWave', '#vidFz'].forEach((q) => $(q).closest('.vid-sec').classList.toggle('hidden', tpl));
     if (tpl) ['#vidThemeBox', '#vidMediaBox', '#vidSceneBox'].forEach((s) => $(s).classList.add('hidden'));
-    $('#vidTplHint').textContent = vOpt.mode === 'sent' ? 'تُقسَّم الآية إلى جمل حسب علامات الوقف، ويظهر رقم الجملة كبيراً والجملة الجارية في بطاقة.' : vOpt.mode === 'evo' ? 'رمز من ذرات يتحوّل مع الكلمات المفتاحية (مثل نطفة، علقة، مضغة)، مع شريط المراحل ومعنى الكلمة.' : '';
+    $('#vidTplHint').textContent = {
+      sent: 'تُقسَّم الآية إلى جمل حسب علامات الوقف، ويظهر رقم الجملة كبيراً والجملة الجارية في بطاقة.',
+      evo: 'رمز من ذرات يتحوّل مع الكلمات المفتاحية (مثل نطفة، علقة، مضغة)، مع شريط المراحل ومعنى الكلمة.',
+      list: 'كل عنصر تعدّده الآية بطاقةٌ مرقّمة تظهر لحظة نطقه (مثل مصارف الزكاة). وإن لم يكن فيها تعداد فكل جملة بطاقة.',
+      circle: 'أسماء الله الحسنى الواردة في الآيات حول نجمة مثمّنة، والاسم الجاري في الوسط مع معناه.',
+      cols: 'حوار الفاتحة (قال العبد / قال الله)، أو مقارنة بين فريقين تذكرهما الآيات كالمؤمنين والكافرين.',
+      qa: 'للآيات التي فيها سؤال (يسألونك، هل، أفلا…): يظهر السؤال كبيراً ثم الجواب في بطاقة.',
+    }[vOpt.mode] || '';
+    $('#vidOcc').checked = vOpt.occ !== false;
+    const oc = window.QTpl && window.QTpl.occasion(); $('#vidOccNow').textContent = oc ? (oc === 'ramadan' ? 'نحن في رمضان الآن: سيُستخدم التصميم الرمضاني.' : 'نحن في أيام العيد الآن: سيُستخدم تصميم العيد.') : '';
     $('#vidHookOn').checked = !!vOpt.hookOn; $('#vidHook').value = vOpt.hook || ''; $('#vidHookRow').classList.toggle('hidden', !vOpt.hookOn);
   }
   $('#vidMode').addEventListener('click', () => setTimeout(() => { tplUi(); if (vOpt.mode === 'text' || vOpt.mode === 'mushaf') mediaUi(); }, 0));
+  $('#vidOcc').onchange = (e) => { vOpt.occ = e.target.checked; store.set('vidOpts', vOpt); };
   $('#vidHookOn').onchange = (e) => { vOpt.hookOn = e.target.checked; store.set('vidOpts', vOpt); tplUi(); };
-  $('#vidHook').oninput = (e) => { vOpt.hook = e.target.value.slice(0, 60); store.set('vidOpts', vOpt); };
+  $('#vidHook').oninput = (e) => { vOpt.hook = e.target.value.slice(0, 60); vOpt.hookAuto = false; store.set('vidOpts', vOpt); };
   $('#vidHookSug').onclick = async () => {
     const texts = []; try { for (const [s, a] of vList.slice(0, 12)) texts.push({ s, text: (await getAyah(s, a)).plain }); } catch {}
     vOpt.hook = window.QTpl.suggestHook(vList, window.QScenes, texts); store.set('vidOpts', vOpt); $('#vidHook').value = vOpt.hook;

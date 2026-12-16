@@ -1383,3 +1383,9 @@ body.night #textPages.nocol .qflow .ay,body.night #textPages.nocol .qflow .qge,b
 .vsc-prev-in span{font-size:12px;opacity:.75}
 .vsc{-webkit-touch-callout:none;user-select:none;touch-action:manipulation}
 .vhook{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}.vhook input{flex:1;min-width:180px}.vhook small{width:100%;color:var(--muted);font-size:12px}
+.vsug-btn{margin-top:6px}.vsug{margin-top:8px;padding:10px;border-radius:12px;background:var(--card);border:1px solid rgba(0,0,0,.06)}
+.vsug-chips{display:flex;flex-wrap:wrap;gap:6px}.vsug-chips .vchip[style]{border-color:var(--mc)}
+.vsug-list{margin-top:8px;display:flex;flex-direction:column;gap:6px}
+.vsug-it{display:flex;flex-direction:column;align-items:stretch;text-align:right;gap:4px;padding:10px 12px;border-radius:10px;border:1px solid rgba(0,0,0,.08);background:var(--bg,transparent);cursor:pointer;font:inherit;color:inherit}
+.vsug-it .tx{font-family:AmiriQ,serif;font-size:19px;line-height:1.7}.vsug-it .rf{font-size:12px;color:var(--green2)}
+.vocc{display:flex;gap:8px;align-items:center;margin-top:8px}

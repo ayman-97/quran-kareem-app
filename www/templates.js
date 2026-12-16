@@ -15,10 +15,42 @@
   const PAL = {
     night: { name: 'ليلي ذهبي', bg: ['#081128', '#0f1f45', '#152a57'], panel: '#0e2150', card: '#f7f0dd', ink: '#1d2a44', on: '#ffffff', gold: '#e8c56a', gold2: '#b98a2c', muted: '#93a4c8', soft: 'rgba(255,255,255,.08)', glow: true },
     paper: { name: 'ورقي كريمي', bg: ['#f8f2e2', '#f3ead3', '#efe3c6'], panel: '#1f5b44', card: '#ffffff', ink: '#1f3a2e', on: '#1f3a2e', gold: '#b88a2e', gold2: '#8a6418', muted: '#8a7d62', soft: 'rgba(31,91,68,.08)', glow: false },
+    ramadan: { name: 'رمضاني', bg: ['#0f0a28', '#22134a', '#35205e'], panel: '#2a1650', card: '#f8f0dc', ink: '#2a1650', on: '#ffffff', gold: '#f3c969', gold2: '#b88a2e', muted: '#b9a9dc', soft: 'rgba(255,255,255,.08)', glow: true, deco: 'lantern' },
+    eid: { name: 'العيد', bg: ['#04221f', '#083a36', '#0e534b'], panel: '#0b4a43', card: '#fbf6e6', ink: '#0b3b36', on: '#ffffff', gold: '#f6d27a', gold2: '#c39a33', muted: '#a8d6cc', soft: 'rgba(255,255,255,.08)', glow: true, deco: 'eid' },
     earth: { name: 'طبيعي ترابي', bg: ['#8fbfe0', '#cfe2ec', '#efe6d0'], panel: '#3b2a1e', card: 'rgba(28,20,14,.72)', ink: '#fff7e6', on: '#ffffff', gold: '#f2c14e', gold2: '#c9962f', muted: '#e9dcc3', soft: 'rgba(0,0,0,.12)', glow: false, earth: true },
   };
 
-  /* ———— معجم الكلمات المفتاحية للرمز المتطوّر ———— */
+  /* ———— المناسبة حسب التاريخ الهجري (أم القرى): رمضان، وعيد الفطر، ويوم عرفة وعيد الأضحى ———— */
+  function occasion(d) {
+    try {
+      const p = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { month: 'numeric', day: 'numeric' }).formatToParts(d || new Date());
+      const m = +p.find((x) => x.type === 'month').value, dd = +p.find((x) => x.type === 'day').value;
+      if (m === 9) return 'ramadan';
+      if ((m === 10 && dd <= 3) || (m === 12 && dd >= 9 && dd <= 13)) return 'eid';
+    } catch {}
+    return null;
+  }
+
+  /* ———— أسماء الله الحسنى الواردة في الآيات ومعانيها المختصرة ———— */
+  const NAMES = [
+    ['رحمن', 'الرحمن', 'ذو الرحمة الواسعة التي وسعت كل شيء'], ['رحيم', 'الرحيم', 'الرحيم بعباده المؤمنين'], ['ملك', 'الملك', 'المالك لكل شيء المتصرف فيه'], ['قدوس', 'القدوس', 'المنزّه عن كل نقص'],
+    ['سلام', 'السلام', 'السالم من كل عيب'], ['مهيمن', 'المهيمن', 'الرقيب الحافظ لكل شيء'], ['عزيز', 'العزيز', 'الغالب الذي لا يُغلب'], ['جبار', 'الجبار', 'القاهر الذي يجبر الكسير'],
+    ['متكبر', 'المتكبر', 'المتعالي عن صفات الخلق'], ['خالق', 'الخالق', 'موجد الأشياء بعد عدمها'], ['باري', 'البارئ', 'المبدع للخلق على غير مثال'], ['مصور', 'المصوّر', 'الذي صوّر الخلق على صور مختلفة'],
+    ['غفور', 'الغفور', 'كثير المغفرة لعباده'], ['غفار', 'الغفّار', 'الذي يغفر الذنوب مرة بعد مرة'], ['قهار', 'القهّار', 'الغالب لكل شيء'], ['وهاب', 'الوهّاب', 'كثير العطاء بلا عوض'],
+    ['رزاق', 'الرزّاق', 'المتكفّل بأرزاق الخلق'], ['فتاح', 'الفتّاح', 'الذي يفتح أبواب الرحمة ويحكم بالحق'], ['عليم', 'العليم', 'المحيط علمه بكل شيء'], ['سميع', 'السميع', 'الذي يسمع كل صوت'],
+    ['بصير', 'البصير', 'الذي يرى كل شيء'], ['حكيم', 'الحكيم', 'الذي يضع الأشياء في مواضعها'], ['لطيف', 'اللطيف', 'العالم بدقائق الأمور، الرفيق بعباده'], ['خبير', 'الخبير', 'العالم ببواطن الأمور'],
+    ['حليم', 'الحليم', 'الذي لا يعجل بالعقوبة'], ['عظيم', 'العظيم', 'ذو العظمة والجلال'], ['كريم', 'الكريم', 'كثير الخير والعطاء'], ['ودود', 'الودود', 'المحبّ لعباده الصالحين'],
+    ['مجيد', 'المجيد', 'الواسع الكرم والشرف'], ['حميد', 'الحميد', 'المحمود في كل أفعاله'], ['وكيل', 'الوكيل', 'الكافي المتولي أمور عباده'], ['قوي', 'القوي', 'التام القوة'],
+    ['متين', 'المتين', 'الشديد القوة'], ['ولي', 'الولي', 'الناصر المتولي أمر المؤمنين'], ['قيوم', 'القيوم', 'القائم بنفسه، المقيم لغيره'], ['صمد', 'الصمد', 'الذي تقصده الخلائق في حاجاتها'],
+    ['قدير', 'القدير', 'التام القدرة على كل شيء'], ['تواب', 'التوّاب', 'الذي يقبل التوبة عن عباده'], ['رءوف', 'الرؤوف', 'شديد الرأفة بعباده'], ['غني', 'الغني', 'المستغني عن كل أحد'],
+    ['شكور', 'الشكور', 'الذي يثيب على القليل بالكثير'], ['علي', 'العلي', 'العالي فوق خلقه'], ['حفيظ', 'الحفيظ', 'الحافظ لكل شيء'], ['رقيب', 'الرقيب', 'المطّلع على كل شيء'],
+    ['قريب', 'القريب', 'القريب من عباده بعلمه وإجابته'], ['مجيب', 'المجيب', 'الذي يجيب دعاء الداعين'], ['واسع', 'الواسع', 'الواسع العطاء والعلم'], ['شهيد', 'الشهيد', 'الحاضر الذي لا يغيب عنه شيء'],
+    ['حسيب', 'الحسيب', 'الكافي المحاسب لعباده'], ['احد', 'الأحد', 'المتفرّد بكماله'], ['واحد', 'الواحد', 'الذي لا شريك له'],
+  ];
+  // تُقبل الصيغ: الاسم، وبـ«ال»، وبتنوين الفتح (عليماً)، وبعد حروف العطف والجر
+  function nameOf(w, hit) { for (const n of NAMES) if (hit(w, '=' + n[0]) || hit(w, '=' + n[0] + 'ا') || hit(w, '=ال' + n[0])) return n; return null; }
+
+  /* ———— المعجم الكلمات المفتاحية للرمز المتطوّر ———— */
   // [جذر, الرمز, اللون, قيمة المقياس (اختياري), معنى قصير]
   const LEX = [
     ['سلاله', 'swirl', '#c8a27a', null, 'خلاصةٌ استُلّت من الطين'], ['=طين', 'swirl', '#a57a52', null, 'ترابٌ مخلوطٌ بماء'], ['تراب', 'swirl', '#b08860', null, 'أصل الخلق'],
@@ -152,7 +184,7 @@
   /* ———— المصنع: يعيد دالة رسم الإطار للقالب المختار ———— */
   function make(o) {
     const { x, W, H, u, land, segs, mode, pal: palK, fontOf, AR, sName, reciter, intro, hook, hookSub, END, layoutTok } = o;
-    const P = PAL[palK] || PAL.night, cx = W / 2, QS = window.QScenes;
+    const occ = o.occ ? occasion() : null, P = PAL[occ || palK] || PAL.night, cx = W / 2, QS = window.QScenes;
     const sents = sentences(segs), stages = mode === 'evo' ? stagesOf(segs, QS) : [];
     const TXT = (fs) => `${fs}px AmiriQ, "Noto Naskh Arabic", serif`;
     const UI = (fs) => `${fs}px Plex, sans-serif`;
@@ -168,6 +200,18 @@
       } else {
         const r = x.createRadialGradient(cx, H * 0.42, 0, cx, H * 0.42, W * 0.9); r.addColorStop(0, P.glow ? 'rgba(232,197,106,.16)' : 'rgba(184,138,46,.08)'); r.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = r; x.fillRect(0, 0, W, H);
         if (P.glow) { x.fillStyle = '#fff'; const R = rnd(7); for (let i = 0; i < 70; i++) { const px = R() * W, py = R() * H * 0.6, z = R(); x.globalAlpha = 0.25 + 0.5 * (0.5 + 0.5 * Math.sin(t * (1 + z * 2) + z * 9)); x.fillRect(px, py, 1.6 * u, 1.6 * u); } x.globalAlpha = 1; }
+        if (P.deco === 'lantern') { // فوانيس معلّقة تتمايل وهلال
+          x.save(); x.fillStyle = P.gold; x.beginPath(); x.arc(W * 0.86, H * 0.17, 30 * u, 0, 7); x.fill(); x.fillStyle = P.bg[1]; x.beginPath(); x.arc(W * 0.875, H * 0.162, 26 * u, 0, 7); x.fill();
+          [[0.1, 0.11, 0], [0.22, 0.07, 1.3], [0.78, 0.06, 2.1]].forEach(([fx, fy, ph]) => { const sw = Math.sin(t * 1.4 + ph) * 0.06, lx = W * fx, ly = H * fy; x.save(); x.translate(lx, 0); x.rotate(sw); x.strokeStyle = P.gold; x.lineWidth = 1.2 * u; x.beginPath(); x.moveTo(0, 0); x.lineTo(0, ly); x.stroke();
+            const r = 16 * u; x.fillStyle = P.gold2; x.beginPath(); x.moveTo(-r * 0.6, ly); x.lineTo(r * 0.6, ly); x.lineTo(r, ly + r * 0.7); x.lineTo(r * 0.75, ly + r * 2.2); x.lineTo(-r * 0.75, ly + r * 2.2); x.lineTo(-r, ly + r * 0.7); x.fill();
+            const gl = x.createRadialGradient(0, ly + r * 1.4, 0, 0, ly + r * 1.4, r * 3); gl.addColorStop(0, 'rgba(255,214,120,.55)'); gl.addColorStop(1, 'rgba(255,214,120,0)'); x.fillStyle = gl; x.fillRect(-r * 3, ly - r, r * 6, r * 6);
+            x.fillStyle = '#ffe9a8'; x.fillRect(-r * 0.4, ly + r * 0.8, r * 0.8, r * 1.1); x.restore(); });
+          x.restore();
+        } else if (P.deco === 'eid') { // شريط رايات صغيرة ونجوم متلألئة
+          x.save(); const cols = [P.gold, '#ffffff', '#7fd1c1'], n = 14; x.strokeStyle = 'rgba(255,255,255,.4)'; x.lineWidth = 1 * u; x.beginPath(); x.moveTo(0, H * 0.02); x.quadraticCurveTo(cx, H * 0.075, W, H * 0.02); x.stroke();
+          for (let k = 0; k < n; k++) { const f = (k + 0.5) / n, px = f * W, py = H * 0.02 + (1 - (2 * f - 1) ** 2) * H * 0.0275, sw = Math.sin(t * 2 + k) * 2 * u; x.fillStyle = cols[k % 3]; x.beginPath(); x.moveTo(px - 12 * u, py); x.lineTo(px + 12 * u, py); x.lineTo(px + sw, py + 24 * u); x.fill(); }
+          x.restore();
+        }
         else { x.strokeStyle = 'rgba(184,138,46,.22)'; x.lineWidth = 1.2 * u; const m = 26 * u; x.strokeRect(m, m, W - 2 * m, H - 2 * m); x.strokeRect(m + 8 * u, m + 8 * u, W - 2 * m - 16 * u, H - 2 * m - 16 * u); }
       }
     }
@@ -317,6 +361,187 @@
       }
       footer(t);
     }
+    /* ——— عناصر مشتركة للقوالب الجديدة ——— */
+    function header(t, title) {
+      x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl';
+      const f = segs[0], l = segs[segs.length - 1];
+      x.fillStyle = P.earth ? '#fff3cf' : P.gold; x.font = TXT(44 * u); x.fillText(title || hook || `سورة ${sName(f.s)}`, cx, H * 0.07);
+      x.fillStyle = P.earth ? '#f1e6cf' : P.muted; x.font = UI(21 * u); x.fillText(`سورة ${sName(f.s)} · ${f === l ? 'الآية ' + AR(f.a) : 'الآيات ' + AR(f.a) + '–' + AR(l.a)}`, cx, H * 0.11);
+    }
+    const words = (toks) => toks.filter((tk) => !tk.num);
+    const firstAt = (toks) => { const w = words(toks)[0]; return w ? w.at : 0; };
+    function card(xx, yy, ww, hh, on, r) {
+      x.save(); x.shadowColor = 'rgba(0,0,0,.22)'; x.shadowBlur = on ? 18 * u : 8 * u; x.fillStyle = P.card; x.beginPath(); x.roundRect(xx, yy, ww, hh, r || 16 * u); x.fill(); x.restore();
+      x.strokeStyle = on ? P.gold : 'rgba(0,0,0,0)'; x.lineWidth = 2.5 * u; if (on) { x.beginPath(); x.roundRect(xx, yy, ww, hh, r || 16 * u); x.stroke(); }
+    }
+    function pill(txt, px, py, bgc, fg) { x.font = UI(19 * u); const w = x.measureText(txt).width + 28 * u; x.fillStyle = bgc; x.beginPath(); x.roundRect(px - w / 2, py - 15 * u, w, 30 * u, 15 * u); x.fill(); x.fillStyle = fg; x.textAlign = 'center'; x.fillText(txt, px, py + 1 * u); }
+    const hit = QS && QS.hit, nrm = (tk) => (QS ? QS.norm(tk.t).replace(/\s+/g, '') : tk.t);
+
+    /* ——— القائمة المرقّمة: كل عنصر يظهر بطاقةً مرقّمة لحظة نطقه ———
+       العناصر: إن تعدّدت في الجملة معطوفاتٌ قصيرة بالواو (٣ فأكثر) صار كل معطوف عنصراً، وإلا فالجملة كلها عنصر */
+    const listItems = (() => {
+      const out = [];
+      for (const S of sents) {
+        const ws = words(S.toks), parts = []; let cur = [];
+        S.toks.forEach((tk) => { const n = tk.num ? '' : nrm(tk); if (!tk.num && cur.length && n.length > 3 && n[0] === 'و' && words(cur).length >= 1) { parts.push(cur); cur = []; } cur.push(tk); });
+        if (cur.length) parts.push(cur);
+        const ok = parts.length >= 3 && parts.every((p) => words(p).length <= 6);
+        (ok ? parts : [S.toks]).forEach((p) => { if (words(p).length) out.push({ toks: p, at: firstAt(p) - 0.15 }); else if (out.length) out[out.length - 1].toks.push(...p); });
+      }
+      out.forEach((it) => { const ws = words(it.toks); for (const w of ws) { const e = LEX.find(([k]) => k[0] !== '~' && hit && hit(nrm(w), k)); if (e) { it.sym = e[1]; it.col = e[2]; break; } } });
+      return out;
+    })();
+    function frameList(t) {
+      bg(t); header(t);
+      const n = listItems.length; let cur = 0; for (let k = 0; k < n; k++) if (t >= listItems[k].at) cur = k;
+      const top = H * 0.15, bot = H * 0.9, gap = 14 * u, ch = Math.min(150 * u, (bot - top) / Math.min(n, land ? 4 : 6) - gap), x0 = W * 0.06, cw = W * 0.88;
+      const cap = Math.max(1, Math.floor((bot - top + gap) / (ch + gap))), first = Math.max(0, cur - cap + 1);
+      // تمرير ناعم حين تمتلئ الشاشة
+      const it = listItems[cur], sc = first > 0 ? ease(clamp((t - it.at) / 0.5)) : 1;
+      for (let k = Math.max(0, first - 1); k <= cur; k++) {
+        const L = listItems[k], row = k - first + (first > 0 ? 1 - sc : 0), y = top + row * (ch + gap);
+        const a = ease(clamp((t - L.at) / 0.45)); if (a <= 0 || y < top - ch * 0.8) continue;
+        x.save(); x.globalAlpha = a * (y < top ? clamp(1 - (top - y) / ch) : 1); x.translate((1 - a) * 40 * u, 0);
+        card(x0, y, cw, ch, k === cur);
+        const nx = x0 + cw - 44 * u, ny = y + ch / 2;
+        x.fillStyle = k === cur ? P.gold : P.panel; x.beginPath(); x.arc(nx, ny, 26 * u, 0, 7); x.fill();
+        x.fillStyle = k === cur ? (P.glow ? '#1b1405' : '#fff') : '#fff'; x.font = TXT(30 * u); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(AR(k + 1), nx, ny + 2 * u);
+        if (L.sym) { const sz = ch * 0.62; x.globalAlpha *= 0.85; x.drawImage(tinted(L.sym, P.earth || !P.glow ? P.gold2 : L.col), x0 + 18 * u, ny - sz / 2, sz, sz); x.globalAlpha = a; }
+        drawPhrase(L.toks, t, { x: x0 + (L.sym ? ch * 0.7 : 24 * u), y: y + 6 * u, w: cw - (L.sym ? ch * 0.7 : 24 * u) - 90 * u, h: ch - 12 * u }, { fsMax: 44 * u, fsMin: 24 * u, maxLines: 2, cur: P.gold2, past: P.ink, fut: P.ink });
+        x.restore();
+      }
+      footer(t);
+    }
+
+    /* ——— الدائرة: أسماء الله الحسنى الواردة في الآيات حول نجمة مثمّنة، والاسم الجاري في الوسط ——— */
+    const names = (() => {
+      const out = [];
+      if (hit) for (const g of segs) for (const tk of words(g.toks)) { const n = nameOf(nrm(tk), hit); if (n && !out.some((z) => z.n === n)) out.push({ n, tk, at: tk.at }); }
+      return out;
+    })();
+    function star8(px, py, r, fill, stroke) {
+      x.beginPath(); for (let k = 0; k < 16; k++) { const a = -Math.PI / 2 + k * Math.PI / 8, rr = k % 2 ? r * 0.78 : r; x.lineTo(px + Math.cos(a) * rr, py + Math.sin(a) * rr); } x.closePath();
+      if (fill) { x.fillStyle = fill; x.fill(); } if (stroke) { x.strokeStyle = stroke; x.lineWidth = 2.5 * u; x.stroke(); }
+    }
+    function frameCircle(t) {
+      if (!names.length) return frameSent(t);
+      bg(t); header(t, hook || 'أسماء الله الحسنى في الآيات');
+      const n = names.length; let i = 0; for (let k = 0; k < n; k++) if (t >= names[k].at - 0.2) i = k;
+      const N0 = names[i], ccx = cx, ccy = H * (land ? 0.5 : 0.43), R = Math.min(W, H) * (land ? 0.3 : 0.36);
+      // حلقة الأسماء
+      x.strokeStyle = P.gold; x.globalAlpha = 0.5; x.lineWidth = 1.5 * u; x.beginPath(); x.arc(ccx, ccy, R, 0, 7); x.stroke(); x.globalAlpha = 1;
+      names.forEach((m, k) => {
+        const a = -Math.PI / 2 + (k / Math.max(n, 6)) * Math.PI * 2, px = ccx + Math.cos(a) * R, py = ccy + Math.sin(a) * R, seen = t >= m.at - 0.2;
+        x.fillStyle = k === i ? P.gold : seen ? P.panel : P.soft.replace(/[\d.]+\)$/, '.25)'); x.beginPath(); x.arc(px, py, 30 * u, 0, 7); x.fill();
+        if (seen) { x.strokeStyle = P.gold; x.lineWidth = 1.5 * u; x.stroke(); }
+        x.fillStyle = k === i ? (P.glow ? '#1b1405' : '#fff') : seen ? '#fff' : P.muted; x.font = TXT(15 * u); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(m.n[1], px, py + 1 * u);
+      });
+      // النجمة والاسم الجاري
+      const rot = t * 0.05; x.save(); x.translate(ccx, ccy); x.rotate(rot); x.translate(-ccx, -ccy); star8(ccx, ccy, R * 0.72, P.panel, P.gold); star8(ccx, ccy, R * 0.6, null, P.gold); x.restore();
+      const pin = ease(clamp((t - (N0.at - 0.2)) / 0.6));
+      x.save(); x.globalAlpha = pin; x.translate(ccx, ccy); x.scale(0.85 + 0.15 * pin, 0.85 + 0.15 * pin); x.translate(-ccx, -ccy);
+      x.fillStyle = '#fff'; x.font = TXT(30 * u); x.fillText(AR(i + 1), ccx, ccy - R * 0.36);
+      x.fillStyle = P.gold; x.font = TXT(78 * u); x.shadowColor = P.glow ? 'rgba(232,197,106,.6)' : 'transparent'; x.shadowBlur = 18 * u; x.fillText(N0.n[1], ccx, ccy + 4 * u); x.shadowBlur = 0;
+      x.fillStyle = 'rgba(255,255,255,.75)'; x.font = UI(18 * u); x.fillText(`الاسم ${AR(i + 1)} من ${AR(n)}`, ccx, ccy + R * 0.34);
+      x.restore();
+      // المعنى والجملة الجارية
+      const by = H * (land ? 0.86 : 0.75);
+      x.fillStyle = P.earth ? '#fff7e6' : P.on; x.font = UI(24 * u); x.globalAlpha = pin; x.fillText(N0.n[2], cx, by); x.globalAlpha = 1;
+      const si = sentAt(t), SS = sents[si];
+      if (!land) drawPhrase(SS.toks, t, { x: 50 * u, y: H * 0.78, w: W - 100 * u, h: H * 0.13 }, { fsMax: 38 * u, fsMin: 24 * u, maxLines: 2, cur: P.gold, past: P.earth ? '#fff' : P.on, fut: P.earth ? '#fff' : P.on, keyTk: N0.tk });
+      footer(t);
+    }
+
+    /* ——— العمودان: حوار الفاتحة (قال العبد / قال الله)، أو مقارنة بين فريقين تذكرهما الآيات ——— */
+    const FATIHA = { 2: 'حمدني عبدي', 3: 'أثنى عليّ عبدي', 4: 'مجّدني عبدي', 5: 'هذا بيني وبين عبدي، ولعبدي ما سأل', 6: 'هذا لعبدي، ولعبدي ما سأل', 7: 'هذا لعبدي، ولعبدي ما سأل' };
+    const G1 = ['~الذينامنوا', '=المومنين', '=المومنون', '=المتقين', '=المتقون', '~اصحابالجنه', '~اصحابالميمنه', '~اصحاباليمين', '=الابرار', '=المحسنين', '=الصابرين', '=المفلحون'];
+    const G2 = ['~الذينكفروا', '=الكافرين', '=الكافرون', '=المنافقين', '=المنافقون', '~اصحابالنار', '~اصحابالمشامه', '~اصحابالشمال', '=الفجار', '=الظالمين', '=الظالمون', '=المجرمين', '=المجرمون', '=المكذبين'];
+    const cols = (() => {
+      if (segs.every((g) => g.s === 1)) {
+        const rows = segs.filter((g) => FATIHA[g.a]).map((g) => ({ r: words(g.toks).length ? g.toks : [], at: firstAt(g.toks) - 0.15, l: FATIHA[g.a], lat: g.start + g.dur - 0.2 }));
+        return rows.length ? { kind: 'fatiha', titles: ['قال العبد', 'قال الله'], rows } : null;
+      }
+      const grp = (toks) => {
+        const ns = words(toks).map(nrm), j = ns.join('');
+        // يعيد كلمة البداية وعنواناً من الكلمتين (مثل «الذين آمنوا»)؛ وتُقبل واو العطف أو فاؤه قبل العبارة
+        const f = (L) => { for (const k of L) { if (k[0] === '~') { const ph = k.slice(1), i = ns.findIndex((w, q) => { const jj = ns.slice(q).join(''); return jj.startsWith(ph) || (/^[وف]/.test(jj) && jj.slice(1).startsWith(ph)); }); if (i >= 0) { const ws = words(toks); return { tk: ws[i], title: ws.slice(i, i + 2).map((w) => w.t).join(' ') }; } } else { const i = ns.findIndex((w) => hit && hit(w, k)); if (i >= 0) { const w = words(toks)[i]; return { tk: w, title: w.t }; } } } return null; };
+        return [f(G1), f(G2)];
+      };
+      let side = 0, any = false; const heads = [null, null], items = [];
+      for (const S of sents) {
+        const [a, b] = grp(S.toks);
+        if (a && !b) side = 0; else if (b && !a) side = 1; else if (a && b) side = 0;
+        if (a && !heads[0]) heads[0] = a; if (b && !heads[1]) heads[1] = b; if (a || b) any = true;
+        items.push({ toks: S.toks, side, at: S.t0 });
+      }
+      if (!any || !heads[0] || !heads[1]) return null;
+      return { kind: 'cmp', titles: heads.map((h) => h.title.replace(/[\u06D6-\u06DC]/g, '').replace(/^[وف][\u064B-\u0652]*(?=[ٱا])/, '')), heads: heads.map((h) => h.tk), items };
+    })();
+    function frameCols(t) {
+      if (!cols) return frameList(t);
+      bg(t); header(t, hook || (cols.kind === 'fatiha' ? 'حوارٌ بينك وبين ربك' : null));
+      const top = H * 0.17, bot = H * 0.88, colW = (W - 3 * 30 * u) / 2, xr = W - 30 * u - colW, xl = 30 * u;
+      // عنوانا العمودين
+      [[xr, 0], [xl, 1]].forEach(([xx, k]) => { x.fillStyle = k ? P.gold : P.panel; x.beginPath(); x.roundRect(xx, top - 34 * u, colW, 48 * u, 24 * u); x.fill(); x.fillStyle = k ? (P.glow ? '#1b1405' : '#fff') : '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+        const h = cols.kind === 'cmp' ? cols.heads[k] : null; x.font = h ? fontOf(h, 28 * u) : TXT(28 * u); x.fillText(cols.titles[k], xx + colW / 2, top - 10 * u); });
+      if (cols.kind === 'fatiha') {
+        const rows = cols.rows, rh = Math.min(150 * u, (bot - top - 20 * u) / rows.length - 12 * u);
+        rows.forEach((R, k) => {
+          const y = top + 30 * u + k * (rh + 12 * u), a = ease(clamp((t - R.at) / 0.45)), b = ease(clamp((t - R.lat) / 0.5)); if (a <= 0) return;
+          const on = t >= R.at && (k === rows.length - 1 || t < rows[k + 1].at);
+          x.save(); x.globalAlpha = a; card(xr, y, colW, rh, on); drawPhrase(R.r, t, { x: xr + 14 * u, y: y + 6 * u, w: colW - 28 * u, h: rh - 12 * u }, { fsMax: 36 * u, fsMin: 20 * u, maxLines: 3, cur: P.gold2, past: P.ink, fut: P.ink }); x.restore();
+          if (b > 0) { x.save(); x.globalAlpha = b; x.fillStyle = P.panel; x.beginPath(); x.roundRect(xl, y, colW, rh, 16 * u); x.fill(); x.strokeStyle = P.gold; x.lineWidth = 1.5 * u; x.stroke();
+            x.fillStyle = P.gold; x.font = TXT(Math.min(34 * u, colW / Math.max(8, R.l.length) * 1.7)); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(R.l, xl + colW / 2, y + rh / 2); x.restore();
+            // خط يصل بين الدعاء والجواب
+            x.save(); x.globalAlpha = b; x.strokeStyle = P.gold; x.setLineDash([4 * u, 5 * u]); x.lineWidth = 1.5 * u; x.beginPath(); x.moveTo(xr, y + rh / 2); x.lineTo(xl + colW, y + rh / 2); x.stroke(); x.restore(); }
+        });
+        x.fillStyle = P.earth ? '#fff' : P.muted; x.font = UI(18 * u); x.textAlign = 'center'; x.fillText('من حديث قدسي، رواه مسلم: «قسمتُ الصلاة بيني وبين عبدي نصفين…»', cx, bot + 22 * u);
+      } else {
+        const its = cols.items; let cur = 0; for (let k = 0; k < its.length; k++) if (t >= its[k].at) cur = k;
+        [0, 1].forEach((sd) => {
+          const mine = its.map((it, k) => ({ it, k })).filter((z) => z.it.side === sd && t >= z.it.at - 0.05), xx = sd ? xl : xr, vis = mine.slice(-3);
+          const rh = Math.min(200 * u, (bot - top - 30 * u) / 3 - 12 * u);
+          vis.forEach(({ it, k }, j) => { const y = top + 30 * u + j * (rh + 12 * u), a = ease(clamp((t - it.at) / 0.45)); x.save(); x.globalAlpha = a; card(xx, y, colW, rh, k === cur); drawPhrase(it.toks, t, { x: xx + 14 * u, y: y + 6 * u, w: colW - 28 * u, h: rh - 12 * u }, { fsMax: 34 * u, fsMin: 20 * u, maxLines: 4, cur: P.gold2, past: P.ink, fut: P.ink, keyTk: cols.heads[sd] }); x.restore(); });
+        });
+      }
+      footer(t);
+    }
+
+    /* ——— السؤال والجواب: يظهر السؤال كبيراً ثم يأتي الجواب في بطاقة ——— */
+    const QW = ['=هل', '=كيف', '=ماذا', '=متي', '=اين', '=لمن', '=ايان', 'يسالونك', 'يسلونك', 'يستفتونك', '=ارءيت', '=ارءيتم', '=افرءيتم', '=افرءيت', '=اءله', '=ءاله', '=افلا', '=اولم', '=افمن', '=افرايتم', '=ارايتم', '=ارايت', '~ماادراك', '=اانتم', '=اليس'];
+    const qa = (() => {
+      const isQ = (S) => { const ws = words(S.toks).slice(0, 4).map(nrm), j = ws.join(''); if (S.g.a === 1 && ws[0] === 'الم') return false; return QW.some((k) => (k[0] === '~' ? j.includes(k.slice(1)) : ws.some((w) => hit && hit(w, k)))) || (ws[0] === 'الم' && S.g.a > 1); };
+      const pairs = []; let p = null;
+      for (const S of sents) { if (isQ(S)) { p = { q: S, a: [] }; pairs.push(p); } else if (p) p.a.push(S); }
+      return pairs.length ? pairs : null;
+    })();
+    function frameQA(t) {
+      if (!qa) return frameSent(t);
+      bg(t); header(t);
+      let i = 0; for (let k = 0; k < qa.length; k++) if (t >= qa[k].q.t0) i = k;
+      const Pq = qa[i], fin = i > 0 ? ease(clamp((t - Pq.q.t0) / 0.5)) : 1;
+      x.save(); x.globalAlpha = fin;
+      // السؤال
+      const qy = H * (land ? 0.18 : 0.17), qh = H * (land ? 0.3 : 0.26);
+      pill(qa.length > 1 ? `السؤال ${AR(i + 1)} من ${AR(qa.length)}` : 'سؤال', cx, qy, P.gold, P.glow ? '#1b1405' : '#fff');
+      x.fillStyle = P.panel; x.beginPath(); x.roundRect(W * 0.07, qy + 24 * u, W * 0.86, qh, 26 * u); x.fill();
+      x.beginPath(); x.moveTo(cx - 20 * u, qy + 24 * u + qh); x.lineTo(cx + 20 * u, qy + 24 * u + qh); x.lineTo(cx, qy + 24 * u + qh + 26 * u); x.fill();
+      x.fillStyle = P.gold; x.font = TXT(140 * u); x.textAlign = 'center'; x.globalAlpha = fin * 0.15; x.fillText('؟', W * 0.16, qy + 24 * u + qh * 0.55); x.globalAlpha = fin;
+      drawPhrase(Pq.q.toks, t, { x: W * 0.1, y: qy + 34 * u, w: W * 0.8, h: qh - 20 * u }, { fsMax: 52 * u, fsMin: 28 * u, maxLines: 3, cur: P.gold, past: '#ffffff', fut: '#ffffff' });
+      // الجواب
+      const ay = qy + qh + 80 * u, ah = H * 0.88 - ay;
+      if (Pq.a.length) {
+        const A0 = Pq.a[0], ain = ease(clamp((t - A0.t0) / 0.5));
+        if (ain > 0) {
+          let ai = 0; for (let k = 0; k < Pq.a.length; k++) if (t >= Pq.a[k].t0) ai = k;
+          x.globalAlpha = fin * ain; pill('الجواب', cx, ay, P.panel, '#fff'); card(W * 0.07, ay + 24 * u, W * 0.86, ah - 24 * u, true, 22 * u);
+          drawPhrase(Pq.a[ai].toks, t, { x: W * 0.1, y: ay + 34 * u, w: W * 0.8, h: ah - 44 * u }, { fsMax: 50 * u, fsMin: 26 * u, maxLines: 4, cur: P.gold2, past: P.ink, fut: P.ink });
+        }
+      }
+      x.restore();
+      footer(t);
+    }
+
     // العنوان الافتتاحي (لكل القوالب)
     function drawHookCard(t, col, sub) {
       if (!intro || t > intro) return false;
@@ -332,10 +557,10 @@
     const frame = (t) => {
       x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.shadowBlur = 0;
       if (intro && t < intro) { bg(t); drawHookCard(t, P, hookSub); footer(t); return; }
-      if (mode === 'evo') frameEvo(t); else frameSent(t);
+      if (mode === 'evo') frameEvo(t); else if (mode === 'list') frameList(t); else if (mode === 'circle') frameCircle(t); else if (mode === 'cols') frameCols(t); else if (mode === 'qa') frameQA(t); else frameSent(t);
       if (intro && t < intro + 0.5) { /* تلاشي العنوان مكتمل؛ لا شيء */ }
     };
-    return { frame, drawHookCard, stages, sents };
+    return { frame, drawHookCard, stages, sents, listItems, names, cols, qa, P, occ };
   }
-  window.QTpl = { make, PAL, suggestHook, sentences, LEX, stagesOf };
+  window.QTpl = { make, PAL, suggestHook, sentences, LEX, stagesOf, occasion, NAMES };
 })();

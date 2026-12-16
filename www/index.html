@@ -444,7 +444,7 @@
     <div class="sd-head"><h2 id="vidTitle">فيديو الآية</h2><button id="vidClose">✕</button></div>
     <div class="vid-opts"><label>القارئ <select id="vidRec"></select></label>
 </div>
-    <div class="vid-sec"><b>الآيات <span id="vidRangeN" class="vr-n"></span></b><div id="vidRanges" class="vranges"></div>
+    <div class="vid-sec"><b>الآيات <span id="vidRangeN" class="vr-n"></span></b><div id="vidRanges" class="vranges"></div><button type="button" id="vidSugBtn" class="vchip vsug-btn">✨ آيات لحالك أو لليوم</button><div id="vidSug" class="vsug hidden"></div>
       <button type="button" id="vidAdd" class="vchip">＋ آيات من سورة أخرى</button>
       <div id="vidAddBox" class="vr-add hidden"><select id="vidAddS"></select><label>من <select id="vidAddA1"></select></label><label>إلى <select id="vidAddA2"></select></label><button type="button" id="vidAddOk" class="vchip on">إضافة</button></div></div>
     <div class="vid-sec"><b>مصدر الخلفية</b><div class="vchips" id="vidSrc"><button type="button" class="vchip" data-vs="theme">قالب جاهز</button><button type="button" class="vchip" data-vs="scene">مشهد مرسوم بمعنى الآية</button><button type="button" class="vchip" data-vs="image">صورة من الجهاز</button><button type="button" class="vchip" data-vs="video">فيديو من الجهاز</button></div>
@@ -468,7 +468,7 @@
       </div>
     </div>
     <div class="vid-sec"><b>طريقة العرض</b><div class="vchips" id="vidMode"></div><p class="vsc-hint" id="vidTplHint"></p></div>
-    <div id="vidPalBox" class="hidden"><div class="vid-sec"><b>نمط الألوان</b><div class="vchips" id="vidPal"></div></div></div>
+    <div id="vidPalBox" class="hidden"><div class="vid-sec"><b>نمط الألوان</b><div class="vchips" id="vidPal"></div><label class="vocc"><input type="checkbox" id="vidOcc"> تصميم المناسبة تلقائياً (رمضان والعيد)</label><small class="vsc-hint" id="vidOccNow"></small></div></div>
     <div class="vid-sec vsc-opts"><label><input type="checkbox" id="vidHookOn"> عنوان افتتاحي قبل التلاوة</label>
       <div id="vidHookRow" class="hidden vhook"><input type="text" id="vidHook" maxlength="60" placeholder="مثل: حياتك كلها في آية واحدة"><button type="button" id="vidHookSug" class="vchip">اقترح عنواناً</button><small>يظهر ثانيتين قبل التلاوة، ويصلح غلافاً للفيديو. اتركه فارغاً ليُقترح تلقائياً.</small></div></div>
     <div id="vidTextBox"><div class="vid-sec"><b>الخط</b><div class="vchips" id="vidFont"></div></div>
