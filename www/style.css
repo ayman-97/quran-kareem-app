@@ -1382,3 +1382,4 @@ body.night #textPages.nocol .qflow .ay,body.night #textPages.nocol .qflow .qge,b
 .vsc-prev-in canvas{border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.5)}
 .vsc-prev-in span{font-size:12px;opacity:.75}
 .vsc{-webkit-touch-callout:none;user-select:none;touch-action:manipulation}
+.vhook{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}.vhook input{flex:1;min-width:180px}.vhook small{width:100%;color:var(--muted);font-size:12px}

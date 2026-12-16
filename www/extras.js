@@ -243,13 +243,14 @@
   const VNUM = { auto: 'تلقائي', same: 'مثل النص', gold: 'ذهبي', green: 'أخضر فاتح', white: 'أبيض' };
   const VWAVE = { none: 'بلا', bars: 'أعمدة', line: 'خط متموّج' };
   const VQ = { 720: 'عادية ٧٢٠', 1080: 'عالية ١٠٨٠' };
-  const VMODE = { text: 'نص الآيات', mushaf: 'صفحة المصحف' };
+  const VMODE = { text: 'نص الآيات', mushaf: 'صفحة المصحف', sent: 'الجمل المرقّمة', evo: 'الرمز المتطوّر' };
+  const VPAL = { night: 'ليلي ذهبي', paper: 'ورقي كريمي', earth: 'طبيعي ترابي' };
   const VPOS = { center: 'وسط الشاشة', bottom: 'أسفل الشاشة' };
   const VGRP = { auto: 'تُجمع في شاشة واحدة', one: 'آية في كل شاشة' };
   const VSUB = { none: 'بلا', tafsir: 'تفسير مختصر', en: 'ترجمة إنجليزية' };
   const VTR = { fade: 'تلاشٍ', slide: 'انزلاق', zoom: 'تكبير', none: 'بلا' };
   const VAR = { v: ['طولي ٩:١٦', 720, 1280], sq: ['مربع', 720, 720], h: ['عرضي ١٦:٩', 1280, 720] };
-  let vOpt = Object.assign({ th: 'green', pat: 'lattice', fx: 'word', src: 'theme', dim: 35, dc: 'black', tc: 'auto', grad: true, shadow: true, blur: false, mode: 'text', pos: 'center', grp: 'auto', sub: 'none', tr: 'fade', ar: 'v', fz: 100, font: 'naskh', gold: false, outline: false, box: 'none', frame: 'classic', scene: 'auto', smot: 'mid', slink: 'full', sdim: true, smorph: true, numc: 'auto', wave: 'none', sig: '', q: '720' }, store.get('vidOpts', {}));
+  let vOpt = Object.assign({ th: 'green', pat: 'lattice', fx: 'word', src: 'theme', dim: 35, dc: 'black', tc: 'auto', grad: true, shadow: true, blur: false, mode: 'text', pos: 'center', grp: 'auto', sub: 'none', tr: 'fade', ar: 'v', fz: 100, font: 'naskh', gold: false, outline: false, box: 'none', frame: 'classic', scene: 'auto', smot: 'mid', slink: 'full', pal: 'night', hookOn: false, hook: '', sdim: true, smorph: true, numc: 'auto', wave: 'none', sig: '', q: '720' }, store.get('vidOpts', {}));
   // خلفية من الجهاز (صورة أو فيديو) مع طبقة تعتيم
   const VDC = { black: ['أسود', '#000000'], green: ['أخضر', '#0b3a2c'], brown: ['بني', '#3b2414'], navy: ['كحلي', '#0f1c38'], white: ['أبيض', '#ffffff'] };
   const VTC = { auto: ['تلقائي', ''], white: ['أبيض', '#fff8e6'], gold: ['ذهبي', '#f1d98b'], black: ['أسود', '#141414'] };
@@ -305,6 +306,7 @@
     $$('#vidSrc button').forEach((b) => b.classList.toggle('on', b.dataset.vs === (scn ? 'scene' : med ? vOpt.src : 'theme')));
     $('#vidThemeBox').classList.toggle('hidden', !!med || scn); $('#vidMediaBox').classList.toggle('hidden', !med); $('#vidSceneBox').classList.toggle('hidden', !scn);
     if (scn) sceneUi();
+    tplUi();
     if (!med) return;
     $('#vidDim').value = vOpt.dim; $('#vidDimV').textContent = AR(vOpt.dim);
     $('#vidDc').innerHTML = Object.entries(VDC).map(([k, [n, c]]) => `<button type="button" class="vdot${k === vOpt.dc ? ' on' : ''}" data-dc="${k}" title="${n}" style="background:${c}"></button>`).join('');
@@ -377,7 +379,7 @@
     const chip = (k, v, cur, attr) => `<button type="button" class="vchip${k === cur ? ' on' : ''}" ${attr}="${k}">${v}</button>`;
     $('#vidTheme').innerHTML = Object.entries(VTH).map(([k, t]) => `<button type="button" class="vsw${k === vOpt.th ? ' on' : ''}" data-vt="${k}" title="${t.n}"><i style="background:linear-gradient(160deg,${t.g.join(',')});color:${t.fg};border-color:${t.bd}">ب</i><span>${t.n}</span></button>`).join('');
     $('#vidPat').innerHTML = Object.entries(VPAT).map(([k, v]) => chip(k, v, vOpt.pat, 'data-vp')).join('');
-    [['#vidFx', VFX, 'fx', 'data-vf'], ['#vidMode', VMODE, 'mode', 'data-vm'], ['#vidPos', VPOS, 'pos', 'data-vpo'], ['#vidGrp', VGRP, 'grp', 'data-vg'], ['#vidSub', VSUB, 'sub', 'data-vsb'], ['#vidTr', VTR, 'tr', 'data-vtr'],
+    [['#vidFx', VFX, 'fx', 'data-vf'], ['#vidMode', VMODE, 'mode', 'data-vm'], ['#vidPal', VPAL, 'pal', 'data-vpl'], ['#vidPos', VPOS, 'pos', 'data-vpo'], ['#vidGrp', VGRP, 'grp', 'data-vg'], ['#vidSub', VSUB, 'sub', 'data-vsb'], ['#vidTr', VTR, 'tr', 'data-vtr'],
       ['#vidFont', VFONT, 'font', 'data-vfn'], ['#vidBox', VBOX, 'box', 'data-vbx'], ['#vidFrame', VFRAME, 'frame', 'data-vfr'], ['#vidNum', VNUM, 'numc', 'data-vnm'], ['#vidWave', VWAVE, 'wave', 'data-vwv'], ['#vidQ', VQ, 'q', 'data-vq']]
       .forEach(([box, M, key, attr]) => { $(box).innerHTML = Object.entries(M).map(([k, v]) => chip(k, v, vOpt[key], attr)).join(''); });
     $('#vidAr').innerHTML = Object.entries(VAR).map(([k, v]) => chip(k, v[0], vOpt.ar, 'data-var')).join('');
@@ -595,14 +597,16 @@
   window.__vidJob = () => vJob;
   async function prepareJob(st) {
     const key = jobKey(); if (vJob && vJobKey === key) return vJob;
-    const useS = vOpt.src === 'scene' && !!window.QScenes;
-    const useM = !useS && vOpt.src !== 'theme' && vMedia, mv = useM && vMediaKind === 'video' ? vMedia : null;
+    const tplMode = (vOpt.mode === 'sent' || vOpt.mode === 'evo') && window.QTpl ? vOpt.mode : null;
+    const INTRO = vOpt.hookOn ? 2.4 : 0; // العنوان الافتتاحي قبل التلاوة
+    const useS = !tplMode && vOpt.src === 'scene' && !!window.QScenes;
+    const useM = !tplMode && !useS && vOpt.src !== 'theme' && vMedia, mv = useM && vMediaKind === 'video' ? vMedia : null;
     const SCN_TH = { fg: '#fffaf0', ac: '#f6dc94', bd: '#e8c56a', sh: 'rgba(0,0,0,.8)', g: ['#000', '#000'] };
     const list = vList.slice(), ed = $('#vidRec').value, th0 = useS ? SCN_TH : useM ? mediaColors() : (VTH[vOpt.th] || VTH.green), pat = useM || useS ? 'none' : vOpt.pat;
     const FR = VFRAME[vOpt.frame] ? vOpt.frame : 'classic';
     const th = FR === 'mushaf' ? Object.assign({}, th0, { fg: '#1f3a2e', ac: '#14533f', sh: 'rgba(255,255,255,.7)' }) : th0;
-    const mode = vOpt.mode === 'mushaf' ? 'mushaf' : 'text', fx = mode === 'text' ? vOpt.fx : 'word', scroll = fx === 'scroll';
-    const bottom = mode === 'text' && vOpt.pos === 'bottom' && !scroll;
+    const mode = vOpt.mode === 'mushaf' ? 'mushaf' : 'text', fx = tplMode ? 'word' : mode === 'text' ? vOpt.fx : 'word', scroll = fx === 'scroll';
+    const bottom = !tplMode && mode === 'text' && vOpt.pos === 'bottom' && !scroll;
     const subK = mode === 'text' && !scroll ? vOpt.sub : 'none', trK = vOpt.tr, mush = vOpt.font === 'mushaf';
     const shd = useS || (useM && vOpt.shadow);
     const [, W0, H0] = VAR[vOpt.ar] || VAR.v, qm = QMUL[vOpt.q] || 1, W = Math.round(W0 * qm), H = Math.round(H0 * qm);
@@ -619,7 +623,7 @@
     const dac = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 44100 });
     const runs = [];
     for (const [s, a] of list) { const r = runs[runs.length - 1]; if (r && r.s === s && r.a2 === a - 1) r.a2 = a; else runs.push({ s, a1: a, a2: a }); }
-    const GAPR = 0.6, segs = [], parts = []; let tcur = 0.35, nDone = 0;
+    const GAPR = 0.6, segs = [], parts = []; let tcur = 0.35 + INTRO, nDone = 0;
     try {
       for (const run of runs) {
         st(`جارٍ تجهيز التلاوة… ${AR(nDone + 1)} من ${AR(list.length)}`);
@@ -706,6 +710,22 @@
       if (cur.length) lines.push({ ws: cur, w });
       return { lines, sp };
     }
+    function layoutTok(toks, fs, w) { // مثل layoutToks بعرض مخصّص (للقوالب)
+      x.direction = 'rtl'; x.font = FONT(fs);
+      const sp = x.measureText(' ').width * (mush ? 0.9 : 1), lines = []; let cur = [], lw = 0;
+      toks.forEach((tk, ti) => {
+        x.font = fontOf(tk, fs); const ww = x.measureText(tk.t).width, nx = toks[ti + 1]; let tail = 0;
+        if (nx && nx.num) { x.font = fontOf(nx, fs); tail = sp + x.measureText(nx.t).width; }
+        if (cur.length && !tk.num && lw + sp + ww + tail > w) { lines.push({ ws: cur, w: lw }); cur = []; lw = 0; }
+        lw += (cur.length ? sp : 0) + ww; cur.push({ tk, w: ww });
+      });
+      if (cur.length) lines.push({ ws: cur, w: lw });
+      return { lines, sp };
+    }
+    const fl = list[0], ll = list[list.length - 1];
+    const hookText = INTRO ? ((vOpt.hook || '').trim() || window.QTpl.suggestHook(list, window.QScenes, segs.map((g) => ({ s: g.s, text: g.toks.map((t) => t.t).join(' ') })))) : '';
+    const hookSub = `سورة ${sName(fl[0])} · ${list.length > 1 && fl[0] === ll[0] ? 'الآيات ' + AR(fl[1]) + '–' + AR(ll[1]) : 'الآية ' + AR(fl[1])}`;
+    const TPL = window.QTpl ? window.QTpl.make({ x, W, H, u, land, segs, mode: tplMode || 'sent', pal: vOpt.pal, fontOf, AR, sName, reciter, intro: INTRO, hook: hookText, hookSub, END, layoutTok }) : null;
     const toksOf = (gs) => gs.flatMap((g) => g.toks);
     function fit(gs) {
       const tk = toksOf(gs); let fs = G.fsMax, L = layoutToks(tk, fs);
@@ -1057,6 +1077,7 @@
     }
     function frame(t) {
       x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.shadowBlur = 0; x.shadowColor = 'transparent';
+      if (tplMode) { TPL.frame(t); return; }
       if (useS) drawSceneBg(t);
       else if (useM) { x.fillStyle = '#000'; x.fillRect(0, 0, W, H); drawCover(x, vMedia, W, H, vOpt.blur); drawDim(x, W, H); }
       else {
@@ -1070,6 +1091,8 @@
         x.fillStyle = dark ? 'rgba(255,255,255,.62)' : 'rgba(0,0,0,.5)'; x.beginPath(); x.roundRect(44 * u, G.y0, W - 88 * u, G.y1 - G.y0, 22 * u); x.fill();
       }
       if (shd) { x.shadowColor = th.sh; x.shadowBlur = 14 * u; }
+      // العنوان الافتتاحي بألوان القالب الحالي، ثم يبدأ النص
+      if (INTRO && t < INTRO) { TPL.drawHookCard(t, { gold: th.ac, on: th.fg, muted: th.fg }, hookSub); x.shadowBlur = 0; const pr0 = Math.min(1, t / END); x.globalAlpha = 1; x.fillStyle = th.bd; x.fillRect(80 * u, barY, (W - 160 * u) * pr0, 4 * u); return; }
       let i = 0; for (let k = 0; k < screens.length; k++) if (t >= screens[k].start - 0.05) i = k;
       const p = (t - screens[i].start + 0.05) / TRD;
       if (i > 0 && p < 1 && trK !== 'none') { withTf(() => drawScreen(screens[i - 1], t), p, -1); withTf(() => drawScreen(screens[i], t), p, 1); }
@@ -1087,10 +1110,11 @@
       const pr = Math.min(1, t / END); x.fillStyle = th.bd; x.fillRect(80 * u, barY, (W - 160 * u) * pr, 4 * u);
     }
     // لحظة الغلاف: حين تكتمل الشاشة الأولى
-    const coverT = Math.max(0.5, Math.min(END - 0.3, (screens[1] ? screens[1].start : segs[0].start + segs[0].dur) - 0.35));
+    // الغلاف: منتصف العنوان الافتتاحي إن وُجد، وإلا حين تكتمل الشاشة الأولى
+    const coverT = INTRO ? INTRO * 0.55 : tplMode ? Math.min(END - 0.3, segs[0].start + Math.min(3, segs[0].dur)) : Math.max(0.5, Math.min(END - 0.3, (screens[1] ? screens[1].start : segs[0].start + segs[0].dur) - 0.35));
     const f = list[0], l = list[list.length - 1];
     const name = `${list.length > 1 ? 'آيات' : 'آية'}-${sName(f[0])}-${f[1]}${list.length > 1 ? '-' + (l[0] === f[0] ? '' : sName(l[0]) + '-') + l[1] : ''}`;
-    vJob = { W, H, land, END, SR, all, frame, cv, mv, coverT, name, plans };
+    vJob = { W, H, land, END, SR, all, frame, cv, mv, coverT, name, plans, tpl: TPL, segs };
     vJobKey = key;
     return vJob;
   }
@@ -1319,14 +1343,32 @@
   $('#vidShadow').onchange = (e) => vSet('shadow', e.target.checked);
   $('#vidBlur').onchange = (e) => vSet('blur', e.target.checked);
   vPick('#vidTheme', 'data-vt', 'th'); vPick('#vidPat', 'data-vp', 'pat'); vPick('#vidFx', 'data-vf', 'fx');
-  vPick('#vidFont', 'data-vfn', 'font'); vPick('#vidBox', 'data-vbx', 'box'); vPick('#vidFrame', 'data-vfr', 'frame'); vPick('#vidNum', 'data-vnm', 'numc'); vPick('#vidWave', 'data-vwv', 'wave'); vPick('#vidQ', 'data-vq', 'q');
+  vPick('#vidFont', 'data-vfn', 'font'); vPick('#vidBox', 'data-vbx', 'box'); vPick('#vidFrame', 'data-vfr', 'frame'); vPick('#vidPal', 'data-vpl', 'pal'); vPick('#vidNum', 'data-vnm', 'numc'); vPick('#vidWave', 'data-vwv', 'wave'); vPick('#vidQ', 'data-vq', 'q');
   $('#vidGold').onchange = (e) => { vOpt.gold = e.target.checked; store.set('vidOpts', vOpt); };
   $('#vidOutline').onchange = (e) => { vOpt.outline = e.target.checked; store.set('vidOpts', vOpt); };
   $('#vidSig').onchange = (e) => { vOpt.sig = e.target.value.trim().slice(0, 40); store.set('vidOpts', vOpt); };
   $('#vidPrev').onclick = previewVideo;
   $('#vidCover').onclick = saveCover;
   vPick('#vidMode', 'data-vm', 'mode'); vPick('#vidPos', 'data-vpo', 'pos'); vPick('#vidGrp', 'data-vg', 'grp'); vPick('#vidSub', 'data-vsb', 'sub'); vPick('#vidTr', 'data-vtr', 'tr'); vPick('#vidAr', 'data-var', 'ar');
-  $('#vidMode').addEventListener('click', () => $('#vidTextBox').classList.toggle('hidden', vOpt.mode === 'mushaf'));
+  // القوالب لها خلفيتها وألوانها؛ تُخفى خيارات النص والإطار والخلفية وتظهر أنماط الألوان
+  function tplUi() {
+    const tpl = vOpt.mode === 'sent' || vOpt.mode === 'evo';
+    $('#vidTextBox').classList.toggle('hidden', vOpt.mode !== 'text');
+    $('#vidPalBox').classList.toggle('hidden', !tpl);
+    $('#vidFrame').closest('.vid-sec').classList.toggle('hidden', tpl);
+    $('#vidSrc').closest('.vid-sec').classList.toggle('hidden', tpl);
+    ['#vidTr', '#vidWave', '#vidFz'].forEach((q) => $(q).closest('.vid-sec').classList.toggle('hidden', tpl));
+    if (tpl) ['#vidThemeBox', '#vidMediaBox', '#vidSceneBox'].forEach((s) => $(s).classList.add('hidden'));
+    $('#vidTplHint').textContent = vOpt.mode === 'sent' ? 'تُقسَّم الآية إلى جمل حسب علامات الوقف، ويظهر رقم الجملة كبيراً والجملة الجارية في بطاقة.' : vOpt.mode === 'evo' ? 'رمز من ذرات يتحوّل مع الكلمات المفتاحية (مثل نطفة، علقة، مضغة)، مع شريط المراحل ومعنى الكلمة.' : '';
+    $('#vidHookOn').checked = !!vOpt.hookOn; $('#vidHook').value = vOpt.hook || ''; $('#vidHookRow').classList.toggle('hidden', !vOpt.hookOn);
+  }
+  $('#vidMode').addEventListener('click', () => setTimeout(() => { tplUi(); if (vOpt.mode === 'text' || vOpt.mode === 'mushaf') mediaUi(); }, 0));
+  $('#vidHookOn').onchange = (e) => { vOpt.hookOn = e.target.checked; store.set('vidOpts', vOpt); tplUi(); };
+  $('#vidHook').oninput = (e) => { vOpt.hook = e.target.value.slice(0, 60); store.set('vidOpts', vOpt); };
+  $('#vidHookSug').onclick = async () => {
+    const texts = []; try { for (const [s, a] of vList.slice(0, 12)) texts.push({ s, text: (await getAyah(s, a)).plain }); } catch {}
+    vOpt.hook = window.QTpl.suggestHook(vList, window.QScenes, texts); store.set('vidOpts', vOpt); $('#vidHook').value = vOpt.hook;
+  };
   const vidB64 = () => new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.readAsDataURL(vBlob); });
   if (window.IS_NATIVE) $('#vidSaveL').textContent = 'حفظ في الهاتف';
   // حفظ: في الهاتف إلى المعرض (Movies/القرآن الكريم)، وفي الحاسوب نافذة اختيار مكان الحفظ

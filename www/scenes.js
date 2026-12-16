@@ -16,7 +16,7 @@
 
   // تطبيع النص العربي: حذف التشكيل والعلامات وتوحيد الألفات
   // الرسم العثماني: الألف الخنجرية تُكتب ألفاً (السموٰت = السماوات، يغشىٰها = يغشاها)، وفي آخر الكلمة ياءً (الأعمىٰ = الأعمي)، و«الّيل» = الليل
-  const norm = (t) => String(t || '').replace(/[\u0649\u064A]\u0670(?=[\u0610-\u061A\u064B-\u065F\u06D6-\u06ED\u0653\u0654\u0655]*[\u0621-\u064A])/g, 'ا').replace(/[\u0649\u064A]\u0670/g, 'ي').replace(/\u0670/g, 'ا').replace(/[\u0610-\u061A\u064B-\u065F\u06D6-\u06ED\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/(^|\s|[وفبل])اليل/g, '$1الليل');
+  const norm = (t) => String(t || '').replace(/[\u0649\u064A]\u0670(?=[\u0610-\u061A\u064B-\u065F\u06D6-\u06ED\u0653\u0654\u0655]*[\u0621-\u064A])/g, 'ا').replace(/[\u0649\u064A]\u0670/g, 'ي').replace(/\u0670/g, 'ا').replace(/[\u0610-\u061A\u064B-\u065F\u06D6-\u06ED\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/(^|\s|[وفبل])اليل/g, '$1الليل').replace(/ءا/g, 'ا');
   const PRE = ['', 'و', 'ف', 'ب', 'ل', 'ك', 'ال', 'وال', 'فال', 'بال', 'كال', 'لل', 'ول', 'وب', 'فب', 'ولل', 'فل', 'وك', 'اف', 'ا'];
   function forms(w) { const f = []; for (const p of PRE) if (w.startsWith(p) && w.length - p.length >= 2) f.push(w.slice(p.length)); return f; }
   // stem: يبدأ بها شكل من أشكال الكلمة؛ '=stem': تطابق تام؛ '~عبارة': تُبحث في النص الملصوق بلا مسافات
@@ -626,7 +626,7 @@
     level = level || 'full';
     let prev = null; const out = [];
     return segs.map((g) => {
-      const words = g.toks.filter((x) => !x.num), ws = words.map((x) => norm(x.t));
+      const words = g.toks.filter((x) => !x.num), ws = words.map((x) => norm(x.t).replace(/\s+/g, ''));
       let id = choice && S[choice] ? choice : null;
       if (!id) {
         const sc = score(ws, ws.join(''), g.s, 0.35); let best = 'calm', bv = 0.15;
@@ -724,5 +724,5 @@
     const c = cv.getContext('2d'), d = S[id]; const ev = {}; d.trig.forEach(([, n]) => { ev[n] = 0; });
     draw(c, cv.width, cv.height, 6, { id, ev, start: 0, dur: 6 }, 0.6);
   }
-  window.QScenes = { S, ORDER, rank, plan, draw, drawPlan, drawCount, previewPlan, thumb, norm, name: (id) => (S[id] || S.calm).name, dim: (id) => (S[id] || S.calm).dim, tgt: (id) => (S[id] || S.calm).tgt || [0.5, 0.3] };
+  window.QScenes = { hit: hitWord, S, ORDER, rank, plan, draw, drawPlan, drawCount, previewPlan, thumb, norm, name: (id) => (S[id] || S.calm).name, dim: (id) => (S[id] || S.calm).dim, tgt: (id) => (S[id] || S.calm).tgt || [0.5, 0.3] };
 })();

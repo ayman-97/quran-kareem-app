@@ -467,7 +467,10 @@
         <div class="vm-tg"><label><input type="checkbox" id="vidGrad"> تعتيم متدرّج</label><label><input type="checkbox" id="vidShadow"> ظل حول الحروف</label><label><input type="checkbox" id="vidBlur"> تمويه الخلفية</label></div>
       </div>
     </div>
-    <div class="vid-sec"><b>طريقة العرض</b><div class="vchips" id="vidMode"></div></div>
+    <div class="vid-sec"><b>طريقة العرض</b><div class="vchips" id="vidMode"></div><p class="vsc-hint" id="vidTplHint"></p></div>
+    <div id="vidPalBox" class="hidden"><div class="vid-sec"><b>نمط الألوان</b><div class="vchips" id="vidPal"></div></div></div>
+    <div class="vid-sec vsc-opts"><label><input type="checkbox" id="vidHookOn"> عنوان افتتاحي قبل التلاوة</label>
+      <div id="vidHookRow" class="hidden vhook"><input type="text" id="vidHook" maxlength="60" placeholder="مثل: حياتك كلها في آية واحدة"><button type="button" id="vidHookSug" class="vchip">اقترح عنواناً</button><small>يظهر ثانيتين قبل التلاوة، ويصلح غلافاً للفيديو. اتركه فارغاً ليُقترح تلقائياً.</small></div></div>
     <div id="vidTextBox"><div class="vid-sec"><b>الخط</b><div class="vchips" id="vidFont"></div></div>
     <div class="vid-sec"><b>ظهور النص</b><div class="vchips" id="vidFx"></div></div>
     <div class="vid-sec"><b>تنسيق النص</b><div class="vm-tg"><label><input type="checkbox" id="vidGold"> نص ذهبي</label><label><input type="checkbox" id="vidOutline"> إطار حول الحروف</label></div></div>
@@ -534,6 +537,7 @@
 <script src="mobile.js"></script>
 <script src="lib/mp4-muxer.js"></script>
 <script src="scenes.js"></script>
+<script src="templates.js"></script>
 <script src="extras.js"></script>
 <script src="qrcode.js"></script>
 <script src="salah.js"></script>
