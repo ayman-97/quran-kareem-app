@@ -103,7 +103,6 @@ function juzOf(p) { let j = 1; JUZ.forEach((s, i) => { if (p >= s) j = i + 1; })
 /* ---------- page ---------- */
 function setPage(p, initial) {
   const raw = Math.round(+p) || 1;
-  if (!initial) wirdStep(page, raw);
   p = Math.max(1, Math.min(604, raw));
   if (!initial && p !== page && $('#view-mushaf').classList.contains('active')) {
     const fr = $('.page-frame'); fr.classList.remove('turn-next', 'turn-prev'); void fr.offsetWidth; fr.classList.add(p > page ? 'turn-next' : 'turn-prev');
@@ -705,16 +704,30 @@ function streak() {
   }
   return n;
 }
-// Called on every page change: reading forward from the khatma position counts as reading that page.
-function wirdStep(from, to) {
-  const maxStep = spread ? 2 : 1;
-  if (to <= from || to - from > maxStep) return;
-  for (let q = from; q < to; q++) { if (q !== wird.pos + 1) break; wirdCount(q); }
+/* تسجيل الورد: الصفحة تُحسب حين تبقى ظاهرة دقيقة كاملة (والتطبيق أمامك وفي عرض المصحف)،
+   أيّاً كان موضعها، ومرة واحدة في اليوم لكل صفحة. وإن كانت الصفحة التالية في الختمة تقدّم موضع الختمة.
+   في عرض الصفحتين: الأولى بعد دقيقة، والثانية بعد دقيقتين. */
+const WIRD_SEC = 60;
+let dwell = { key: '', sec: 0 };
+function shownPages() { if (!spread) return [page]; const o = pairStart(page), o2 = Math.min(604, o + 1); return o2 === o ? [o] : [o, o2]; }
+function wirdTick() {
+  const view = $('#view-mushaf');
+  if (document.hidden || !view || !view.classList.contains('active')) return;
+  const pg = shownPages(), key = pg.join(',');
+  if (dwell.key !== key) dwell = { key, sec: 0 };
+  dwell.sec++;
+  pg.forEach((q, i) => { if (dwell.sec === WIRD_SEC * (i + 1)) wirdCount(q); });
 }
+setInterval(wirdTick, 1000);
 function wirdCount(from) {
+  const d = today();
+  if (!wird.seen || wird.seen.d !== d) wird.seen = { d, p: [] };
+  if (wird.seen.p.includes(from)) return; // قُرئت اليوم من قبل
+  wird.seen.p.push(from);
   const before = todayCount();
-  wird.pos = from;
-  wird.history[today()] = before + 1;
+  if (from === wird.pos + 1) wird.pos = from; // متابعة الختمة
+  wird.history[d] = before + 1;
+  $$('.wirdtag').forEach((e) => { e.textContent = `ورد اليوم: ${AR(before + 1)} / ${AR(wird.daily)}`; });
   if (before < wird.daily && before + 1 >= wird.daily) setTimeout(() => toast('أتممت ورد اليوم، بارك الله فيك ✓'), 50);
   if (wird.pos >= 604) {
     wird.khatmas += 1; wird.pos = 0;
@@ -738,7 +751,8 @@ function renderWird() {
       <div class="big">${AR(tc)} / ${AR(wird.daily)} <span style="font-size:15px">صفحة</span></div>
       <div class="bar"><i style="width:${Math.min(100, tc / wird.daily * 100)}%"></i></div>
       <div class="lbl" style="margin-top:6px">${left ? `المتبقي: من الصفحة ${AR(next)} إلى ${AR(endToday)}` : '<span class="done">✓ أتممت ورد اليوم</span>'}</div>
-      ${streak() ? `<div class="lbl">🔥 ${AR(streak())} يوم متتالٍ أتممت فيه الورد</div>` : ''}</div>
+      ${streak() ? `<div class="lbl">🔥 ${AR(streak())} يوم متتالٍ أتممت فيه الورد</div>` : ''}
+      <div class="lbl" style="opacity:.75">تُحسب الصفحة في الورد بعد بقائها مفتوحة دقيقة كاملة.</div></div>
     <button class="primary" id="wirdGo">▶ متابعة القراءة من الصفحة ${AR(next)}</button>
     <div class="lbl" style="font-size:12px;color:var(--muted);line-height:1.7">تُحسب الصفحة مقروءة عندما تنتقل منها إلى الصفحة التي بعدها (بالسهم أو أثناء الاستماع).</div>
     <div class="box"><div class="lbl">المقدار اليومي</div>
