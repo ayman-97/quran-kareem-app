@@ -53,10 +53,10 @@
   /* ———— المعجم الكلمات المفتاحية للرمز المتطوّر ———— */
   // [جذر, الرمز, اللون, قيمة المقياس (اختياري), معنى قصير]
   const LEX = [
-    ['سلاله', 'swirl', '#c8a27a', null, 'خلاصةٌ استُلّت من الطين'], ['=طين', 'swirl', '#a57a52', null, 'ترابٌ مخلوطٌ بماء'], ['تراب', 'swirl', '#b08860', null, 'أصل الخلق'],
-    ['نطفه', 'drop', '#f3f0ea', null, 'قطرةٌ من ماء'], ['علقه', 'crescent', '#c0303c', null, 'دمٌ جامدٌ عالق'], ['مضغه', 'lump', '#c76a5c', null, 'قطعةُ لحمٍ بقدر ما يُمضغ'],
-    ['=العظام', 'bones', '#eee3cc', null, 'تكوّن الهيكل'], ['=عظاما', 'bones', '#eee3cc', null, 'تكوّن الهيكل'], ['=لحما', 'ring', '#cf7f6c', null, 'كُسيت العظام لحماً'], ['~خلقااخر', 'burst', '#ffd98a', null, 'نُفخت فيه الروح'],
-    ['=ضعف', 'seed', '#8fbf6a', 0.18, 'ضعف الطفولة'], ['=قوه', 'tree', '#3f9b4a', 1, 'قوة الشباب'], ['=ضعفا', 'treeW', '#ece6da', 0.35, 'ضعف الكِبَر'], ['شيبه', 'treeW', '#ece6da', 0.3, 'الشيب'],
+    ['سلاله', 'swirl', '#c8a27a', null, 'خلاصةٌ استُلّت من الطين', 1], ['=طين', 'swirl', '#a57a52', null, 'ترابٌ مخلوطٌ بماء', 1], ['تراب', 'swirl', '#b08860', null, 'أصل الخلق', 1],
+    ['نطفه', 'drop', '#f3f0ea', null, 'قطرةٌ من ماء', 1], ['علقه', 'crescent', '#c0303c', null, 'دمٌ جامدٌ عالق', 1], ['مضغه', 'lump', '#c76a5c', null, 'قطعةُ لحمٍ بقدر ما يُمضغ', 1],
+    ['=العظام', 'bones', '#eee3cc', null, 'تكوّن الهيكل', 1], ['=عظاما', 'bones', '#eee3cc', null, 'تكوّن الهيكل', 1], ['=لحما', 'ring', '#cf7f6c', null, 'كُسيت العظام لحماً', 1], ['~خلقااخر', 'burst', '#ffd98a', null, 'نُفخت فيه الروح', 1],
+    ['=ضعف', 'seed', '#8fbf6a', 0.18, 'ضعف الطفولة', 1], ['=قوه', 'tree', '#3f9b4a', 1, 'قوة الشباب', 1], ['=ضعفا', 'treeW', '#ece6da', 0.35, 'ضعف الكِبَر', 1], ['شيبه', 'treeW', '#ece6da', 0.3, 'الشيب', 1],
     ['شمس', 'sun', '#ffcf5a', null, 'الشمس'], ['=الضحي', 'sun', '#ffd77a', null, 'وقت الضحى'], ['=الضحا', 'sun', '#ffd77a', null, 'وقت الضحى'], ['نهار', 'sun', '#ffd77a', null, 'النهار'],
     ['قمر', 'moon', '#f3e6b8', null, 'القمر'], ['=ليل', 'moon', '#dfe6ff', null, 'الليل'], ['=الليل', 'moon', '#dfe6ff', null, 'الليل'], ['نجم', 'star', '#fff1b8', null, 'النجم'], ['نجوم', 'star', '#fff1b8', null, 'النجوم'], ['كواكب', 'star', '#fff1b8', null, 'الكواكب'],
     ['=ماء', 'drop', '#8fd0f0', null, 'الماء'], ['=ماءا', 'drop', '#8fd0f0', null, 'الماء'], ['مطر', 'drop', '#8fd0f0', null, 'المطر'], ['سحاب', 'cloud', '#e3ebf3', null, 'السحاب'],
@@ -155,7 +155,7 @@
         if (i + 1 < ws.length) { const pair = ws[i] + ws[i + 1], e2 = LEX.find(([k]) => k[0] === '~' && k.slice(1) === pair); if (e2) e = e2; }
         if (!e) return;
         const last = out[out.length - 1]; if (last && last.sym === e[1]) return;
-        out.push({ sym: e[1], col: e[2], val: e[3], gloss: e[4], tk, at: tk.at, g });
+        out.push({ sym: e[1], col: e[2], val: e[3], gloss: e[4], stage: !!e[5], tk, at: tk.at, g });
       });
     }
     if (!out.length) segs.forEach((g) => {
@@ -508,7 +508,7 @@
     }
 
     /* ——— السؤال والجواب: يظهر السؤال كبيراً ثم يأتي الجواب في بطاقة ——— */
-    const QW = ['=هل', '=كيف', '=ماذا', '=متي', '=اين', '=لمن', '=ايان', 'يسالونك', 'يسلونك', 'يستفتونك', '=ارءيت', '=ارءيتم', '=افرءيتم', '=افرءيت', '=اءله', '=ءاله', '=افلا', '=اولم', '=افمن', '=افرايتم', '=ارايتم', '=ارايت', '~ماادراك', '=اانتم', '=اليس'];
+    const QW = ['=هل', '=كيف', '=ماذا', '=متي', '=اين', '=ايان', 'يسالونك', 'يسلونك', 'يستفتونك', '=ارءيت', '=ارءيتم', '=افرءيتم', '=افرءيت', '=اءله', '=ءاله', '=افلا', '=اولم', '=افمن', '=افرايتم', '=ارايتم', '=ارايت', '~ماادراك', '=اانتم', '=اليس'];
     const qa = (() => {
       const isQ = (S) => { const ws = words(S.toks).slice(0, 4).map(nrm), j = ws.join(''); if (S.g.a === 1 && ws[0] === 'الم') return false; return QW.some((k) => (k[0] === '~' ? j.includes(k.slice(1)) : ws.some((w) => hit && hit(w, k)))) || (ws[0] === 'الم' && S.g.a > 1); };
       const pairs = []; let p = null;
@@ -562,5 +562,33 @@
     };
     return { frame, drawHookCard, stages, sents, listItems, names, cols, qa, P, occ };
   }
-  window.QTpl = { make, PAL, suggestHook, sentences, LEX, stagesOf, occasion, NAMES };
+  /* ———— المخرج التلقائي: يقرأ الآيات ويختار طريقة العرض الأنسب لمعناها ————
+     الترتيب: حوار الفاتحة، ثم سؤال له جواب، ثم مقارنة بين فريقين، ثم مراحل متتابعة (٣ رموز مختلفة فأكثر)،
+     ثم تعداد (٤ عناصر فأكثر)، ثم أسماء الله الحسنى (٣ فأكثر)، ثم مشاهد تتبع المعنى، ثم جمل مرقّمة للآيات الطويلة. */
+  const MODE_NAME = { scene: 'مشاهد تتبع معنى الآية', sent: 'الجمل المرقّمة', evo: 'الرمز المتطوّر', list: 'القائمة المرقّمة', circle: 'الدائرة (أسماء الله الحسنى)', cols: 'العمودان', qa: 'السؤال والجواب' };
+  const DARK = new Set(['night', 'cosmos', 'hereafter', 'light', 'kaaba', 'aqsa', 'tur', 'storm', 'calm', 'kahf']);
+  function direct(segs) {
+    const QS = window.QScenes;
+    const A = make({ x: null, W: 720, H: 1280, u: 1, land: false, segs, mode: 'sent', pal: 'night', fontOf: () => '', AR: String, sName: String, reciter: '', intro: 0, hook: '', hookSub: '', END: 1, layoutTok: null });
+    // الرمز المتطوّر للمراحل الحقيقية فقط (أطوار الخلق، الضعف والقوة)؛ وصف الطبيعة تتولاه المشاهد
+    const stg = stagesOf(segs, QS).filter((z) => z.tk && z.stage), syms = new Set(stg.map((z) => z.sym));
+    const enumN = A.listItems.length > A.sents.length ? A.listItems.length : 0;
+    const shots = QS ? QS.shots(segs, 'full') : [], strong = shots.filter((z) => z.id !== 'calm');
+    const dom = (() => { const c = {}; shots.forEach((z) => { c[z.id] = (c[z.id] || 0) + z.text.split(' ').length; }); return Object.keys(c).sort((a, b) => c[b] - c[a])[0] || 'calm'; })();
+    let mode, why;
+    if (A.cols && A.cols.kind === 'fatiha') { mode = 'cols'; why = 'حوار الفاتحة بين العبد وربه'; }
+    else if (A.qa && A.qa.some((q) => q.a.length)) { mode = 'qa'; why = 'في الآيات سؤال يتبعه جواب'; }
+    else if (A.cols) { mode = 'cols'; why = `مقارنة بين «${A.cols.titles[0]}» و«${A.cols.titles[1]}»`; }
+    else if (syms.size >= 3) { mode = 'evo'; why = 'مراحل متتابعة: ' + stg.map((z) => z.tk.t.replace(/[ۖ-ۜ]/g, '')).join(' ← '); }
+    else if (strong.length >= 2) { mode = 'scene'; why = shots.map((z) => QS.name(z.id)).join(' ← '); }
+    else if (enumN >= 4) { mode = 'list'; why = `تعداد من ${enumN} عناصر`; }
+    else if (A.names.length >= 5) { mode = 'circle'; why = 'أسماء الله الحسنى: ' + A.names.map((n) => n.n[1]).join('، '); }
+    else if (strong.length && (A.sents.length < 6 || strong.some((z) => z.id === 'hereafter'))) { mode = 'scene'; why = shots.map((z) => QS.name(z.id)).join(' ← '); }
+    else if (A.sents.length >= 3) { mode = 'sent'; why = `آية طويلة تُعرض في ${A.sents.length} جمل`; }
+    else { mode = 'scene'; why = 'مشهد هادئ'; }
+    const nature = !DARK.has(dom);
+    const pal = mode === 'evo' ? (nature ? 'earth' : 'night') : DARK.has(dom) ? 'night' : 'paper';
+    return { mode, why, pal, name: MODE_NAME[mode], shots, ana: A, stages: stg };
+  }
+  window.QTpl = { make, PAL, suggestHook, sentences, LEX, stagesOf, occasion, NAMES, direct, MODE_NAME };
 })();

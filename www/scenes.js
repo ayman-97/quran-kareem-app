@@ -545,7 +545,7 @@
   });
   def('fil', {
     name: 'رموز أصحاب الفيل', dim: 0.35,
-    kw: [['=الفيل', 3], ['=ابابيل', 3], ['سجيل', 3], ['=عصف', 2.5], ['=كيدهم', 1], ['=طيرا', 1.5]],
+    kw: [['=الفيل', 3], ['=ابابيل', 3], ['سجيل', 3], ['=عصف', 1], ['=كيدهم', 1], ['=طيرا', 1.5]],
     sur: { 105: 4 },
     trig: [['ابابيل', 'birds'], ['طيرا', 'birds'], ['سجيل', 'stones'], ['ترميهم', 'stones']], tgt: [0.5, 0.2],
     draw(c, W, H, t, s) {
@@ -647,6 +647,65 @@
       out.push(pl); return pl;
     });
   }
+  /* ———— اللقطات: مشاهد متتابعة داخل الآية تتبع معناها جملةً جملة ————
+     كل كلمة تدل بقوة على مشهد (كلمة حدث، أو كلمة وزنها كبير) نقطةُ تحوّل؛ تبدأ لقطة جديدة عند أول كلمة
+     لمشهد مختلف، بشرط مرور ٤ كلمات على الأقل من بداية اللقطة الحالية (حتى لا تتقافز المشاهد).
+     يعمل بترتيب الكلمات لا بالزمن، فيتطابق السيناريو المعروض قبل الإنشاء مع الفيديو نفسه. */
+  function anchorOf(w, sur, lock) {
+    let best = null, bv = 1.39;
+    for (const id of ORDER) {
+      if (id === 'calm') continue; const d = S[id]; let v = 0;
+      // الوزن من معجم المشهد فقط؛ الكلمات العامة (الأرض، السماء، خلق) أوزانها صغيرة فلا تقطع المشهد
+      for (const [k, wt] of d.kw) if (k[0] !== '~' && hitWord(w, k)) v = Math.max(v, wt);
+      // في سور الساعة (التكوير والانفطار…) ذكرُ الشمس والبحار والجبال وصفٌ لزوالها، فلا يقطع مشهد القيامة إلا وزن كبير جداً
+      if (lock && id !== lock && v < 2.6) v = 0;
+      if (v > bv) { bv = v; best = id; }
+    }
+    return best ? [best, bv] : null;
+  }
+  const MINW = 4;
+  function cutsOf(segs) {
+    const W = []; segs.forEach((g) => g.toks.forEach((tk) => { if (!tk.num) W.push({ tk, g, w: norm(tk.t).replace(/\s+/g, '') }); }));
+    if (!W.length) return { W, cuts: [] };
+    const lock = segs.length && (S.hereafter.sur[segs[0].s] || 0) >= 2 ? 'hereafter' : null;
+    const A0 = W.map((x) => anchorOf(x.w, x.g.s, lock)), anc = A0.map((z) => (z ? z[0] : null)), wt = A0.map((z) => (z ? z[1] : 0));
+    // عبارات من عدة كلمات (مثل «بعد موتها»، «المسجد الأقصى») على نافذة من ثلاث كلمات
+    for (let i = 0; i < W.length; i++) {
+      const j3 = W.slice(i, i + 3).map((x) => x.w).join('');
+      for (const id of ORDER) for (const [k, w2] of S[id].kw) if (k[0] === '~' && w2 >= 2 && j3.startsWith(k.slice(1)) && (!lock || id === lock)) { anc[i] = id; wt[i] = w2; }
+    }
+    // أقوى كلمة دالّة في أول الآية تحدد اللقطة الأولى؛ وإلا أول كلمة دالّة في النص
+    let fi = -1; for (let i = 0; i < Math.min(MINW, W.length); i++) if (anc[i] && (fi < 0 || wt[i] > wt[fi])) fi = i;
+    let first = fi >= 0 ? anc[fi] : lock, anchored = !!first;
+    if (!first) first = anc.find(Boolean) || null; // أول كلمة دالّة في النص
+    if (!first) { const r = rank(segs.slice(0, 1).map((g) => ({ text: g.toks.map((t) => t.t).join(' '), s: g.s })))[0]; first = r && r.v >= 1.2 ? r.id : 'calm'; }
+    const cuts = [{ i: 0, id: first, anchored, v: fi >= 0 ? wt[fi] : 0 }];
+    for (let i = 0; i < W.length; i++) {
+      const id = anc[i], cur = cuts[cuts.length - 1]; if (!id || id === cur.id) { if (id === cur.id) { cur.anchored = true; cur.v = Math.max(cur.v, wt[i]); } continue; }
+      // قريب من بداية اللقطة: يحلّ محلها إن كان أقوى دلالة
+      if (i - cur.i < MINW) { if (!cur.anchored || wt[i] > cur.v) { cur.id = id; cur.anchored = true; cur.v = wt[i]; } continue; }
+      cuts.push({ i, id, anchored: true, v: wt[i] });
+    }
+    return { W, cuts };
+  }
+  // ov: { رقم اللقطة: مشهد } تعديلات المستخدم على السيناريو
+  function shots(segs, level, ov) {
+    level = level || 'full'; ov = ov || {};
+    const { W, cuts } = cutsOf(segs); if (!cuts.length) return plan(segs, null, level);
+    const end = segs[segs.length - 1].start + segs[segs.length - 1].dur, out = [];
+    cuts.forEach((c, k) => {
+      const id = S[ov[k]] ? ov[k] : c.id, i1 = k + 1 < cuts.length ? cuts[k + 1].i : W.length, ws0 = W.slice(c.i, i1);
+      const words = ws0.map((x) => x.tk), ws = ws0.map((x) => x.w), last = out[out.length - 1];
+      const start = k === 0 ? segs[0].start : Math.max(last.start + 0.6, words[0].at - 0.6);
+      const ev = {}, evTk = [];
+      for (const [kk, name] of S[id].trig) { const i = ws.findIndex((w) => hitWord(w, kk)); if (i >= 0 && ev[name] == null) { ev[name] = words[i].at; evTk.push({ tk: words[i], name }); } }
+      if (last && last.id === id) for (const [, name] of S[id].trig) if (ev[name] == null) ev[name] = last.ev[name] != null ? last.ev[name] : last.start + 0.35;
+      if (level === 'light') { for (const [, name] of S[id].trig) ev[name] = start + DONE; evTk.length = 0; }
+      out.push({ id, auto: c.id, ev, evTk, start, dur: 0, text: words.map((w) => w.t).join(' '), counts: level === 'full' ? counts(words, ws) : [], split: level === 'full' ? split(words, ws) : null });
+    });
+    out.forEach((p, k) => { p.dur = (k + 1 < out.length ? out[k + 1].start : end) - p.start; });
+    return out;
+  }
   const MOT = { calm: 0.45, mid: 1, live: 1.7 };
   // رسم المشهد عند الزمن t؛ pl: خطة الآية الحالية، all: كل الخطط (لتراكم الأحداث داخل المشهد نفسه)
   function draw(c, W, H, t, pl, mot) {
@@ -724,5 +783,5 @@
     const c = cv.getContext('2d'), d = S[id]; const ev = {}; d.trig.forEach(([, n]) => { ev[n] = 0; });
     draw(c, cv.width, cv.height, 6, { id, ev, start: 0, dur: 6 }, 0.6);
   }
-  window.QScenes = { hit: hitWord, S, ORDER, rank, plan, draw, drawPlan, drawCount, previewPlan, thumb, norm, name: (id) => (S[id] || S.calm).name, dim: (id) => (S[id] || S.calm).dim, tgt: (id) => (S[id] || S.calm).tgt || [0.5, 0.3] };
+  window.QScenes = { hit: hitWord, S, ORDER, rank, plan, shots, draw, drawPlan, drawCount, previewPlan, thumb, norm, name: (id) => (S[id] || S.calm).name, dim: (id) => (S[id] || S.calm).dim, tgt: (id) => (S[id] || S.calm).tgt || [0.5, 0.3] };
 })();

@@ -1389,3 +1389,14 @@ body.night #textPages.nocol .qflow .ay,body.night #textPages.nocol .qflow .qge,b
 .vsug-it{display:flex;flex-direction:column;align-items:stretch;text-align:right;gap:4px;padding:10px 12px;border-radius:10px;border:1px solid rgba(0,0,0,.08);background:var(--bg,transparent);cursor:pointer;font:inherit;color:inherit}
 .vsug-it .tx{font-family:AmiriQ,serif;font-size:19px;line-height:1.7}.vsug-it .rf{font-size:12px;color:var(--green2)}
 .vocc{display:flex;gap:8px;align-items:center;margin-top:8px}
+.vm-step{display:flex;gap:12px;margin:12px 0;padding:14px;border-radius:14px;background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.vm-n{flex:0 0 34px;height:34px;border-radius:50%;background:var(--green2);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold}
+.vm-b{flex:1;min-width:0}.vm-b>b{display:block;margin-bottom:8px;font-size:17px}
+.vm-pick{display:flex;flex-wrap:wrap;gap:10px}.vm-pick label{display:flex;gap:6px;align-items:center}.vm-pick select{max-width:200px}
+.vm-or{margin:10px 0 6px;color:var(--muted);font-size:13px}
+.vm-mode select{margin-inline-start:6px}
+.vm-row{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid rgba(0,0,0,.06)}
+.vm-rn{flex:0 0 26px;height:26px;border-radius:50%;background:rgba(0,0,0,.06);display:flex;align-items:center;justify-content:center;font-size:13px}
+.vm-rt{flex:1;min-width:0;line-height:1.8}.vm-rt .q{font-family:AmiriQ,serif;font-size:19px}.vm-rt small{color:var(--muted)}
+.vm-sc{flex:0 0 116px;display:flex;flex-direction:column;gap:4px;align-items:stretch}.vm-sc img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:8px}.vm-sc select{font-size:12px}
+.vm-go{width:100%;padding:12px;font-size:16px}

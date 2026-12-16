@@ -246,15 +246,16 @@
   const VNUM = { auto: 'تلقائي', same: 'مثل النص', gold: 'ذهبي', green: 'أخضر فاتح', white: 'أبيض' };
   const VWAVE = { none: 'بلا', bars: 'أعمدة', line: 'خط متموّج' };
   const VQ = { 720: 'عادية ٧٢٠', 1080: 'عالية ١٠٨٠' };
-  const VMODE = { text: 'نص الآيات', mushaf: 'صفحة المصحف', sent: 'الجمل المرقّمة', evo: 'الرمز المتطوّر', list: 'القائمة المرقّمة', circle: 'الدائرة', cols: 'العمودان', qa: 'السؤال والجواب' };
+  const VMODE = { auto: 'تلقائي (المخرج)', text: 'نص الآيات', mushaf: 'صفحة المصحف', sent: 'الجمل المرقّمة', evo: 'الرمز المتطوّر', list: 'القائمة المرقّمة', circle: 'الدائرة', cols: 'العمودان', qa: 'السؤال والجواب' };
   const TPLM = ['sent', 'evo', 'list', 'circle', 'cols', 'qa'];
-  const VPAL = { night: 'ليلي ذهبي', paper: 'ورقي كريمي', earth: 'طبيعي ترابي', ramadan: 'رمضاني', eid: 'العيد' };
+  const VPAL = { auto: 'تلقائي', night: 'ليلي ذهبي', paper: 'ورقي كريمي', earth: 'طبيعي ترابي', ramadan: 'رمضاني', eid: 'العيد' };
   const VPOS = { center: 'وسط الشاشة', bottom: 'أسفل الشاشة' };
   const VGRP = { auto: 'تُجمع في شاشة واحدة', one: 'آية في كل شاشة' };
   const VSUB = { none: 'بلا', tafsir: 'تفسير مختصر', en: 'ترجمة إنجليزية' };
   const VTR = { fade: 'تلاشٍ', slide: 'انزلاق', zoom: 'تكبير', none: 'بلا' };
   const VAR = { v: ['طولي ٩:١٦', 720, 1280], sq: ['مربع', 720, 720], h: ['عرضي ١٦:٩', 1280, 720] };
-  let vOpt = Object.assign({ th: 'green', pat: 'lattice', fx: 'word', src: 'theme', dim: 35, dc: 'black', tc: 'auto', grad: true, shadow: true, blur: false, mode: 'text', pos: 'center', grp: 'auto', sub: 'none', tr: 'fade', ar: 'v', fz: 100, font: 'naskh', gold: false, outline: false, box: 'none', frame: 'classic', scene: 'auto', smot: 'mid', slink: 'full', pal: 'night', hookOn: false, hook: '', occ: true, sdim: true, smorph: true, numc: 'auto', wave: 'none', sig: '', q: '720' }, store.get('vidOpts', {}));
+  let vOpt = Object.assign({ th: 'green', pat: 'lattice', fx: 'word', src: 'theme', dim: 35, dc: 'black', tc: 'auto', grad: true, shadow: true, blur: false, mode: 'text', pos: 'center', grp: 'auto', sub: 'none', tr: 'fade', ar: 'v', fz: 100, font: 'naskh', gold: false, outline: false, box: 'none', frame: 'classic', scene: 'auto', smot: 'mid', slink: 'full', pal: 'auto', hookOn: false, hook: '', occ: true, sdim: true, smorph: true, numc: 'auto', wave: 'none', sig: '', q: '720' }, store.get('vidOpts', {}));
+  if (!vOpt.dir1) { vOpt.mode = 'auto'; vOpt.pal = 'auto'; vOpt.dir1 = true; store.set('vidOpts', vOpt); } // المخرج التلقائي هو الافتراضي
   // خلفية من الجهاز (صورة أو فيديو) مع طبقة تعتيم
   const VDC = { black: ['أسود', '#000000'], green: ['أخضر', '#0b3a2c'], brown: ['بني', '#3b2414'], navy: ['كحلي', '#0f1c38'], white: ['أبيض', '#ffffff'] };
   const VTC = { auto: ['تلقائي', ''], white: ['أبيض', '#fff8e6'], gold: ['ذهبي', '#f1d98b'], black: ['أسود', '#141414'] };
@@ -427,7 +428,8 @@
   function rangesToList() { vList = []; for (const r of vRanges) for (let a = r.a1; a <= r.a2 && vList.length < MAXV; a++) vList.push([r.s, a]); }
   const optN = (lo, hi, v) => Array.from({ length: Math.max(0, hi - lo + 1) }, (_, i) => `<option value="${lo + i}"${lo + i === v ? ' selected' : ''}>${AR(lo + i)}</option>`).join('');
   function rangesUi() {
-    rangesToList();
+    rangesToList(); if (!vDirLock) { vShotOv = {}; vDirMode = null; }
+    if (vOpt.mode === 'auto') setTimeout(dirHint, 0);
     if (vOpt.src === 'scene' && typeof sceneUi === 'function') setTimeout(sceneUi, 0);
     $('#vidRanges').innerHTML = vRanges.map((r, i) => `<div class="vr-row" data-i="${i}"><b>${sName(r.s)}</b><label>من <select data-k="a1">${optN(1, nAyat(r.s), r.a1)}</select></label><label>إلى <select data-k="a2">${optN(r.a1, Math.min(nAyat(r.s), r.a1 + MAXV - 1), r.a2)}</select></label>${vRanges.length > 1 ? `<button type="button" class="vr-del" data-del="${i}" aria-label="حذف">✕</button>` : ''}</div>`).join('');
     const total = vRanges.reduce((t, r) => t + r.a2 - r.a1 + 1, 0);
@@ -497,6 +499,77 @@
     vBlob = null;
   }
   window.openAyahVideo = openVideo;
+
+  /* ================= صفحة «فيديو من آية» =================
+     ١) اختيار الآيات (أو اقتراح لليوم وللحالة) ٢) سيناريو يكتبه المخرج ويمكن تعديل كل لقطة ٣) معاينة وإنشاء */
+  const vm = { s: 1, a1: 1, a2: 7, mode: null, ov: {}, sg: null };
+  const vmList = () => { const out = []; for (let a = vm.a1; a <= vm.a2 && out.length < MAXV; a++) out.push([vm.s, a]); return out; };
+  function renderVidMaker() {
+    const root = $('#vmRoot'), n = C.surahs[vm.s - 1].pages.length;
+    vm.a1 = Math.min(vm.a1, n); vm.a2 = Math.max(vm.a1, Math.min(vm.a2, n, vm.a1 + MAXV - 1));
+    const G = sugGroups();
+    root.innerHTML = `<div class="ex-head"><h2>${ic('video')} فيديو من آية</h2><span class="sub">اختر الآيات، فيكتب البرنامج لها سيناريو يصف معناها مشهداً بعد مشهد، ثم أنشئ الفيديو.</span></div>
+      <div class="vm-step"><div class="vm-n">١</div><div class="vm-b"><b>اختر الآيات</b>
+        <div class="vm-pick"><label>السورة <select id="vmS">${C.surahs.map((x) => `<option value="${x.n}"${x.n === vm.s ? ' selected' : ''}>${AR(x.n)}. ${x.name}</option>`).join('')}</select></label>
+        <label>من <select id="vmA1">${optN(1, n, vm.a1)}</select></label><label>إلى <select id="vmA2">${optN(vm.a1, Math.min(n, vm.a1 + MAXV - 1), vm.a2)}</select></label></div>
+        <div class="vm-or">أو خذ اقتراحاً:</div>
+        <div class="vsug-chips">${G.map(([k, nm, , , c]) => `<button type="button" class="vchip${vm.sg === k ? ' on' : ''}" data-vsg="${k}"${c ? ` style="--mc:${c}"` : ''}>${nm}</button>`).join('')}</div>
+        <div class="vsug-list" id="vmSug"></div></div></div>
+      <div class="vm-step"><div class="vm-n">٢</div><div class="vm-b"><b>السيناريو</b><div id="vmScript"><span class="status">المخرج يقرأ الآيات…</span></div></div></div>
+      <div class="vm-step"><div class="vm-n">٣</div><div class="vm-b"><b>المعاينة والإنشاء</b><p class="vsc-hint">تفتح نافذة الفيديو بهذا السيناريو؛ اختر القارئ ثم «معاينة» أو «إنشاء الفيديو».</p>
+        <button class="primary vm-go" id="vmGo">${ic('video')} معاينة وإنشاء الفيديو</button></div></div>`;
+    vmSugList(); vmScript();
+  }
+  async function vmSugList() {
+    const box = $('#vmSug'), cur = sugGroups().find((z) => z[0] === vm.sg); if (!box) return;
+    if (!cur) { box.innerHTML = ''; return; }
+    box.innerHTML = `<p class="vsc-hint">﴿${cur[2]}﴾</p>` + cur[3].map(([s, a, b]) => `<button type="button" class="vsug-it" data-s="${s}" data-a="${a}" data-b="${b || a}"><span class="tx">…</span><span class="rf">${ref(s, a, b)}</span></button>`).join('');
+    for (const el of box.querySelectorAll('.vsug-it')) { try { const t = (await getAyah(+el.dataset.s, +el.dataset.a)).plain; el.querySelector('.tx').textContent = t.length > 90 ? t.slice(0, 88) + '…' : t; } catch {} }
+  }
+  const esc2 = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let vmTok = 0;
+  async function vmScript() {
+    const box = $('#vmScript'); if (!box) return; const tok = ++vmTok;
+    let d; try { d = await directFor(vmList()); } catch { box.innerHTML = '<span class="status">تعذّر قراءة الآيات.</span>'; return; }
+    if (tok !== vmTok) return;
+    const QS = window.QScenes, QT = window.QTpl, m = vm.mode || d.mode;
+    const opts = [['', `تلقائي — ${QT.MODE_NAME[d.mode]}`], ...Object.entries(QT.MODE_NAME).map(([k, v]) => [k, v])];
+    let h = `<div class="vm-mode"><label>طريقة العرض <select id="vmMode">${opts.map(([k, v]) => `<option value="${k}"${(vm.mode || '') === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+      <p class="vsc-hint">${vm.mode ? 'اخترتَ طريقة العرض بنفسك.' : 'سبب الاختيار: ' + esc2(d.why)}</p></div>`;
+    const A = d.ana, row = (n, txt, extra) => `<div class="vm-row"><div class="vm-rn">${AR(n)}</div><div class="vm-rt">${txt}</div>${extra || ''}</div>`;
+    if (m === 'scene') {
+      const sh = QS.shots(d.segs, 'full', vm.ov);
+      h += `<p class="vsc-hint">كل لقطة تبدأ حين ينطق القارئ أول كلماتها، ويمكنك تغيير مشهد أي لقطة:</p>` + sh.map((p, k) => row(k + 1, `<span class="q">${esc2(p.text.split(' ').slice(0, 14).join(' '))}${p.text.split(' ').length > 14 ? '…' : ''}</span>`,
+        `<div class="vm-sc"><img alt="" src="${sceneThumb(p.id)}"><select data-shot="${k}">${QS.ORDER.map((id) => `<option value="${id}"${id === p.id ? ' selected' : ''}>${QS.name(id)}${id === p.auto ? ' (المقترح)' : ''}</option>`).join('')}</select></div>`)).join('');
+    } else if (m === 'evo') {
+      const st = QT.stagesOf(d.segs, QS);
+      h += st.map((z, k) => row(k + 1, `<span class="q">${esc2(z.tk ? z.tk.t : z.label)}</span> <small>${esc2(z.gloss || '')}</small>`)).join('') || '<span class="status">لا توجد مراحل واضحة؛ سيظهر رمز هادئ.</span>';
+    } else if (m === 'list') h += A.listItems.map((it, k) => row(k + 1, `<span class="q">${esc2(it.toks.map((t) => t.t).join(' '))}</span>`)).join('');
+    else if (m === 'circle') h += A.names.length ? A.names.map((z, k) => row(k + 1, `<span class="q">${z.n[1]}</span> <small>${z.n[2]}</small>`)).join('') : '<span class="status">لا توجد أسماء حسنى في هذه الآيات؛ ستُعرض جملاً مرقّمة.</span>';
+    else if (m === 'cols') h += A.cols ? (A.cols.kind === 'fatiha' ? A.cols.rows.map((r, k) => row(k + 1, `<span class="q">${esc2(r.r.map((t) => t.t).join(' '))}</span> ← <small>${r.l}</small>`)).join('') : `<p>${esc2(A.cols.titles[0])} ↔ ${esc2(A.cols.titles[1])}</p>` + A.cols.items.map((it, k) => row(k + 1, `<span class="q">${esc2(it.toks.map((t) => t.t).join(' '))}</span> <small>${it.side ? A.cols.titles[1] : A.cols.titles[0]}</small>`)).join('')) : '<span class="status">لا يوجد فريقان متقابلان؛ ستُعرض قائمة مرقّمة.</span>';
+    else if (m === 'qa') h += A.qa ? A.qa.map((p, k) => row(k + 1, `<span class="q">س: ${esc2(p.q.toks.map((t) => t.t).join(' '))}</span>${p.a.length ? `<br><small>ج: ${esc2(p.a.map((z) => z.toks.map((t) => t.t).join(' ')).join(' '))}</small>` : ''}`)).join('') : '<span class="status">لا يوجد سؤال؛ ستُعرض جملاً مرقّمة.</span>';
+    else h += A.sents.map((z, k) => row(k + 1, `<span class="q">${esc2(z.toks.map((t) => t.t).join(' '))}</span>`)).join('');
+    box.innerHTML = h;
+  }
+  $('#vmRoot').addEventListener('change', (e) => {
+    const t = e.target;
+    if (t.id === 'vmS') { vm.s = +t.value; vm.a1 = 1; vm.a2 = Math.min(C.surahs[vm.s - 1].pages.length, 7); vm.ov = {}; renderVidMaker(); }
+    else if (t.id === 'vmA1') { vm.a1 = +t.value; vm.a2 = Math.max(vm.a1, vm.a2); vm.ov = {}; renderVidMaker(); }
+    else if (t.id === 'vmA2') { vm.a2 = +t.value; vm.ov = {}; vmScript(); }
+    else if (t.id === 'vmMode') { vm.mode = t.value || null; vmScript(); }
+    else if (t.dataset.shot != null) { vm.ov[+t.dataset.shot] = t.value; vmScript(); }
+  });
+  $('#vmRoot').addEventListener('click', (e) => {
+    const c = e.target.closest('[data-vsg]'); if (c) { vm.sg = vm.sg === c.dataset.vsg ? null : c.dataset.vsg; $$('#vmRoot [data-vsg]').forEach((b) => b.classList.toggle('on', b.dataset.vsg === vm.sg)); vmSugList(); return; }
+    const it = e.target.closest('.vsug-it');
+    if (it) { vm.s = +it.dataset.s; vm.a1 = +it.dataset.a; vm.a2 = +it.dataset.b; vm.ov = {}; const G = sugGroups().find((z) => z[0] === vm.sg); if (G) sugHook(G[2]); renderVidMaker(); $('#view-vidmaker').scrollTop = 9999; return; }
+    if (e.target.closest('#vmGo')) {
+      if (vOpt.mode !== 'auto') { vOpt.mode = 'auto'; store.set('vidOpts', vOpt); }
+      const L = vmList(); vDirLock = true; vShotOv = Object.assign({}, vm.ov); vDirMode = vm.mode;
+      try { openVideo(L[0][0], L[0][1], L); } finally { vDirLock = false; }
+    }
+  });
+  document.addEventListener('viewshown', (e) => { if (e.detail === 'vidmaker') renderVidMaker(); });
   function b64ToBuf(b64) { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; }
   // قصّ الصمت من أول التلاوة وآخرها حتى لا يحدث سكوت طويل بين الآيات
   function trimSilence(buf) {
@@ -624,12 +697,44 @@
   const QMUL = { 720: 1, 1080: 1.5 };
   const vBitrate = (W, H) => (W * H > 1.2e6 ? 5000000 : 2500000);
   let vJob = null, vJobKey = '', vPrevStop = null;
-  const jobKey = () => JSON.stringify([vList, $('#vidRec').value, vOpt, vMediaUrl]);
+  let vShotOv = {}, vDirLock = false; // تعديلات السيناريو: { رقم اللقطة: المشهد }
+  let vDirMode = null; // طريقة عرض اختارها المستخدم في صفحة «فيديو من آية» بدل اختيار المخرج
+  const jobKey = () => JSON.stringify([vList, $('#vidRec').value, vOpt, vMediaUrl, vShotOv, vDirMode]);
   const GOLD = ['#fff3c4', '#e9c45c', '#b98a2c', '#f7df90', '#c9962f'];
 
   window.__vidJob = () => vJob;
+  /* المخرج التلقائي: يُحلَّل نص الآيات (دون الصوت) ويُختار له طريقة العرض والمشهد والألوان */
+  const dirCache = new Map();
+  async function directFor(list) {
+    const k = JSON.stringify(list); if (dirCache.has(k)) return dirCache.get(k);
+    const segs = []; let t = 0;
+    for (const [s, a] of list) {
+      const { plain } = await getAyah(s, a);
+      const toks = plain.replace(/\s+([ۖ-ۜ])/g, ' $1').split(/[ \t\n]+/).filter(Boolean).map((w) => { const o = { t: w, at: t }; t += 0.5; return o; });
+      const st0 = toks.length ? toks[0].at : t; toks.push({ t: '۝' + AR(a), num: true, at: t });
+      segs.push({ s, a, start: st0, dur: t - st0, toks }); t += 0.3;
+    }
+    const d = window.QTpl.direct(segs); d.segs = segs; dirCache.set(k, d); if (dirCache.size > 30) dirCache.delete(dirCache.keys().next().value);
+    return d;
+  }
+  // إعدادات المخرج تُطبَّق مؤقتاً على هذا الفيديو دون تغيير إعدادات المستخدم المحفوظة
+  function dirOpts(d) {
+    const m = vDirMode || d.mode, o = {};
+    if (m === 'scene') Object.assign(o, { mode: 'text', src: 'scene', scene: 'auto' });
+    else o.mode = m;
+    if (vOpt.pal === 'auto') o.pal = d.pal;
+    return o;
+  }
   async function prepareJob(st) {
+    if (vOpt.mode !== 'auto' && vOpt.pal !== 'auto') return prepareJob0(st);
     const key = jobKey(); if (vJob && vJobKey === key) return vJob;
+    st('المخرج يقرأ الآيات ويختار المشاهد…');
+    const d = await directFor(vList), saved = vOpt;
+    vOpt = Object.assign({}, saved, vOpt.mode === 'auto' ? dirOpts(d) : { pal: d.pal });
+    try { return await prepareJob0(st, key); } finally { vOpt = saved; }
+  }
+  async function prepareJob0(st, key0) {
+    const key = key0 || jobKey(); if (vJob && vJobKey === key) return vJob;
     const tplMode = TPLM.includes(vOpt.mode) && window.QTpl ? vOpt.mode : null;
     const INTRO = vOpt.hookOn ? 2.4 : 0; // العنوان الافتتاحي قبل التلاوة
     const useS = !tplMode && vOpt.src === 'scene' && !!window.QScenes;
@@ -711,7 +816,8 @@
     if (qpcPages.size) { st('جارٍ تحميل خط المصحف…'); await Promise.all([...qpcPages].map((p) => window.qpcPageFont(p).catch(() => {}))); }
     if (subK !== 'none' && !segs.some((g) => g.sub)) st('تعذّر تحميل التفسير أو الترجمة، سيُنشأ الفيديو بدونها…');
     const reciter = (VERSE_RECITERS.find((z) => z[0] === ed) || [0, ''])[1];
-    const plans = useS ? window.QScenes.plan(segs, vOpt.scene === 'auto' ? null : vOpt.scene, vOpt.slink) : null;
+    // «تلقائي»: لقطات متتابعة داخل الآية تتبع معناها (مع تعديلات المستخدم على السيناريو)، وإلا مشهد ثابت لكل آية
+    const plans = useS ? (vOpt.scene === 'auto' ? window.QScenes.shots(segs, vOpt.slink, vShotOv) : window.QScenes.plan(segs, vOpt.scene, vOpt.slink)) : null;
 
     // ٣) هندسة الشاشة
     const G = {};
@@ -1077,8 +1183,10 @@
     function drawSceneBg(t) {
       const i = planAt(t), pl = plans[i], pv = plans[i - 1], XF = 1.1;
       const p = pv && pv.id !== pl.id ? clamp((t - (pl.start - 0.5)) / XF) : 1;
-      if (p < 1) { QS.drawPlan(x, W, H, t, pv, vOpt.smot); x.save(); x.globalAlpha = ease(p); QS.drawPlan(x, W, H, t, pl, vOpt.smot); x.restore(); }
-      else QS.drawPlan(x, W, H, t, pl, vOpt.smot);
+      // حركة كاميرا بطيئة في كل لقطة (تقريب خفيف) تعطي إحساساً سينمائياً
+      const cam = (q, fn) => { const z = 1 + 0.06 * ease(clamp((t - q.start) / Math.max(4, q.dur + 1))); x.save(); x.translate(W / 2, H * 0.55); x.scale(z, z); x.translate(-W / 2, -H * 0.55); fn(); x.restore(); };
+      if (p < 1) { cam(pv, () => QS.drawPlan(x, W, H, t, pv, vOpt.smot)); x.save(); x.globalAlpha = ease(p); cam(pl, () => QS.drawPlan(x, W, H, t, pl, vOpt.smot)); x.restore(); }
+      else cam(pl, () => QS.drawPlan(x, W, H, t, pl, vOpt.smot));
       if (vOpt.sdim !== false) {
         const a = mix(pv ? QS.dim(pv.id) : QS.dim(pl.id), QS.dim(pl.id), p), y0 = txY0 - 90 * u, y1 = txY1 + 90 * u;
         if (!bottom && mode !== 'mushaf') { // للنص المتوسط فقط؛ نمط الأسفل وصفحة المصحف لهما لوحة خاصة
@@ -1384,15 +1492,26 @@
   $('#vidCover').onclick = saveCover;
   vPick('#vidMode', 'data-vm', 'mode'); vPick('#vidPos', 'data-vpo', 'pos'); vPick('#vidGrp', 'data-vg', 'grp'); vPick('#vidSub', 'data-vsb', 'sub'); vPick('#vidTr', 'data-vtr', 'tr'); vPick('#vidAr', 'data-var', 'ar');
   // القوالب لها خلفيتها وألوانها؛ تُخفى خيارات النص والإطار والخلفية وتظهر أنماط الألوان
+  // ما سيختاره المخرج للآيات الحالية، يُعرض تحت «طريقة العرض»
+  let dirHintKey = '';
+  async function dirHint() {
+    const k = JSON.stringify([vList, vDirMode, vShotOv]); if (k === dirHintKey) return; dirHintKey = k;
+    const el = $('#vidTplHint'); el.textContent = 'المخرج يقرأ الآيات…';
+    try { const d = await directFor(vList); if (dirHintKey !== k) return; el.textContent = vDirMode ? `طريقة العرض: ${window.QTpl.MODE_NAME[vDirMode]} (اخترتها بنفسك)` : `اختار المخرج: ${window.QTpl.MODE_NAME[d.mode]} — ${d.why}${Object.keys(vShotOv).length ? ' — مع تعديلاتك على السيناريو' : ''}`; } catch { el.textContent = ''; }
+  }
   function tplUi() {
-    const tpl = TPLM.includes(vOpt.mode);
-    $('#vidTextBox').classList.toggle('hidden', vOpt.mode !== 'text');
-    $('#vidPalBox').classList.toggle('hidden', !tpl);
-    $('#vidFrame').closest('.vid-sec').classList.toggle('hidden', tpl);
-    $('#vidSrc').closest('.vid-sec').classList.toggle('hidden', tpl);
+    const tpl = TPLM.includes(vOpt.mode), auto = vOpt.mode === 'auto';
+    // التلقائي: المخرج يختار الخلفية والإطار؛ تبقى خيارات النص وشدة حركة المشهد والألوان
+    $('#vidTextBox').classList.toggle('hidden', vOpt.mode !== 'text' && !auto);
+    $('#vidPalBox').classList.toggle('hidden', !tpl && !auto);
+    $('#vidFrame').closest('.vid-sec').classList.toggle('hidden', tpl || auto);
+    $('#vidSrc').closest('.vid-sec').classList.toggle('hidden', tpl || auto);
     ['#vidTr', '#vidWave', '#vidFz'].forEach((q) => $(q).closest('.vid-sec').classList.toggle('hidden', tpl));
-    if (tpl) ['#vidThemeBox', '#vidMediaBox', '#vidSceneBox'].forEach((s) => $(s).classList.add('hidden'));
-    $('#vidTplHint').textContent = {
+    if (tpl || auto) ['#vidThemeBox', '#vidMediaBox'].forEach((s) => $(s).classList.add('hidden'));
+    $('#vidScene').closest('.vid-sec').classList.toggle('hidden', auto);
+    if (tpl) $('#vidSceneBox').classList.add('hidden');
+    if (auto) { $('#vidSceneBox').classList.remove('hidden'); if (window.QScenes) sceneUi(); dirHint(); }
+    if (!auto) $('#vidTplHint').textContent = {
       sent: 'تُقسَّم الآية إلى جمل حسب علامات الوقف، ويظهر رقم الجملة كبيراً والجملة الجارية في بطاقة.',
       evo: 'رمز من ذرات يتحوّل مع الكلمات المفتاحية (مثل نطفة، علقة، مضغة)، مع شريط المراحل ومعنى الكلمة.',
       list: 'كل عنصر تعدّده الآية بطاقةٌ مرقّمة تظهر لحظة نطقه (مثل مصارف الزكاة). وإن لم يكن فيها تعداد فكل جملة بطاقة.',
