@@ -246,7 +246,7 @@
   const VNUM = { auto: 'تلقائي', same: 'مثل النص', gold: 'ذهبي', green: 'أخضر فاتح', white: 'أبيض' };
   const VWAVE = { none: 'بلا', bars: 'أعمدة', line: 'خط متموّج' };
   const VQ = { 720: 'عادية ٧٢٠', 1080: 'عالية ١٠٨٠' };
-  const VMODE = { auto: 'تلقائي (المخرج)', text: 'نص الآيات', mushaf: 'صفحة المصحف', sent: 'الجمل المرقّمة', evo: 'الرمز المتطوّر', list: 'القائمة المرقّمة', circle: 'الدائرة', cols: 'العمودان', qa: 'السؤال والجواب' };
+  const VMODE = { auto: 'تلقائي (المخرج)', cartoon: 'رسوم متحركة', text: 'نص الآيات', mushaf: 'صفحة المصحف', sent: 'الجمل المرقّمة', evo: 'الرمز المتطوّر', list: 'القائمة المرقّمة', circle: 'الدائرة', cols: 'العمودان', qa: 'السؤال والجواب' };
   const TPLM = ['sent', 'evo', 'list', 'circle', 'cols', 'qa'];
   const VPAL = { auto: 'تلقائي', night: 'ليلي ذهبي', paper: 'ورقي كريمي', earth: 'طبيعي ترابي', ramadan: 'رمضاني', eid: 'العيد' };
   const VPOS = { center: 'وسط الشاشة', bottom: 'أسفل الشاشة' };
@@ -541,6 +541,10 @@
       const sh = QS.shots(d.segs, 'full', vm.ov);
       h += `<p class="vsc-hint">كل لقطة تبدأ حين ينطق القارئ أول كلماتها، ويمكنك تغيير مشهد أي لقطة:</p>` + sh.map((p, k) => row(k + 1, `<span class="q">${esc2(p.text.split(' ').slice(0, 14).join(' '))}${p.text.split(' ').length > 14 ? '…' : ''}</span>`,
         `<div class="vm-sc"><img alt="" src="${sceneThumb(p.id)}"><select data-shot="${k}">${QS.ORDER.map((id) => `<option value="${id}"${id === p.id ? ' selected' : ''}>${QS.name(id)}${id === p.auto ? ' (المقترح)' : ''}</option>`).join('')}</select></div>`)).join('');
+    } else if (m === 'cartoon') {
+      const ds = window.QCartoon.describe(d.segs, QS.hit, QS.norm);
+      h += `<p class="vsc-hint">${ds.story ? `قصة «${esc2(ds.story.name)}» برسوم كرتونية مسطّحة. الأنبياء والملائكة لا يُصوَّرون، والناس ظلال بلا ملامح.` : 'رسوم تُركَّب من كلمات الآية: يظهر كل شيء حين ينطق القارئ كلمته.'}</p>`
+        + (ds.rows.map((r, k) => row(k + 1, `${r.w ? `<span class="q">«${esc2(r.w)}»</span> <small>آية ${AR(r.a)}</small><br>` : ''}<small>${esc2(r.d.join('، '))}</small>`)).join('') || '<span class="status">لا توجد كلمات تُرسم في هذه الآيات؛ اختر طريقة أخرى.</span>');
     } else if (m === 'evo') {
       const st = QT.stagesOf(d.segs, QS);
       h += st.map((z, k) => row(k + 1, `<span class="q">${esc2(z.tk ? z.tk.t : z.label)}</span> <small>${esc2(z.gloss || '')}</small>`)).join('') || '<span class="status">لا توجد مراحل واضحة؛ سيظهر رمز هادئ.</span>';
@@ -718,19 +722,21 @@
     return d;
   }
   // إعدادات المخرج تُطبَّق مؤقتاً على هذا الفيديو دون تغيير إعدادات المستخدم المحفوظة
-  function dirOpts(d) {
-    const m = vDirMode || d.mode, o = {};
+  function dirOpts(d, force) {
+    const m = force || vDirMode || d.mode, o = {};
     if (m === 'scene') Object.assign(o, { mode: 'text', src: 'scene', scene: 'auto' });
+    else if (m === 'cartoon') Object.assign(o, { mode: 'text', src: 'cartoon', pos: 'top', frame: 'minimal', box: 'dark', fx: vOpt.fx === 'scroll' ? 'word' : vOpt.fx });
     else o.mode = m;
     if (vOpt.pal === 'auto') o.pal = d.pal;
     return o;
   }
   async function prepareJob(st) {
-    if (vOpt.mode !== 'auto' && vOpt.pal !== 'auto') return prepareJob0(st);
+    if (vOpt.mode !== 'auto' && vOpt.mode !== 'cartoon' && vOpt.pal !== 'auto') return prepareJob0(st);
     const key = jobKey(); if (vJob && vJobKey === key) return vJob;
     st('المخرج يقرأ الآيات ويختار المشاهد…');
     const d = await directFor(vList), saved = vOpt;
-    vOpt = Object.assign({}, saved, vOpt.mode === 'auto' ? dirOpts(d) : { pal: d.pal });
+    vOpt = Object.assign({}, saved, vOpt.mode === 'auto' ? dirOpts(d) : vOpt.mode === 'cartoon' ? dirOpts(d, 'cartoon') : { pal: d.pal });
+    if (vOpt.pal === 'auto') vOpt.pal = d.pal;
     try { return await prepareJob0(st, key); } finally { vOpt = saved; }
   }
   async function prepareJob0(st, key0) {
@@ -738,15 +744,16 @@
     const tplMode = TPLM.includes(vOpt.mode) && window.QTpl ? vOpt.mode : null;
     const INTRO = vOpt.hookOn ? 2.4 : 0; // العنوان الافتتاحي قبل التلاوة
     const useS = !tplMode && vOpt.src === 'scene' && !!window.QScenes;
-    const useM = !tplMode && !useS && vOpt.src !== 'theme' && vMedia, mv = useM && vMediaKind === 'video' ? vMedia : null;
+    const useC = !tplMode && vOpt.src === 'cartoon' && !!window.QCartoon; // رسوم متحركة كرتونية (قصة أو مشهد من كلمات الآية)
+    const useM = !tplMode && !useS && !useC && (vOpt.src === 'image' || vOpt.src === 'video') && vMedia, mv = useM && vMediaKind === 'video' ? vMedia : null;
     const SCN_TH = { fg: '#fffaf0', ac: '#f6dc94', bd: '#e8c56a', sh: 'rgba(0,0,0,.8)', g: ['#000', '#000'] };
-    const list = vList.slice(), ed = $('#vidRec').value, th0 = useS ? SCN_TH : useM ? mediaColors() : (VTH[vOpt.th] || VTH.green), pat = useM || useS ? 'none' : vOpt.pat;
+    const list = vList.slice(), ed = $('#vidRec').value, th0 = useS || useC ? SCN_TH : useM ? mediaColors() : (VTH[vOpt.th] || VTH.green), pat = useM || useS || useC ? 'none' : vOpt.pat;
     const FR = VFRAME[vOpt.frame] ? vOpt.frame : 'classic';
     const th = FR === 'mushaf' ? Object.assign({}, th0, { fg: '#1f3a2e', ac: '#14533f', sh: 'rgba(255,255,255,.7)' }) : th0;
     const mode = vOpt.mode === 'mushaf' ? 'mushaf' : 'text', fx = tplMode ? 'word' : mode === 'text' ? vOpt.fx : 'word', scroll = fx === 'scroll';
     const bottom = !tplMode && mode === 'text' && vOpt.pos === 'bottom' && !scroll;
     const subK = mode === 'text' && !scroll ? vOpt.sub : 'none', trK = vOpt.tr, mush = vOpt.font === 'mushaf';
-    const shd = useS || (useM && vOpt.shadow);
+    const shd = useS || useC || (useM && vOpt.shadow);
     const [, W0, H0] = VAR[vOpt.ar] || VAR.v, qm = QMUL[vOpt.q] || 1, W = Math.round(W0 * qm), H = Math.round(H0 * qm);
     const land = W >= H, u = Math.min(W, H) / 720;
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
@@ -817,6 +824,7 @@
     if (subK !== 'none' && !segs.some((g) => g.sub)) st('تعذّر تحميل التفسير أو الترجمة، سيُنشأ الفيديو بدونها…');
     const reciter = (VERSE_RECITERS.find((z) => z[0] === ed) || [0, ''])[1];
     // «تلقائي»: لقطات متتابعة داخل الآية تتبع معناها (مع تعديلات المستخدم على السيناريو)، وإلا مشهد ثابت لكل آية
+    const CT = useC ? window.QCartoon.build(segs, window.QScenes.hit, window.QScenes.norm) : null;
     const plans = useS ? (vOpt.scene === 'auto' ? window.QScenes.shots(segs, vOpt.slink, vShotOv) : window.QScenes.plan(segs, vOpt.scene, vOpt.slink)) : null;
 
     // ٣) هندسة الشاشة
@@ -825,6 +833,10 @@
       G.y0 = H * (land ? 0.5 : 0.58); G.y1 = H * 0.9; G.title = G.y0 + 38 * u;
       G.top = G.y0 + 72 * u; G.subH = subK !== 'none' ? H * (land ? 0.11 : 0.09) : 0;
       G.bot = G.y1 - 18 * u - G.subH; G.fsMax = 50 * u; G.fsOk = 36 * u; G.fsSplit = 32 * u; G.fsMin = 22 * u;
+    } else if (vOpt.pos === 'top' && mode === 'text' && !scroll) {
+      // النص في أعلى الشاشة حتى تبقى الرسوم المتحركة ظاهرة تحته
+      G.orn = 0; G.title = H * (land ? 0.07 : 0.055); G.top = H * (land ? 0.13 : 0.1); G.subH = 0;
+      G.bot = H * (land ? 0.42 : 0.36); G.fsMax = 48 * u; G.fsOk = 38 * u; G.fsSplit = 32 * u; G.fsMin = 22 * u;
     } else {
       G.orn = land ? 0 : H * 0.117; G.title = land ? H * 0.1 : H * 0.18;
       G.top = land ? H * 0.16 : H * 0.225; G.subH = subK !== 'none' ? H * (land ? 0.15 : 0.13) : 0;
@@ -1164,7 +1176,7 @@
         x.fillStyle = useM ? 'rgba(248,241,222,.9)' : '#f8f1de'; x.fillRect(ix, iy, W - 2 * ix, H - 2 * iy);
         x.strokeStyle = '#14533f'; x.lineWidth = 2 * u; x.strokeRect(ix + 8 * u, iy + 8 * u, W - 2 * ix - 16 * u, H - 2 * iy - 16 * u);
       } else if (FR === 'minimal') {
-        if (!bottom) { ornLine(G.title + 34 * u, Math.min(W * 0.28, 200 * u)); ornLine(txY1 - 8 * u, Math.min(W * 0.28, 200 * u)); }
+        if (!bottom && !useC) { ornLine(G.title + 34 * u, Math.min(W * 0.28, 200 * u)); ornLine(txY1 - 8 * u, Math.min(W * 0.28, 200 * u)); }
       } else if (FR === 'glass') {
         if (!bottom) {
           const gx = 40 * u, dark = lumHex(th.fg) < 0.4;
@@ -1219,7 +1231,8 @@
     function frame(t) {
       x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.shadowBlur = 0; x.shadowColor = 'transparent';
       if (tplMode) { TPL.frame(t); return; }
-      if (useS) drawSceneBg(t);
+      if (useC) { window.QCartoon.draw(x, W, H, t, CT); x.save(); x.fillStyle = 'rgba(22,18,34,.62)'; x.beginPath(); x.roundRect(26 * u, H * 0.018, W - 52 * u, G.bot - H * 0.018 + 26 * u, 26 * u); x.fill(); x.restore(); }
+      else if (useS) drawSceneBg(t);
       else if (useM) { x.fillStyle = '#000'; x.fillRect(0, 0, W, H); drawCover(x, vMedia, W, H, vOpt.blur); drawDim(x, W, H); }
       else {
         const gr = x.createLinearGradient(0, 0, 0, H); th.g.forEach((c, i) => gr.addColorStop(i / (th.g.length - 1), c));
@@ -1242,7 +1255,10 @@
       x.globalAlpha = 1; x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl';
       drawWave(t);
       x.fillStyle = th.ac;
-      if (bottom) { x.font = `${22 * u}px Plex, sans-serif`; x.globalAlpha = 0.85; x.fillText('القرآن الكريم', cx, H * 0.945); }
+      if (useC) { // اسم القارئ في شريط صغير أسفل الشاشة حتى لا يغطي الرسوم
+        x.font = `${20 * u}px Plex, sans-serif`; const ft = 'بصوت ' + reciter + '  ·  القرآن الكريم', fw = x.measureText(ft).width + 36 * u;
+        x.fillStyle = 'rgba(22,18,34,.6)'; x.beginPath(); x.roundRect(cx - fw / 2, H - 100 * u, fw, 34 * u, 17 * u); x.fill(); x.fillStyle = '#fff6dc'; x.fillText(ft, cx, H - 82 * u);
+      } else if (bottom) { x.font = `${22 * u}px Plex, sans-serif`; x.globalAlpha = 0.85; x.fillText('القرآن الكريم', cx, H * 0.945); }
       else if (land) { x.font = `${24 * u}px Plex, sans-serif`; x.fillText('بصوت ' + reciter + '  —  القرآن الكريم', cx, H * 0.9); }
       else { x.font = `${28 * u}px Plex, sans-serif`; x.fillText('بصوت ' + reciter, cx, H * 0.867); x.globalAlpha = 0.85; x.fillText('القرآن الكريم', cx, H * 0.906); }
       // توقيعك في الزاوية

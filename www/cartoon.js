@@ -1,0 +1,466 @@
+/* رسوم كرتونية متحركة بألوان مسطّحة لقصص القرآن ولكلمات أي آية.
+   ضوابط: الأنبياء والملائكة لا يُصوَّرون أبداً؛ وبقية الناس ظلال داكنة بلا ملامح ومن بعيد؛ ولا مشاهد عنف (يُرمز للهلاك بالضوء والظلام والزلزلة).
+   البناء: «خط زمني» من أحداث (خلفية، إضافة عنصر، تحريك، تغيير حالة، تأثير، عبارة) لكل منها زمن يأتي من كلمة الآية حين يُنطق بها.
+   الحالة عند أي زمن t تُحسب من كل الأحداث التي وقعت قبله، فتصح المعاينة والقفز والإنشاء السريع. */
+(function () {
+  'use strict';
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  const ease = (p) => p * p * (3 - 2 * p);
+  const mix = (a, b, p) => a + (b - a) * p;
+  const hx = (h) => { if (h[0] !== '#') return h.match(/\d+/g).map(Number); const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+  const mixC = (a, b, p) => { const A = hx(a), B = hx(b); return `rgb(${Math.round(mix(A[0], B[0], p))},${Math.round(mix(A[1], B[1], p))},${Math.round(mix(A[2], B[2], p))})`; };
+  function rnd(seed) { let s = seed >>> 0; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  const AR = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
+  const INK = '#2c2438'; // لون الخطوط الخارجية
+  const SIL = '#2f2a3d'; // ظلال الناس
+
+  /* ———— أدوات رسم مسطّحة ———— */
+  function blob(c, pts, fill, stroke, lw) { c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.fillStyle = fill; c.fill(); if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw; c.lineJoin = 'round'; c.stroke(); } }
+  function rr(c, x, y, w, h, r, fill, stroke, lw) { c.beginPath(); c.roundRect(x, y, w, h, r); c.fillStyle = fill; c.fill(); if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw; c.stroke(); } }
+  function circ(c, x, y, r, fill, stroke, lw) { c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = fill; c.fill(); if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw; c.stroke(); } }
+  function ell(c, x, y, rx, ry, fill, stroke, lw, rot) { c.beginPath(); c.ellipse(x, y, rx, ry, rot || 0, 0, 7); c.fillStyle = fill; c.fill(); if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw; c.stroke(); } }
+  function hills(c, W, y, amp, seed, col, n) { c.fillStyle = col; c.beginPath(); c.moveTo(0, c.canvas ? 99999 : 99999); c.lineTo(0, y); for (let i = 0; i <= (n || 24); i++) { const xx = (i / (n || 24)) * W, v = Math.sin(i * 0.9 + seed) * 0.6 + Math.sin(i * 0.37 + seed * 2) * 0.4; c.lineTo(xx, y - v * amp); } c.lineTo(W, 99999); c.closePath(); c.fill(); }
+
+  /* ———— الخلفيات ———— */
+  // كل خلفية: سماء + أرض؛ gy خط الأرض
+  const BG = {
+    sky(c, W, H, t, S) { // السماء حسب الوقت: day / dusk / night / dawn
+      const m = S.tod || 'day', cols = { day: ['#7cc4f2', '#bfe6fb'], dusk: ['#f39a6b', '#fbd49b'], night: ['#1b2350', '#3a3f7a'], dawn: ['#f7a8a2', '#fde3b8'], dark: ['#2b2233', '#4a3b40'], sea: ['#7cc4f2', '#cdeefc'] }[m] || ['#7cc4f2', '#bfe6fb'];
+      const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, cols[0]); g.addColorStop(1, cols[1]); c.fillStyle = g; c.fillRect(0, 0, W, H);
+      if (m === 'night') { const R = rnd(3); c.fillStyle = '#fff'; for (let i = 0; i < 60; i++) { const a = 0.4 + 0.6 * Math.abs(Math.sin(t * (0.6 + R()) + i)); c.globalAlpha = a; c.fillRect(R() * W, R() * H * 0.55, 2.2, 2.2); } c.globalAlpha = 1; }
+    },
+    clouds(c, W, H, t, u) { [[0.15, 0.42, 1], [0.7, 0.47, 0.8]].forEach(([fx, fy, s], i) => { const x = ((fx * W + t * 10 * u * (i + 1)) % (W * 1.3)) - W * 0.15, y = fy * H, r = 34 * u * s; c.fillStyle = '#ffffff'; c.beginPath(); c.arc(x, y, r, 0, 7); c.arc(x + r, y + r * 0.25, r * 0.8, 0, 7); c.arc(x - r, y + r * 0.3, r * 0.7, 0, 7); c.fill(); }); },
+    desert(c, W, H, t, u, gy) { hills(c, W, gy - 40 * u, 30 * u, 1, '#e8b56b'); c.fillStyle = '#f2c97c'; c.fillRect(0, gy, W, H - gy); hills(c, W, gy + 20 * u, 10 * u, 3, '#e6b468'); },
+    field(c, W, H, t, u, gy) { hills(c, W, gy - 50 * u, 28 * u, 2, '#8fcf6a'); c.fillStyle = '#7cc35a'; c.fillRect(0, gy, W, H - gy); hills(c, W, gy + 30 * u, 8 * u, 5, '#6fb44f'); },
+    garden(c, W, H, t, u, gy) { BG.field(c, W, H, t, u, gy); },
+    village(c, W, H, t, u, gy) {
+      BG.desert(c, W, H, t, u, gy);
+      const R = rnd(11); for (let i = 0; i < 7; i++) { const x = (i + 0.3) / 7 * W, w = (60 + R() * 40) * u, h = (50 + R() * 40) * u, y = gy - 18 * u; rr(c, x - w / 2, y - h, w, h, 4 * u, i % 2 ? '#e9c79a' : '#dcb486', INK, 3 * u); rr(c, x - 8 * u, y - 26 * u, 16 * u, 26 * u, 3 * u, '#7a5236'); rr(c, x - w / 3, y - h + 12 * u, 12 * u, 12 * u, 2 * u, '#6b8fb3'); if (i === 3) { c.beginPath(); c.arc(x, y - h, w * 0.32, Math.PI, 0); c.fillStyle = '#e0b66a'; c.fill(); c.strokeStyle = INK; c.lineWidth = 3 * u; c.stroke(); } }
+    },
+    city(c, W, H, t, u, gy) { BG.village(c, W, H, t, u, gy); },
+    rockcity(c, W, H, t, u, gy) { // بيوت منحوتة في الجبال (ثمود)
+      c.fillStyle = '#c98a5a'; c.beginPath(); c.moveTo(0, gy); c.lineTo(0, gy - 260 * u); c.lineTo(W * 0.3, gy - 300 * u); c.lineTo(W * 0.55, gy - 240 * u); c.lineTo(W * 0.8, gy - 310 * u); c.lineTo(W, gy - 250 * u); c.lineTo(W, gy); c.fill(); c.strokeStyle = INK; c.lineWidth = 3 * u; c.stroke();
+      for (let i = 0; i < 6; i++) { const x = (i + 0.5) / 6 * W, y = gy - (80 + (i % 2) * 90) * u; c.beginPath(); c.moveTo(x - 22 * u, y + 40 * u); c.lineTo(x - 22 * u, y); c.arc(x, y, 22 * u, Math.PI, 0); c.lineTo(x + 22 * u, y + 40 * u); c.fillStyle = '#5a3a28'; c.fill(); }
+      c.fillStyle = '#e3a66f'; c.fillRect(0, gy, W, H - gy);
+    },
+    mountains(c, W, H, t, u, gy) {
+      [['#a68a7a', 0.15, 250], ['#8f7566', 0.55, 300], ['#a68a7a', 0.9, 230]].forEach(([col, fx, h]) => { blob(c, [[fx * W - 230 * u, gy], [fx * W, gy - h * u], [fx * W + 230 * u, gy]], col, INK, 3 * u); blob(c, [[fx * W - 40 * u, gy - (h - 70) * u], [fx * W, gy - h * u], [fx * W + 40 * u, gy - (h - 70) * u]], '#f4f1ec'); });
+      c.fillStyle = '#b89b6a'; c.fillRect(0, gy, W, H - gy);
+    },
+    caveIn(c, W, H, t, u, gy) { // داخل الكهف: جدار صخري وفتحة مضيئة
+      c.fillStyle = '#4a3428'; c.fillRect(0, 0, W, H);
+      c.fillStyle = '#6e5038'; c.beginPath(); c.ellipse(W / 2, gy + 40 * u, W * 0.6, H * 0.5, 0, Math.PI, 0); c.fill();
+      c.fillStyle = '#ffe9b8'; c.beginPath(); c.ellipse(W * 0.82, gy - 120 * u, 70 * u, 110 * u, 0, 0, 7); c.fill();
+      c.fillStyle = '#5d4230'; c.fillRect(0, gy, W, H - gy);
+    },
+    sea(c, W, H, t, u, gy) {
+      const sy = gy - 140 * u; c.fillStyle = '#3d8fc9'; c.fillRect(0, sy, W, H - sy);
+      c.strokeStyle = '#bfe6fb'; c.lineWidth = 4 * u; for (let k = 0; k < 6; k++) { const y = sy + 20 * u + k * 45 * u; c.beginPath(); for (let i = 0; i <= 30; i++) { const x = i / 30 * W, v = Math.sin(i * 0.8 + t * 2 + k) * 6 * u; i ? c.lineTo(x, y + v) : c.moveTo(x, y + v); } c.stroke(); }
+    },
+    under(c, W, H, t, u) { // في الظلمات تحت الماء
+      const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0d2a4a'); g.addColorStop(1, '#050d1c'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+      c.fillStyle = 'rgba(160,210,255,.25)'; const R = rnd(5); for (let i = 0; i < 30; i++) { const x = R() * W, y = H - ((t * 30 * u + R() * H) % H); circ(c, x, y, (2 + R() * 4) * u, 'rgba(160,210,255,.25)'); }
+    },
+    shore(c, W, H, t, u, gy) { BG.sea(c, W, H, t, u, gy + 60 * u); c.fillStyle = '#f0d39a'; c.beginPath(); c.moveTo(0, gy); c.quadraticCurveTo(W * 0.5, gy - 30 * u, W, gy - 10 * u); c.lineTo(W, H); c.lineTo(0, H); c.fill(); },
+    gap(c, W, H, t, u, gy) { // جبلان متقابلان وبينهما فجوة (السدّان)
+      c.fillStyle = '#c9b38a'; c.fillRect(0, gy, W, H - gy);
+      const mh = Math.min(420 * u, gy - H * 0.4); blob(c, [[0, gy], [0, gy - mh * 0.9], [W * 0.18, gy - mh], [W * 0.36, gy - mh * 0.8], [W * 0.4, gy]], '#8a6f5c', INK, 3 * u);
+      blob(c, [[W, gy], [W, gy - mh * 0.92], [W * 0.82, gy - mh], [W * 0.64, gy - mh * 0.78], [W * 0.6, gy]], '#8a6f5c', INK, 3 * u);
+    },
+    mecca(c, W, H, t, u, gy) { BG.desert(c, W, H, t, u, gy); blob(c, [[0, gy - 60 * u], [W * 0.25, gy - 220 * u], [W * 0.45, gy - 90 * u], [W * 0.6, gy - 200 * u], [W, gy - 70 * u], [W, gy], [0, gy]], '#c58d5a', INK, 3 * u); },
+    sunsetSpring(c, W, H, t, u, gy) { BG.desert(c, W, H, t, u, gy); },
+  };
+
+  /* ———— العناصر (ممثلون) ———— */
+  // كل عنصر: draw(c, a, t, u) حيث a = {x, y (على الأرض), s مقياس، حالات...}
+  const walk = (t, sp) => Math.sin(t * (sp || 6));
+  const A = {
+    person(c, a, t, u) { // ظلّ إنسان بلا ملامح
+      const s = (a.s || 1) * u, x = a.x, y = a.y, pose = a.pose || 'stand', col = a.col || SIL, ph = (a.ph || 0) + t;
+      c.save(); c.translate(x, y); c.scale(a.flip ? -1 : 1, 1);
+      if (pose === 'sleep') { ell(c, 0, -14 * s, 46 * s, 14 * s, col); circ(c, -50 * s, -18 * s, 13 * s, col); c.restore(); return; }
+      if (pose === 'sit' || pose === 'regret') {
+        rr(c, -14 * s, -62 * s, 28 * s, 40 * s, 12 * s, col); ell(c, 4 * s, -18 * s, 26 * s, 12 * s, col);
+        circ(c, 0, -76 * s, 14 * s, col);
+        if (pose === 'regret') { c.strokeStyle = col; c.lineWidth = 8 * s; c.lineCap = 'round'; c.beginPath(); c.moveTo(-8 * s, -55 * s); c.lineTo(-14 * s, -82 * s); c.moveTo(8 * s, -55 * s); c.lineTo(14 * s, -82 * s); c.stroke(); }
+        c.restore(); return;
+      }
+      const moving = pose === 'walk', sw = moving ? walk(ph, 7) : 0;
+      c.strokeStyle = col; c.lineCap = 'round'; c.lineWidth = 9 * s;
+      c.beginPath(); c.moveTo(-5 * s, -40 * s); c.lineTo(-5 * s + sw * 10 * s, 0); c.moveTo(5 * s, -40 * s); c.lineTo(5 * s - sw * 10 * s, 0); c.stroke();
+      rr(c, -16 * s, -88 * s, 32 * s, 52 * s, 13 * s, col);
+      circ(c, 0, -102 * s, 15 * s, col);
+      c.lineWidth = 8 * s; c.beginPath();
+      if (pose === 'point' || pose === 'argue') { const k = pose === 'argue' ? Math.sin(ph * 5) * 0.3 : 0; c.moveTo(10 * s, -78 * s); c.lineTo(38 * s, (-96 + k * 20) * s); c.moveTo(-10 * s, -78 * s); c.lineTo(-18 * s, -48 * s); }
+      else if (pose === 'pray' || pose === 'raise') { c.moveTo(10 * s, -80 * s); c.lineTo(24 * s, -112 * s); c.moveTo(-10 * s, -80 * s); c.lineTo(-24 * s, -112 * s); }
+      else if (pose === 'proud') { c.moveTo(12 * s, -80 * s); c.lineTo(22 * s, -60 * s); c.lineTo(12 * s, -52 * s); c.moveTo(-12 * s, -80 * s); c.lineTo(-22 * s, -60 * s); c.lineTo(-12 * s, -52 * s); }
+      else { c.moveTo(12 * s, -80 * s); c.lineTo(16 * s + sw * 8 * s, -48 * s); c.moveTo(-12 * s, -80 * s); c.lineTo(-16 * s - sw * 8 * s, -48 * s); }
+      c.stroke();
+      if (a.rich) { rr(c, -18 * s, -70 * s, 36 * s, 10 * s, 4 * s, '#e8c04a'); }
+      c.restore();
+    },
+    crowd(c, a, t, u) { const n = a.n || 4, sl = a.pose === 'sleep', sp = sl ? 62 : 40; for (let i = 0; i < n; i++) A.person(c, { x: a.x + (i - (n - 1) / 2) * sp * (a.s || 1) * u, y: a.y + (sl ? (i % 2 ? -26 : 0) : (i % 2) * 6) * u, s: (a.s || 1) * (0.85 + (i % 3) * 0.08), pose: a.pose, ph: i * 1.3, flip: a.flip, col: a.col }, t, u); },
+    cow(c, a, t, u) {
+      const s = (a.s || 1) * u, col = a.col || '#c8a27a', x = a.x, y = a.y, b = Math.sin(t * 2 + (a.ph || 0)) * 2 * s;
+      c.save(); c.translate(x, y); c.scale(a.flip ? -1 : 1, 1);
+      if (a.glow) { const g = c.createRadialGradient(0, -60 * s, 0, 0, -60 * s, 140 * s); g.addColorStop(0, 'rgba(255,240,170,.75)'); g.addColorStop(1, 'rgba(255,240,170,0)'); c.fillStyle = g; c.fillRect(-150 * s, -200 * s, 300 * s, 260 * s); }
+      [-40, -20, 24, 42].forEach((lx) => rr(c, (lx - 6) * s, -38 * s, 12 * s, 38 * s, 4 * s, col, INK, 2.5 * u));
+      ell(c, 0, -58 * s + b, 62 * s, 32 * s, col, INK, 3 * u);
+      if (a.spots) { ell(c, -15 * s, -62 * s + b, 12 * s, 9 * s, '#fff'); ell(c, 22 * s, -52 * s + b, 10 * s, 8 * s, '#fff'); }
+      c.save(); c.translate(-64 * s, -76 * s + b); ell(c, 0, 0, 24 * s, 20 * s, col, INK, 3 * u); ell(c, -10 * s, 8 * s, 14 * s, 10 * s, '#f2c9b0', INK, 2 * u);
+      c.strokeStyle = '#f3ead8'; c.lineWidth = 5 * s; c.lineCap = 'round'; c.beginPath(); c.moveTo(6 * s, -14 * s); c.quadraticCurveTo(16 * s, -30 * s, 4 * s, -34 * s); c.moveTo(-8 * s, -16 * s); c.quadraticCurveTo(-10 * s, -32 * s, -22 * s, -30 * s); c.stroke();
+      circ(c, -4 * s, -4 * s, 3.2 * s, INK); c.restore();
+      c.strokeStyle = INK; c.lineWidth = 3 * u; c.beginPath(); c.moveTo(60 * s, -66 * s + b); c.quadraticCurveTo(78 * s, -50 * s + Math.sin(t * 3) * 8 * s, 74 * s, -30 * s); c.stroke();
+      c.restore();
+    },
+    camel(c, a, t, u) {
+      const s = (a.s || 1) * u, col = a.col || '#d9a066', sw = a.walk ? walk(t + (a.ph || 0), 5) : 0;
+      c.save(); c.translate(a.x, a.y); c.scale(a.flip ? -1 : 1, 1);
+      [-34, -18, 22, 38].forEach((lx, i) => { const k = (i % 2 ? 1 : -1) * sw * 6 * s; c.strokeStyle = col; c.lineWidth = 10 * s; c.lineCap = 'round'; c.beginPath(); c.moveTo(lx * s, -50 * s); c.lineTo(lx * s + k, 0); c.stroke(); });
+      ell(c, 0, -66 * s, 52 * s, 24 * s, col, INK, 3 * u); ell(c, -2 * s, -90 * s, 24 * s, 22 * s, col, INK, 3 * u);
+      c.strokeStyle = col; c.lineWidth = 16 * s; c.beginPath(); c.moveTo(-44 * s, -70 * s); c.quadraticCurveTo(-70 * s, -90 * s, -66 * s, -122 * s); c.stroke();
+      ell(c, -76 * s, -124 * s, 18 * s, 11 * s, col, INK, 3 * u); circ(c, -80 * s, -128 * s, 2.6 * s, INK);
+      if (a.pack) { rr(c, -20 * s, -122 * s, 40 * s, 22 * s, 6 * s, '#a0522d', INK, 2 * u); rr(c, -14 * s, -130 * s, 28 * s, 10 * s, 4 * s, '#e8c04a', INK, 1.5 * u); }
+      c.restore();
+    },
+    elephant(c, a, t, u) {
+      const s = (a.s || 1) * u, col = a.col || '#8d8fa3', sw = a.walk ? walk(t + (a.ph || 0), 4) : 0;
+      c.save(); c.translate(a.x, a.y); c.scale(a.flip ? -1 : 1, 1);
+      [-36, -14, 18, 40].forEach((lx, i) => rr(c, (lx - 9) * s + (i % 2 ? sw : -sw) * 4 * s, -44 * s, 18 * s, 44 * s, 5 * s, col, INK, 2.5 * u));
+      ell(c, 0, -70 * s, 62 * s, 40 * s, col, INK, 3 * u);
+      circ(c, -62 * s, -86 * s, 28 * s, col, INK, 3 * u); ell(c, -52 * s, -86 * s, 20 * s, 26 * s, '#a3a5b8', INK, 2.5 * u);
+      c.strokeStyle = col; c.lineWidth = 14 * s; c.lineCap = 'round'; c.beginPath(); c.moveTo(-84 * s, -80 * s); c.quadraticCurveTo(-98 * s, -40 * s, -86 * s, -20 * s + Math.sin(t * 2) * 4 * s); c.stroke();
+      circ(c, -72 * s, -94 * s, 3 * s, INK); c.restore();
+    },
+    dog(c, a, t, u) { // كلب مستلقٍ باسطٌ ذراعيه
+      const s = (a.s || 1) * u, col = a.col || '#b8865a';
+      c.save(); c.translate(a.x, a.y); c.scale(a.flip ? -1 : 1, 1);
+      ell(c, 0, -16 * s, 46 * s, 16 * s, col, INK, 2.5 * u); rr(c, -78 * s, -10 * s, 40 * s, 9 * s, 4 * s, col, INK, 2 * u);
+      ell(c, -50 * s, -26 * s, 18 * s, 14 * s, col, INK, 2.5 * u); ell(c, -46 * s, -38 * s, 7 * s, 12 * s, '#8a5f3c', INK, 2 * u, 0.4);
+      c.strokeStyle = INK; c.lineWidth = 2.5 * u; c.beginPath(); c.moveTo(-58 * s, -26 * s); c.lineTo(-52 * s, -26 * s); c.stroke(); // عين مغمضة
+      c.strokeStyle = col; c.lineWidth = 7 * s; c.lineCap = 'round'; c.beginPath(); c.moveTo(44 * s, -18 * s); c.quadraticCurveTo(64 * s, -22 * s + Math.sin(t * 2) * 3 * s, 70 * s, -34 * s); c.stroke();
+      c.restore();
+    },
+    birds(c, a, t, u) { const n = a.n || 9, R = rnd(a.seed || 4); c.strokeStyle = a.col || '#3a2e48'; c.lineWidth = 4 * u; c.lineCap = 'round'; for (let i = 0; i < n; i++) { const x = a.x + (R() - 0.5) * 300 * u, y = a.y + (R() - 0.5) * 90 * u, f = Math.sin(t * 9 + i) * 10 * u, w = (16 + R() * 8) * u; c.beginPath(); c.moveTo(x - w, y - f); c.quadraticCurveTo(x - w * 0.4, y - 6 * u, x, y); c.quadraticCurveTo(x + w * 0.4, y - 6 * u, x + w, y - f); c.stroke(); } },
+    whale(c, a, t, u) {
+      const s = (a.s || 1) * u, col = a.col || '#4a6fa5', b = Math.sin(t * 1.5) * 6 * s;
+      c.save(); c.translate(a.x, a.y + b); c.scale(a.flip ? -1 : 1, 1);
+      blob(c, [[110 * s, -20 * s], [150 * s, -60 * s], [150 * s, 20 * s]], col, INK, 3 * u);
+      ell(c, 0, 0, 125 * s, 58 * s, col, INK, 3 * u); ell(c, -10 * s, 22 * s, 100 * s, 28 * s, '#c9dbf0');
+      circ(c, -80 * s, -14 * s, 6 * s, '#fff'); circ(c, -80 * s, -14 * s, 3 * s, INK);
+      c.strokeStyle = INK; c.lineWidth = 3 * u; c.beginPath(); c.moveTo(-122 * s, 8 * s); c.quadraticCurveTo(-90 * s, 18 * s, -60 * s, 12 * s); c.stroke();
+      if (a.glow) { c.globalAlpha = 0.6 + 0.3 * Math.sin(t * 3); circ(c, -10 * s, -4 * s, 22 * s, '#fff1b0'); c.globalAlpha = 1; }
+      c.restore();
+    },
+    ship(c, a, t, u) {
+      const s = (a.s || 1) * u, rock = Math.sin(t * 1.6) * 0.04;
+      c.save(); c.translate(a.x, a.y); c.rotate(rock);
+      blob(c, [[-110 * s, -40 * s], [110 * s, -40 * s], [80 * s, 0], [-80 * s, 0]], '#9a5a32', INK, 3 * u);
+      rr(c, -4 * s, -190 * s, 8 * s, 152 * s, 2 * s, '#6b3f22');
+      blob(c, [[6 * s, -184 * s], [86 * s, -70 * s], [6 * s, -60 * s]], '#f6ecd6', INK, 3 * u); blob(c, [[-6 * s, -170 * s], [-70 * s, -70 * s], [-6 * s, -64 * s]], '#efe2c6', INK, 3 * u);
+      if (a.full) for (let i = 0; i < 5; i++) A.person(c, { x: (-70 + i * 32) * s, y: -40 * s, s: 0.4 * (a.s || 1), pose: 'stand', ph: i }, t, u);
+      c.restore();
+    },
+    palm(c, a, t, u) {
+      const s = (a.s || 1) * u, sw = Math.sin(t * 1.2 + (a.ph || 0)) * 4 * s, dead = a.dead;
+      c.save(); c.translate(a.x, a.y);
+      c.strokeStyle = '#8a5a34'; c.lineWidth = 14 * s; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(8 * s, -80 * s, sw, -160 * s); c.stroke();
+      const lc = dead ? '#a08a5a' : '#3f9b4a'; c.fillStyle = lc;
+      for (let k = 0; k < 6; k++) { const ang = -Math.PI / 2 + (k - 2.5) * 0.55, L = 80 * s; c.save(); c.translate(sw, -160 * s); c.rotate(ang + (dead ? 0.6 : 0)); c.beginPath(); c.ellipse(L / 2, 0, L / 2, 12 * s, 0, 0, 7); c.fill(); c.strokeStyle = INK; c.lineWidth = 2.5 * u; c.stroke(); c.restore(); }
+      if (a.fruit && !dead) for (let k = 0; k < 4; k++) circ(c, sw + (k - 1.5) * 9 * s, -150 * s, 7 * s, '#b4561f', INK, 1.5 * u);
+      c.restore();
+    },
+    tree(c, a, t, u) {
+      const s = (a.s || 1) * u, g = a.grow == null ? 1 : a.grow; if (g <= 0) return;
+      c.save(); c.translate(a.x, a.y); c.scale(g, g);
+      rr(c, -10 * s, -90 * s, 20 * s, 90 * s, 5 * s, '#8a5a34', INK, 2.5 * u);
+      const cc = a.dead ? '#9a8a6a' : a.col || '#4caf50'; [[0, -130, 58], [-40, -105, 40], [40, -105, 40]].forEach(([x, y, r]) => circ(c, x * s, y * s, r * s, cc, INK, 3 * u));
+      if (a.fruit && !a.dead) { const fc = a.fruitCol || '#e2463a'; [[-20, -130], [18, -140], [-42, -100], [40, -98], [5, -112]].forEach(([x, y]) => circ(c, x * s, y * s, 8 * s, fc, INK, 1.5 * u)); }
+      c.restore();
+    },
+    vine(c, a, t, u) { // عريشة عنب: أعمدة وسقف، تسقط عند الخراب
+      const s = (a.s || 1) * u, fall = a.fall || 0;
+      c.save(); c.translate(a.x, a.y);
+      c.strokeStyle = '#7a5232'; c.lineWidth = 8 * s; c.lineCap = 'round';
+      c.save(); c.rotate(fall * 0.5); c.beginPath(); c.moveTo(-80 * s, 0); c.lineTo(-80 * s, -140 * s); c.moveTo(80 * s, 0); c.lineTo(80 * s, -140 * s * (1 - fall * 0.6)); c.moveTo(-90 * s, -140 * s); c.lineTo(90 * s, -140 * s * (1 - fall * 0.6)); c.stroke();
+      if (!a.dead) { ell(c, 0, -150 * s, 110 * s, 30 * s, '#5aa84a', INK, 3 * u); if (a.fruit) for (let k = 0; k < 7; k++) { const x = (-75 + k * 25) * s, y = -125 * s; for (let j = 0; j < 4; j++) circ(c, x + (j % 2) * 7 * s, y + Math.floor(j / 2) * 9 * s, 6 * s, '#6a3d8f', INK, 1 * u); } }
+      else ell(c, 0, -60 * s, 90 * s, 14 * s, '#8c7a58', INK, 2 * u);
+      c.restore(); c.restore();
+    },
+    crop(c, a, t, u) { const s = (a.s || 1) * u, n = a.n || 9, g = a.grow == null ? 1 : a.grow; if (g <= 0) return; c.strokeStyle = a.dead ? '#a08a5a' : '#4f9a3e'; c.lineWidth = 4 * s; c.lineCap = 'round'; for (let i = 0; i < n; i++) { const x = a.x + (i - (n - 1) / 2) * 22 * s, h = (40 + (i % 3) * 10) * s * g, sw = Math.sin(t * 2 + i) * 4 * s; c.beginPath(); c.moveTo(x, a.y); c.quadraticCurveTo(x + sw, a.y - h / 2, x + sw * 1.5, a.y - h); c.stroke(); if (!a.dead && g > 0.6) ell(c, x + sw * 1.5, a.y - h, 5 * s, 11 * s, '#e8c35a', INK, 1 * u); } },
+    river(c, a, t, u) { if (a.dry) { c.fillStyle = '#b99a6a'; c.beginPath(); c.ellipse(a.x, a.y + 10 * u, 300 * u, 22 * u, 0, 0, 7); c.fill(); return; } c.fillStyle = '#5bb5e8'; c.beginPath(); c.ellipse(a.x, a.y + 10 * u, 320 * u, 26 * u, 0, 0, 7); c.fill(); c.strokeStyle = '#d4f0ff'; c.lineWidth = 3 * u; for (let k = 0; k < 4; k++) { const x = a.x - 250 * u + (((t * 60 * u) + k * 150 * u) % (500 * u)); c.beginPath(); c.moveTo(x, a.y + 8 * u); c.lineTo(x + 30 * u, a.y + 8 * u); c.stroke(); } },
+    house(c, a, t, u) { const s = (a.s || 1) * u; rr(c, a.x - 60 * s, a.y - 90 * s, 120 * s, 90 * s, 6 * s, a.col || '#e9c79a', INK, 3 * u); blob(c, [[a.x - 72 * s, a.y - 88 * s], [a.x, a.y - 140 * s], [a.x + 72 * s, a.y - 88 * s]], '#b5552e', INK, 3 * u); rr(c, a.x - 14 * s, a.y - 44 * s, 28 * s, 44 * s, 4 * s, '#7a5236'); },
+    palace(c, a, t, u) { const s = (a.s || 1) * u, sink = a.sink || 0; c.save(); c.beginPath(); c.rect(a.x - 200 * s, a.y - 400 * s, 400 * s, 400 * s); c.clip(); c.translate(0, sink * 260 * s); rr(c, a.x - 120 * s, a.y - 170 * s, 240 * s, 170 * s, 6 * s, '#f0d9a6', INK, 3 * u); [-80, 0, 80].forEach((dx) => { c.beginPath(); c.arc(a.x + dx * s, a.y - 170 * s, 36 * s, Math.PI, 0); c.fillStyle = '#e8b84a'; c.fill(); c.strokeStyle = INK; c.lineWidth = 3 * u; c.stroke(); }); for (let k = 0; k < 4; k++) rr(c, a.x + (-90 + k * 52) * s, a.y - 120 * s, 24 * s, 50 * s, 10 * s, '#7a95b8', INK, 2 * u); c.restore(); },
+    cave(c, a, t, u) { const s = (a.s || 1) * u; blob(c, [[a.x - 320 * s, a.y], [a.x - 200 * s, a.y - 260 * s], [a.x, a.y - 330 * s], [a.x + 220 * s, a.y - 240 * s], [a.x + 330 * s, a.y]], '#9a7a62', INK, 3 * u); c.fillStyle = '#2a1d16'; c.beginPath(); c.moveTo(a.x - 70 * s, a.y); c.quadraticCurveTo(a.x - 70 * s, a.y - 150 * s, a.x, a.y - 160 * s); c.quadraticCurveTo(a.x + 70 * s, a.y - 150 * s, a.x + 70 * s, a.y); c.fill(); },
+    tablet(c, a, t, u) { const s = (a.s || 1) * u; rr(c, a.x - 26 * s, a.y - 60 * s, 52 * s, 60 * s, 8 * s, '#d8cdb8', INK, 3 * u); c.strokeStyle = '#8a7d66'; c.lineWidth = 3 * u; for (let k = 0; k < 4; k++) { c.beginPath(); c.moveTo(a.x - 16 * s, a.y - 48 * s + k * 12 * s); c.lineTo(a.x + 16 * s, a.y - 48 * s + k * 12 * s); c.stroke(); } },
+    coins(c, a, t, u) { for (let k = 0; k < 5; k++) { const x = a.x + (k - 2) * 14 * u, y = a.y - k % 2 * 6 * u; ell(c, x, y, 12 * u, 6 * u, '#d9dbe3', INK, 2 * u); } },
+    sun(c, a, t, u) { const r = (a.r || 46) * u; c.save(); c.translate(a.x, a.y); c.rotate(t * 0.2); c.fillStyle = a.col || '#ffd34d'; for (let k = 0; k < 12; k++) { c.rotate(Math.PI / 6); c.beginPath(); c.moveTo(r * 1.15, -6 * u); c.lineTo(r * 1.5, 0); c.lineTo(r * 1.15, 6 * u); c.fill(); } c.restore(); circ(c, a.x, a.y, r, a.col || '#ffd34d', INK, 3 * u); },
+    moon(c, a, t, u) { const r = (a.r || 34) * u; c.save(); c.beginPath(); c.arc(a.x, a.y, r, 0, 7); c.clip(); circ(c, a.x, a.y, r, '#f6e7a8'); circ(c, a.x + r * 0.5, a.y - r * 0.2, r * 0.85, a.bg || '#1b2350'); c.restore(); },
+    cloud(c, a, t, u) { const s = (a.s || 1) * u, x = a.x + Math.sin(t * 0.4) * 10 * u; c.fillStyle = a.col || '#ffffff'; c.strokeStyle = INK; c.lineWidth = 3 * u; c.beginPath(); c.arc(x, a.y, 40 * s, 0, 7); c.moveTo(x + 90 * s, a.y + 10 * s); c.arc(x + 50 * s, a.y + 10 * s, 34 * s, 0, 7); c.moveTo(x - 20 * s, a.y + 12 * s); c.arc(x - 50 * s, a.y + 12 * s, 30 * s, 0, 7); c.fill(); },
+    ironWall(c, a, t, u) { // زُبَر الحديد بين الجبلين ثم القطر المذاب
+      const lvl = a.lvl || 0, hot = a.hot || 0, cu = a.cu || 0, x0 = a.x - a.w / 2, rows = 9, bh = a.h / rows;
+      for (let r = 0; r < rows; r++) { const k = clamp(lvl * rows - r); if (k <= 0) break; const y = a.y - (r + 1) * bh; for (let q = 0; q < 6; q++) { const bw = a.w / 6, xx = x0 + q * bw + (r % 2 ? bw / 2 : 0) - (r % 2 && q === 5 ? bw : 0); rr(c, xx + 1.5 * u, y + 1.5 * u, bw - 3 * u, bh * k - 3 * u, 3 * u, mixC(mixC('#9aa3b0', '#ff6a2b', hot), '#d08236', cu), '#4a4f5a', 1 * u); } }
+    },
+    fire(c, a, t, u) { const s = (a.s || 1) * u, n = a.n || 5; for (let i = 0; i < n; i++) { const x = a.x + (i - (n - 1) / 2) * 40 * s, f = Math.sin(t * 10 + i) * 6 * s; blob(c, [[x - 18 * s, a.y], [x - 10 * s, a.y - 40 * s + f], [x, a.y - 70 * s - f], [x + 10 * s, a.y - 40 * s + f], [x + 18 * s, a.y]], '#ff7a2b', INK, 2 * u); blob(c, [[x - 8 * s, a.y], [x, a.y - 36 * s - f], [x + 8 * s, a.y]], '#ffd34d'); } },
+    pour(c, a, t, u) { // تيار من النحاس المذاب
+      const k = a.k == null ? 1 : a.k; if (k <= 0) return; c.fillStyle = '#ff9a3a'; c.fillRect(a.x - 10 * u, a.y - a.h, 20 * u, a.h * k); for (let i = 0; i < 6; i++) circ(c, a.x + Math.sin(t * 8 + i) * 12 * u, a.y - a.h + ((t * 300 * u + i * 40 * u) % (a.h * k)), 6 * u, '#ffd34d'); },
+    straw(c, a, t, u) { c.strokeStyle = '#c9a85a'; c.lineWidth = 3 * u; const R = rnd(9); for (let i = 0; i < 40; i++) { const x = a.x + (R() - 0.5) * 500 * u, y = a.y - R() * 10 * u, l = (10 + R() * 16) * u, an = R() * 3; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(an) * l, y + Math.sin(an) * l * 0.3); c.stroke(); } },
+    pool(c, a, t, u) { ell(c, a.x, a.y, 260 * u, 44 * u, '#3a2e26', INK, 3 * u); ell(c, a.x, a.y - 6 * u, 200 * u, 22 * u, '#5a4636'); },
+    kaaba(c, a, t, u) { const s = (a.s || 1) * u; rr(c, a.x - 46 * s, a.y - 90 * s, 92 * s, 90 * s, 2 * s, '#151515', INK, 3 * u); rr(c, a.x - 46 * s, a.y - 72 * s, 92 * s, 10 * s, 0, '#d4a845'); },
+    well(c, a, t, u) { const s = (a.s || 1) * u; rr(c, a.x - 50 * s, a.y - 46 * s, 100 * s, 46 * s, 8 * s, '#a49686', INK, 3 * u); rr(c, a.x - 56 * s, a.y - 54 * s, 112 * s, 12 * s, 6 * s, '#8a7c6c', INK, 2 * u); c.strokeStyle = '#6b4a2c'; c.lineWidth = 6 * s; c.beginPath(); c.moveTo(a.x - 40 * s, a.y - 50 * s); c.lineTo(a.x - 40 * s, a.y - 110 * s); c.lineTo(a.x + 40 * s, a.y - 110 * s); c.lineTo(a.x + 40 * s, a.y - 50 * s); c.stroke(); },
+    plow(c, a, t, u) { const s = (a.s || 1) * u; c.strokeStyle = '#7a5232'; c.lineWidth = 7 * s; c.lineCap = 'round'; c.beginPath(); c.moveTo(a.x - 50 * s, a.y - 50 * s); c.lineTo(a.x + 30 * s, a.y - 6 * s); c.lineTo(a.x + 50 * s, a.y); c.stroke(); },
+    treasure(c, a, t, u) { const s = (a.s || 1) * u, sink = a.sink || 0; for (let i = 0; i < (a.n || 3); i++) { const x = a.x + (i - 1) * 70 * s, y = a.y + sink * 120 * s; c.save(); c.beginPath(); c.rect(x - 60 * s, a.y - 200 * s, 120 * s, 200 * s); c.clip(); rr(c, x - 32 * s, y - 44 * s, 64 * s, 44 * s, 6 * s, '#8a4b22', INK, 3 * u); for (let k = 0; k < 6; k++) circ(c, x + (k - 2.5) * 9 * s, y - 48 * s - (k % 2) * 6 * s, 7 * s, '#f2c94c', INK, 1.5 * u); rr(c, x - 32 * s, y - 30 * s, 64 * s, 6 * s, 0, '#d9a441'); c.restore(); } },
+    gourd(c, a, t, u) { const s = (a.s || 1) * u, g = a.grow == null ? 1 : a.grow; if (g <= 0) return; c.save(); c.translate(a.x, a.y); c.scale(g, g); c.strokeStyle = '#3f8a3a'; c.lineWidth = 6 * s; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(30 * s, -60 * s, 0, -110 * s); c.stroke(); [[-40, -60, 0.4], [40, -80, -0.4], [-30, -110, 0.2], [30, -130, -0.3]].forEach(([x, y, r]) => ell(c, x * s, y * s, 40 * s, 26 * s, '#58b04a', INK, 2.5 * u, r)); ell(c, 20 * s, -30 * s, 22 * s, 16 * s, '#f2b94a', INK, 2 * u); c.restore(); },
+    label(c, a, t, u) { const fs = (a.fs || 40) * u; c.font = `${fs}px AmiriQ, serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; const w = c.measureText(a.text).width + 40 * u; rr(c, a.x - w / 2, a.y - fs * 0.75, w, fs * 1.5, fs * 0.5, 'rgba(255,255,255,.9)', INK, 3 * u); c.fillStyle = INK; c.fillText(a.text, a.x, a.y + 2 * u); },
+  };
+
+  /* ———— التأثيرات ———— */
+  const FX = {
+    rain(c, W, H, t, u, k) { c.strokeStyle = 'rgba(120,170,230,.8)'; c.lineWidth = 3 * u; const R = rnd(1); c.beginPath(); for (let i = 0; i < 90 * k; i++) { const x = R() * W, sp = 0.8 + R(); const y = ((R() * H + t * H * sp) % H); c.moveTo(x, y); c.lineTo(x - 6 * u, y + 22 * u); } c.stroke(); },
+    hail(c, W, H, t, u, k) { const R = rnd(2); for (let i = 0; i < 50 * k; i++) { const x = R() * W, y = ((R() * H + t * H * 1.4) % H); circ(c, x, y, 5 * u, '#e7f4ff', INK, 1.5 * u); } },
+    lightning(c, W, H, t, u, k, ev) { const f = (t * 1.3) % 1; if (f < 0.12) { c.fillStyle = `rgba(255,255,230,${0.5 * (1 - f / 0.12)})`; c.fillRect(0, 0, W, H); c.strokeStyle = '#fff6a8'; c.lineWidth = 7 * u; c.lineJoin = 'round'; c.beginPath(); let x = W * (0.3 + ((Math.floor(t * 1.3) * 0.37) % 0.4)), y = H * 0.05; c.moveTo(x, y); for (let i = 0; i < 6; i++) { x += (i % 2 ? 1 : -1) * 30 * u; y += H * 0.08; c.lineTo(x, y); } c.stroke(); } },
+    glow(c, W, H, t, u, k, ev) { const x = (ev.x != null ? ev.x : 0.5) * W, y = (ev.y != null ? ev.y : 0.45) * H, r = W * 0.6; const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(255,240,180,${0.65 * k})`); g.addColorStop(1, 'rgba(255,240,180,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H); c.save(); c.globalAlpha = 0.25 * k; c.translate(x, y); c.rotate(t * 0.15); c.fillStyle = '#fff5c8'; for (let i = 0; i < 12; i++) { c.rotate(Math.PI / 6); c.beginPath(); c.moveTo(0, 0); c.lineTo(r, -18 * u); c.lineTo(r, 18 * u); c.fill(); } c.restore(); },
+    dark(c, W, H, t, u, k) { c.fillStyle = `rgba(10,8,20,${0.6 * k})`; c.fillRect(0, 0, W, H); },
+    dust(c, W, H, t, u, k, ev) { const R = rnd(6); for (let i = 0; i < 40; i++) { const x = (ev.x || 0.5) * W + (R() - 0.5) * W * 0.8 + Math.sin(t + i) * 20 * u, y = (ev.y || 0.7) * H + (R() - 0.5) * 140 * u; circ(c, x, y, (20 + R() * 40) * u, `rgba(${ev.col || '120,96,80'},${0.25 * k})`); } },
+    quake(c, W, H, t, u, k) { /* يُطبَّق كاهتزاز في draw */ },
+    sparkle(c, W, H, t, u, k, ev) { const x = (ev.x || 0.5) * W, y = (ev.y || 0.6) * H; for (let i = 0; i < 14; i++) { const a = i / 14 * 6.28 + t, r = (40 + ((t * 60 + i * 13) % 90)) * u; c.save(); c.translate(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.7); c.rotate(t * 2 + i); c.fillStyle = `rgba(255,236,140,${k})`; c.beginPath(); for (let j = 0; j < 8; j++) { const rr2 = j % 2 ? 3 * u : 10 * u, aa = j * Math.PI / 4; c.lineTo(Math.cos(aa) * rr2, Math.sin(aa) * rr2); } c.fill(); c.restore(); } },
+    questions(c, W, H, t, u, k, ev) { c.font = `${44 * u}px AmiriQ, serif`; c.textAlign = 'center'; for (let i = 0; i < 4; i++) { const x = (ev.x || 0.35) * W + (i - 1.5) * 50 * u, y = (ev.y || 0.62) * H - ((t * 40 + i * 25) % 60) * u; c.globalAlpha = k * (0.5 + 0.5 * Math.sin(t * 3 + i)); c.fillStyle = '#ffffff'; c.strokeStyle = INK; c.lineWidth = 6 * u; c.strokeText('؟', x, y); c.fillText('؟', x, y); } c.globalAlpha = 1; },
+    zzz(c, W, H, t, u, k, ev) { c.font = `${34 * u}px Plex, sans-serif`; c.textAlign = 'center'; for (let i = 0; i < 3; i++) { const p = ((t * 0.5 + i / 3) % 1); c.globalAlpha = k * (1 - p); c.fillStyle = '#fff'; c.fillText('z', (ev.x || 0.5) * W + p * 60 * u + i * 6 * u, (ev.y || 0.6) * H - p * 90 * u); } c.globalAlpha = 1; },
+    years(c, W, H, t, u, k) { // الشمس والقمر يتعاقبان بسرعة: مرور السنين
+      const a = t * 2.2, cx = W / 2, cy = H * 0.62, r = W * 0.42; const sx = cx + Math.cos(a) * r, sy = cy + Math.sin(a) * r * 0.5, mx = cx - Math.cos(a) * r, my = cy - Math.sin(a) * r * 0.5;
+      c.globalAlpha = k; circ(c, sx, sy, 22 * u, '#ffd34d', INK, 2 * u); circ(c, mx, my, 18 * u, '#f6e7a8', INK, 2 * u); c.globalAlpha = 1;
+    },
+    stones(c, W, H, t, u, k, ev) { const R = rnd(8); for (let i = 0; i < 30; i++) { const x = (0.05 + R() * 0.5) * W, y = H * (0.42 + ((R() + t * 0.5) % 1) * 0.42); circ(c, x, y, 6 * u, '#7a5a3c', INK, 1.5 * u); } },
+    cross(c, W, H, t, u, k, ev) { const x = ev.x * W, y = ev.y * H, r = 34 * u; c.globalAlpha = k; c.strokeStyle = '#e53935'; c.lineWidth = 9 * u; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - r, y - r); c.lineTo(x + r, y + r); c.moveTo(x + r, y - r); c.lineTo(x - r, y + r); c.stroke(); c.globalAlpha = 1; },
+    wind(c, W, H, t, u, k) { c.strokeStyle = `rgba(255,255,255,${0.6 * k})`; c.lineWidth = 3 * u; for (let i = 0; i < 8; i++) { const y = H * (0.45 + i * 0.05), x = ((t * 500 * u + i * 170 * u) % (W * 1.4)) - W * 0.2; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 60 * u, y - 14 * u, x + 120 * u, y); c.stroke(); } },
+  };
+
+  /* ———— تقييم الخط الزمني ———— */
+  // events: [{t, type, ...}] مرتبة زمنياً. الحالة: خلفية، ووقت اليوم، وعناصر بخصائصها (مع الانتقالات)، وتأثيرات نشطة
+  function stateAt(ev, t) {
+    const S = { bg: 'desert', bgPrev: null, bgT: -9, tod: 'day', todPrev: 'day', todT: -9, actors: {}, fx: [], quake: 0, labels: [] };
+    for (const e of ev) {
+      if (e.t > t) break;
+      const age = t - e.t;
+      if (e.type === 'bg') { if (S.bg !== e.bg) { S.bgPrev = S.bg; S.bgT = e.t; } S.bg = e.bg; if (e.tod) { if (S.tod !== e.tod) { S.todPrev = S.tod; S.todT = e.t; } S.tod = e.tod; } S.actors = e.keep ? S.actors : Object.fromEntries(Object.entries(S.actors).filter(([, a]) => a.keep)); }
+      else if (e.type === 'tod') { if (S.tod !== e.tod) { S.todPrev = S.tod; S.todT = e.t; } S.tod = e.tod; }
+      else if (e.type === 'add') S.actors[e.id] = Object.assign({ kind: e.kind, born: e.t, fx: e.x, fy: e.y }, e.o || {});
+      else if (e.type === 'move') { const a = S.actors[e.id]; if (a) { const p = ease(clamp(age / (e.dur || 2))); a.fx = mix(a.fx, e.x, p); if (e.y != null) a.fy = mix(a.fy, e.y, p); if (p < 1 && e.walk !== false) a.moving = true; else a.moving = false; } }
+      else if (e.type === 'set') { const a = S.actors[e.id]; if (a) { if (typeof e.v === 'number' && typeof a[e.k] === 'number' && e.dur) a[e.k] = mix(a[e.k], e.v, ease(clamp(age / e.dur))); else a[e.k] = e.v; } }
+      else if (e.type === 'del') { const a = S.actors[e.id]; if (a) { a.dying = clamp(age / 0.8); if (a.dying >= 1) delete S.actors[e.id]; } }
+      else if (e.type === 'fx') { const k = Math.min(clamp(age / 0.5), 1 - clamp((age - (e.dur || 3)) / 0.6)); if (k > 0) S.fx.push(Object.assign({ k }, e)); if (e.name === 'quake' && k > 0) S.quake = Math.max(S.quake, k); }
+      else if (e.type === 'label') { const k = Math.min(clamp(age / 0.4), 1 - clamp((age - (e.dur || 3)) / 0.5)); if (k > 0) S.labels.push({ text: e.text, k, x: e.x, y: e.y }); }
+    }
+    return S;
+  }
+  function drawState(c, W, H, t, S) {
+    const u0 = Math.min(W, H) / 720, land = W > H, gy = H * 0.8, u = u0 * (land ? 1 : 1.35), ua = u0 * (land ? 1.15 : 1.8); // ua: مقياس العناصر (أكبر في الطولي)
+    c.save();
+    if (S.quake) c.translate(Math.sin(t * 40) * 8 * u * S.quake, Math.cos(t * 33) * 5 * u * S.quake);
+    // السماء (مع انتقال وقت اليوم) ثم الأرض (مع انتقال الخلفية)
+    const pT = clamp((t - S.todT) / 1.2);
+    BG.sky(c, W, H, t, { tod: S.todPrev }); if (pT < 1) { c.save(); c.globalAlpha = pT; BG.sky(c, W, H, t, { tod: S.tod }); c.restore(); } else BG.sky(c, W, H, t, { tod: S.tod });
+    if (S.tod === 'day' || S.tod === 'sea') BG.clouds(c, W, H, t, u);
+    const pB = clamp((t - S.bgT) / 1.1), drawBg = (b) => { const f = BG[b]; if (f) f(c, W, H, t, u, gy); };
+    if (S.bgPrev && pB < 1) { drawBg(S.bgPrev); c.save(); c.globalAlpha = pB; drawBg(S.bg); c.restore(); } else drawBg(S.bg);
+    // العناصر: الأبعد أولاً (حسب الارتفاع)
+    const list = Object.entries(S.actors).sort((a, b) => (a[1].z || a[1].fy) - (b[1].z || b[1].fy));
+    for (const [, a] of list) {
+      const f = A[a.kind]; if (!f) continue;
+      const pop = ease(clamp((t - a.born) / 0.5)), alpha = (a.dying ? 1 - a.dying : 1) * (a.alpha == null ? 1 : a.alpha);
+      if (alpha <= 0) continue;
+      const o = Object.assign({}, a, { x: a.fx * W, y: a.fy * H });
+      if (a.kind === 'person' || a.kind === 'crowd') o.pose = a.moving ? 'walk' : a.pose;
+      if (a.kind === 'camel' || a.kind === 'elephant') o.walk = a.moving || a.walk;
+      if (a.kind === 'ironWall') { o.w = a.w * W; o.h = a.h * H; }
+      if (a.kind === 'pour') o.h = a.h * H;
+      c.save(); c.globalAlpha = alpha; c.translate(o.x, o.y); const sc = 0.6 + 0.4 * pop + Math.sin(pop * Math.PI) * 0.12; c.scale(sc, sc); c.translate(-o.x, -o.y);
+      f(c, o, t, ua); c.restore();
+    }
+    for (const e of S.fx) { const f = FX[e.name]; if (f) { c.save(); f(c, W, H, t, u, e.k, e); c.restore(); } }
+    for (const L of S.labels) { c.save(); c.globalAlpha = L.k; A.label(c, { x: (L.x || 0.5) * W, y: (L.y || 0.48) * H, text: L.text }, t, u); c.restore(); }
+    c.restore();
+  }
+
+  /* ———— القصص: سيناريو مرتبط بأرقام الآيات وكلماتها ————
+     كل خطوة: [الآية، جذر كلمة أو null (بداية الآية)، الحدث]. الأحداث:
+       ['bg', خلفية، وقت اليوم]، ['tod', وقت]، ['add', id، نوع، x، y، خصائص]، ['move', id، x، y، مدة]، ['set', id، خاصية، قيمة، مدة]، ['del', id]،
+       ['fx', اسم، مدة، خصائص]، ['label', نص، مدة، x، y]
+     الأنبياء والملائكة لا يظهرون؛ يُكتفى بأثر أمرهم (ضوء، صوت، نتيجة). */
+  const G = 0.8; // خط الأرض للوضع الطولي (يُعدَّل في الأفقي)
+  const STORIES = [
+    { id: 'baqara', name: 'بقرة بني إسرائيل', s: 2, a1: 67, a2: 73, beats: [
+      [67, null, ['bg', 'village', 'day']], [67, null, ['add', 'crowd', 'crowd', 0.3, G + 0.06, { n: 5, s: 0.9 }]],
+      [67, 'يامركم', ['fx', 'glow', 2.5, { x: 0.3, y: 0.55 }]], [67, 'بقره', ['add', 'cow', 'cow', 0.72, G + 0.07, { col: '#b98c5e' }]],
+      [67, 'اتتخذنا', ['fx', 'questions', 3, { x: 0.3, y: 0.62 }]], [67, 'اتتخذنا', ['set', 'crowd', 'pose', 'argue']],
+      [68, 'ادع', ['fx', 'questions', 3, { x: 0.3, y: 0.62 }]], [68, 'فارض', ['add', 'old', 'cow', 0.52, G + 0.03, { col: '#9a8f80', s: 0.8 }]], [68, 'فارض', ['fx', 'cross', 2.5, { x: 0.52, y: G - 0.05 }]],
+      [68, 'بكر', ['add', 'calf', 'cow', 0.9, G + 0.08, { col: '#d8b48a', s: 0.55 }]], [68, 'بكر', ['fx', 'cross', 2.5, { x: 0.52, y: G - 0.05 }]], [68, 'عوان', ['fx', 'cross', 2.5, { x: 0.9, y: G - 0.01 }]], [68, 'عوان', ['set', 'cow', 'glow', true]],
+      [69, null, ['del', 'old']], [69, null, ['del', 'calf']], [69, null, ['set', 'cow', 'glow', false]], [69, 'لونها', ['fx', 'questions', 2.5, { x: 0.3, y: 0.62 }]],
+      [69, 'صفراء', ['set', 'cow', 'col', '#f5c518']], [69, 'فاقع', ['fx', 'sparkle', 3, { x: 0.72, y: G - 0.02 }]], [69, 'تسر', ['set', 'crowd', 'pose', 'stand']],
+      [70, 'تشابه', ['add', 'c2', 'cow', 0.55, G + 0.02, { col: '#e9b93a', s: 0.85 }]], [70, 'تشابه', ['add', 'c3', 'cow', 0.9, G + 0.03, { col: '#e3b445', s: 0.85, flip: true }]], [70, 'تشابه', ['fx', 'questions', 2.5, { x: 0.3, y: 0.62 }]],
+      [71, null, ['del', 'c2']], [71, null, ['del', 'c3']], [71, 'ذلول', ['add', 'plow', 'plow', 0.88, G + 0.07]], [71, 'ذلول', ['fx', 'cross', 2.2, { x: 0.88, y: G + 0.02 }]],
+      [71, 'تسقي', ['del', 'plow']], [71, 'تسقي', ['add', 'well', 'well', 0.9, G + 0.07]], [71, 'تسقي', ['fx', 'cross', 2.2, { x: 0.9, y: G - 0.01 }]],
+      [71, 'مسلمه', ['del', 'well']], [71, 'شيه', ['set', 'cow', 'glow', true]], [71, 'شيه', ['fx', 'sparkle', 2.5, { x: 0.72, y: G - 0.02 }]],
+      [71, 'فذبحوها', ['fx', 'glow', 3, { x: 0.72, y: 0.7 }]], [71, 'فذبحوها', ['del', 'cow']],
+      [72, null, ['tod', 'dusk']], [72, 'قتلتم', ['add', 'victim', 'person', 0.62, G + 0.08, { pose: 'sleep' }]], [72, 'فادار', ['set', 'crowd', 'pose', 'argue']], [72, 'فادار', ['fx', 'questions', 3, { x: 0.3, y: 0.62 }]],
+      [73, 'اضربوه', ['fx', 'glow', 3, { x: 0.62, y: 0.75 }]], [73, 'يحي', ['set', 'victim', 'pose', 'stand']], [73, 'يحي', ['fx', 'sparkle', 3, { x: 0.62, y: 0.7 }]], [73, 'اياته', ['set', 'crowd', 'pose', 'raise']],
+    ] },
+    { id: 'jannatayn', name: 'صاحب الجنتين', s: 18, a1: 32, a2: 44, beats: [
+      [32, null, ['bg', 'garden', 'day']], [32, 'جنتين', ['add', 'g1', 'vine', 0.22, G + 0.02, { s: 0.85 }]], [32, 'جنتين', ['add', 'g2', 'vine', 0.78, G + 0.02, { s: 0.85 }]],
+      [32, 'نخل', ['add', 'p1', 'palm', 0.05, G + 0.04, { s: 0.9 }]], [32, 'نخل', ['add', 'p2', 'palm', 0.95, G + 0.04, { s: 0.9, ph: 2 }]], [32, 'زرعا', ['add', 'crop', 'crop', 0.5, G + 0.06, { n: 7 }]],
+      [33, 'اتت', ['set', 'g1', 'fruit', true]], [33, 'اتت', ['set', 'g2', 'fruit', true]], [33, 'نهرا', ['add', 'river', 'river', 0.5, G + 0.1]],
+      [34, 'ثمر', ['fx', 'sparkle', 2, { x: 0.5, y: 0.62 }]], [34, 'لصاحبه', ['add', 'owner', 'person', 0.42, G + 0.1, { s: 1.05, pose: 'proud', rich: true }]], [34, 'لصاحبه', ['add', 'friend', 'person', 0.6, G + 0.1, { flip: true }]],
+      [35, 'دخل', ['move', 'owner', 0.3, G + 0.1, 2.5]], [35, 'دخل', ['set', 'owner', 'pose', 'proud']],
+      [37, 'صاحبه', ['set', 'friend', 'pose', 'point']], [38, null, ['set', 'friend', 'pose', 'raise']], [39, 'شاء', ['fx', 'glow', 2.5, { x: 0.6, y: 0.6 }]],
+      [40, 'حسبانا', ['tod', 'dark']], [40, 'حسبانا', ['fx', 'lightning', 4]], [40, 'حسبانا', ['fx', 'hail', 4]], [40, 'صعيدا', ['set', 'crop', 'dead', true]],
+      [41, 'غورا', ['set', 'river', 'dry', true]],
+      [42, 'احيط', ['set', 'g1', 'dead', true]], [42, 'احيط', ['set', 'g2', 'dead', true]], [42, 'احيط', ['set', 'p1', 'dead', true]], [42, 'احيط', ['set', 'p2', 'dead', true]],
+      [42, 'يقلب', ['set', 'owner', 'pose', 'regret']], [42, 'خاويه', ['set', 'g1', 'fall', 1, 1.5]], [42, 'خاويه', ['set', 'g2', 'fall', 1, 1.5]], [42, 'خاويه', ['fx', 'dust', 3, { y: 0.75 }]],
+      [44, null, ['tod', 'dusk']], [44, 'الولايه', ['fx', 'glow', 4, { x: 0.5, y: 0.35 }]],
+    ] },
+    { id: 'kahf', name: 'أصحاب الكهف', s: 18, a1: 9, a2: 26, beats: [
+      [9, null, ['bg', 'mountains', 'day']], [9, null, ['add', 'cave', 'cave', 0.5, G + 0.02, { keep: false }]], [9, 'الرقيم', ['add', 'tab', 'tablet', 0.78, G + 0.05]],
+      [10, 'الفتيه', ['add', 'youth', 'crowd', 0.08, G + 0.08, { n: 4, s: 0.8 }]], [10, 'الفتيه', ['move', 'youth', 0.46, G + 0.04, 5]], [10, 'رحمه', ['fx', 'glow', 3, { x: 0.5, y: 0.6 }]],
+      [11, 'فضربنا', ['bg', 'caveIn', 'day']], [11, 'فضربنا', ['add', 'sleepers', 'crowd', 0.42, G + 0.06, { n: 4, pose: 'sleep', s: 0.7 }]], [11, 'فضربنا', ['fx', 'zzz', 6, { x: 0.42, y: 0.68 }]], [11, 'سنين', ['fx', 'years', 5]],
+      [17, 'الشمس', ['add', 'sun', 'sun', 0.82, 0.48, { r: 30 }]], [17, 'تزاور', ['move', 'sun', 0.95, 0.42, 3, { walk: false }]], [17, 'الكهف', ['fx', 'zzz', 4, { x: 0.42, y: 0.68 }]],
+      [18, 'نقلبهم', ['set', 'sleepers', 'flip', true]], [18, 'كلبهم', ['add', 'dog', 'dog', 0.78, G + 0.08, { s: 1.1 }]], [18, 'رقود', ['fx', 'zzz', 4, { x: 0.42, y: 0.68 }]],
+      [19, 'بعثناهم', ['set', 'sleepers', 'pose', 'sit']], [19, 'لبثتم', ['fx', 'questions', 3, { x: 0.42, y: 0.62 }]], [19, 'بورقكم', ['add', 'coins', 'coins', 0.55, G + 0.04]],
+      [19, 'المدينه', ['bg', 'city', 'day']], [19, 'المدينه', ['add', 'walker', 'person', 0.05, G + 0.08, { s: 0.9 }]], [19, 'المدينه', ['move', 'walker', 0.5, G + 0.08, 6]],
+      [21, 'اعثرنا', ['add', 'people', 'crowd', 0.75, G + 0.08, { n: 5, s: 0.85, flip: true }]], [21, 'بنيانا', ['bg', 'mountains', 'day']], [21, 'بنيانا', ['add', 'cave2', 'cave', 0.5, G + 0.02]], [21, 'مسجدا', ['add', 'bld', 'house', 0.8, G + 0.04, { s: 0.8 }]],
+      [22, 'ثلاثه', ['label', '٣؟  ٥؟  ٧؟', 4]], [22, 'كلبهم', ['add', 'dog2', 'dog', 0.25, G + 0.08]],
+      [25, 'لبثوا', ['bg', 'caveIn', 'night']], [25, 'لبثوا', ['fx', 'years', 6]], [25, 'ثلاث', ['label', '٣٠٠ + ٩ = ٣٠٩ سنين', 5]],
+    ] },
+    { id: 'qarnayn', name: 'ذو القرنين والسد', s: 18, a1: 83, a2: 98, beats: [
+      [83, null, ['bg', 'desert', 'day']], [84, 'مكنا', ['add', 'caravan', 'camel', -0.1, G + 0.06, { s: 0.7, pack: true }]], [84, 'مكنا', ['move', 'caravan', 0.5, G + 0.06, 6]],
+      [85, null, ['add', 'caravan2', 'camel', -0.2, G + 0.08, { s: 0.6, pack: true }]], [85, null, ['move', 'caravan2', 0.3, G + 0.08, 5]],
+      [86, 'مغرب', ['bg', 'sunsetSpring', 'dusk']], [86, 'مغرب', ['add', 'pool', 'pool', 0.45, G + 0.06, { z: 0.85 }]], [86, 'مغرب', ['add', 'sun', 'sun', 0.45, 0.6, { r: 50, col: '#ff8a3d', z: 0.1 }]], [86, 'تغرب', ['move', 'sun', 0.45, G + 0.05, 5, { walk: false }]], [86, 'قوما', ['add', 'tribe', 'crowd', 0.82, G + 0.09, { n: 4, s: 0.8, flip: true }]],
+      [89, null, ['bg', 'desert', 'dawn']], [90, 'مطلع', ['add', 'sun2', 'sun', 0.5, G, { r: 50 }]], [90, 'مطلع', ['move', 'sun2', 0.5, 0.5, 5, { walk: false }]], [90, 'قوم', ['add', 'tribe2', 'crowd', 0.5, G + 0.09, { n: 5, s: 0.8 }]], [90, 'سترا', ['fx', 'glow', 3, { x: 0.5, y: 0.5 }]],
+      [93, 'السدين', ['bg', 'gap', 'day']], [93, 'قوما', ['add', 'folk', 'crowd', 0.5, G + 0.1, { n: 5, s: 0.75 }]], [93, 'يفقهون', ['fx', 'questions', 3, { x: 0.5, y: 0.68 }]],
+      [94, 'ياجوج', ['fx', 'dust', 5, { x: 0.5, y: 0.45, col: '60,40,40' }]], [94, 'سدا', ['set', 'folk', 'pose', 'raise']],
+      [95, 'ردما', ['add', 'wall', 'ironWall', 0.5, G + 0.005, { w: 0.22, h: 0.36, lvl: 0, keep: true, z: 0.5 }]],
+      [96, 'زبر', ['set', 'wall', 'lvl', 0.6, 3]], [96, 'الصدفين', ['set', 'wall', 'lvl', 1, 2.5]], [96, 'انفخوا', ['add', 'fire', 'fire', 0.5, G + 0.02, { n: 5 }]], [96, 'انفخوا', ['set', 'wall', 'hot', 1, 2.5]],
+      [96, 'قطرا', ['add', 'pour', 'pour', 0.5, G - 0.36, { h: 0.14, k: 1, z: 0.6 }]], [96, 'قطرا', ['set', 'wall', 'cu', 1, 3]], [96, 'قطرا', ['set', 'wall', 'hot', 0, 3]],
+      [97, null, ['del', 'pour']], [97, null, ['del', 'fire']], [97, 'اسطاعوا', ['fx', 'dust', 3, { x: 0.5, y: 0.4, col: '60,40,40' }]], [97, 'نقبا', ['fx', 'sparkle', 2.5, { x: 0.5, y: 0.6 }]],
+      [98, 'رحمه', ['fx', 'glow', 4, { x: 0.5, y: 0.4 }]],
+    ] },
+    { id: 'fil', name: 'أصحاب الفيل', s: 105, a1: 1, a2: 5, beats: [
+      [1, null, ['bg', 'mecca', 'day']], [1, null, ['add', 'kaaba', 'kaaba', 0.82, G + 0.01, { s: 0.9 }]],
+      [1, 'الفيل', ['add', 'el', 'elephant', -0.15, G + 0.07, { s: 0.9, flip: true }]], [1, 'الفيل', ['move', 'el', 0.3, G + 0.07, 5]], [1, 'الفيل', ['add', 'army', 'crowd', -0.3, G + 0.1, { n: 5, s: 0.75, flip: true }]], [1, 'الفيل', ['move', 'army', 0.12, G + 0.1, 5]],
+      [2, 'كيدهم', ['set', 'el', 'walk', false]], [3, 'طيرا', ['add', 'birds', 'birds', 1.2, 0.45, { n: 14 }]], [3, 'طيرا', ['move', 'birds', 0.3, 0.45, 4, { walk: false }]],
+      [4, 'ترميهم', ['fx', 'stones', 5]], [4, 'سجيل', ['fx', 'dust', 4, { x: 0.25, y: 0.75 }]],
+      [5, 'كعصف', ['del', 'el']], [5, 'كعصف', ['del', 'army']], [5, 'ماكول', ['add', 'straw', 'straw', 0.25, G + 0.07]],
+    ] },
+    { id: 'thamud', name: 'ثمود والناقة', s: 91, a1: 11, a2: 15, beats: [
+      [11, null, ['bg', 'rockcity', 'day']], [11, 'ثمود', ['add', 'folk', 'crowd', 0.25, G + 0.09, { n: 5, s: 0.8 }]], [12, 'اشقاها', ['add', 'one', 'person', 0.45, G + 0.1, { pose: 'proud' }]],
+      [13, 'ناقه', ['add', 'naqa', 'camel', 0.75, G + 0.07, { col: '#e9b57a' }]], [13, 'سقياها', ['add', 'well', 'well', 0.92, G + 0.07, { s: 0.8 }]],
+      [14, 'فعقروها', ['fx', 'dark', 2.5]], [14, 'فعقروها', ['del', 'naqa']], [14, 'فدمدم', ['tod', 'dark']], [14, 'فدمدم', ['fx', 'quake', 4]], [14, 'فدمدم', ['fx', 'lightning', 4]],
+      [14, 'فسواها', ['del', 'folk']], [14, 'فسواها', ['del', 'one']], [14, 'فسواها', ['fx', 'dust', 3]],
+    ] },
+    { id: 'qarun', name: 'قارون', s: 28, a1: 76, a2: 82, beats: [
+      [76, null, ['bg', 'city', 'day']], [76, 'قارون', ['add', 'q', 'person', 0.5, G + 0.1, { s: 1.15, pose: 'proud', rich: true }]], [76, 'الكنوز', ['add', 'tr', 'treasure', 0.75, G + 0.08, { n: 3, s: 0.9 }]],
+      [76, 'مفاتحه', ['add', 'carriers', 'crowd', 0.2, G + 0.09, { n: 4, s: 0.75 }]], [76, 'تفرح', ['set', 'carriers', 'pose', 'point']],
+      [78, 'علم', ['set', 'q', 'pose', 'proud']], [79, 'زينته', ['add', 'pal', 'palace', 0.5, G + 0.02, { s: 0.9, z: -1 }]], [79, 'زينته', ['fx', 'sparkle', 3, { x: 0.5, y: 0.65 }]],
+      [79, 'ياليت', ['add', 'watchers', 'crowd', 0.15, G + 0.09, { n: 4, s: 0.75, pose: 'raise' }]],
+      [81, 'فخسفنا', ['fx', 'quake', 4]], [81, 'فخسفنا', ['set', 'pal', 'sink', 1, 3.5]], [81, 'فخسفنا', ['set', 'tr', 'sink', 1, 3.5]], [81, 'فخسفنا', ['del', 'q']], [81, 'الارض', ['fx', 'dust', 3, { x: 0.5, y: 0.78 }]],
+      [82, null, ['set', 'watchers', 'pose', 'stand']],
+    ] },
+    { id: 'hut', name: 'الحوت والفُلك المشحون', s: 37, a1: 139, a2: 148, beats: [
+      [139, null, ['bg', 'sea', 'sea']], [140, 'الفلك', ['add', 'ship', 'ship', 0.3, G - 0.12, { s: 0.85 }]], [140, 'المشحون', ['move', 'ship', 0.55, G - 0.12, 4, { walk: false }]],
+      [141, 'فساهم', ['fx', 'questions', 2.5, { x: 0.55, y: 0.5 }]], [142, 'الحوت', ['add', 'whale', 'whale', 1.3, G + 0.02, { flip: true }]], [142, 'الحوت', ['move', 'whale', 0.6, G + 0.02, 3, { walk: false }]],
+      [143, null, ['bg', 'under', 'night']], [143, null, ['add', 'whale2', 'whale', 0.5, 0.65, { s: 1.6, glow: true }]], [143, 'المسبحين', ['fx', 'glow', 4, { x: 0.5, y: 0.65 }]], [144, 'بطنه', ['fx', 'dark', 3]],
+      [145, 'فنبذناه', ['bg', 'shore', 'day']], [145, 'فنبذناه', ['add', 'whale3', 'whale', 0.35, G - 0.02, { s: 0.9 }]], [145, 'فنبذناه', ['move', 'whale3', -0.4, G - 0.02, 5, { walk: false }]],
+      [146, 'يقطين', ['add', 'gourd', 'gourd', 0.62, G + 0.02, { grow: 0, s: 1.2 }]], [146, 'يقطين', ['set', 'gourd', 'grow', 1, 3]],
+      [147, 'ماي', ['bg', 'city', 'day']], [147, 'ماي', ['add', 'nation', 'crowd', 0.5, G + 0.09, { n: 7, s: 0.8 }]], [147, 'الف', ['label', '١٠٠٬٠٠٠ أو يزيدون', 4]], [148, 'فامنوا', ['set', 'nation', 'pose', 'raise']], [148, 'فامنوا', ['fx', 'glow', 3]],
+    ] },
+  ];
+
+  /* ———— مركّب المشهد لكلمات أي آية ———— */
+  // [جذر, نوع]: place = تغيير المكان، sky = جسم سماوي، prop = عنصر على الأرض، fx = تأثير، tod = وقت اليوم، crowd = ناس
+  const WORDS = [
+    ['=البحر', 'place', 'sea', 'sea'], ['بحر', 'place', 'sea', 'sea'], ['=اليم', 'place', 'sea', 'sea'], ['جبال', 'place', 'mountains'], ['=الجبل', 'place', 'mountains'], ['كهف', 'place', 'mountains'],
+    ['=جنات', 'place', 'garden'], ['=الجنه', 'place', 'garden'], ['جنه', 'place', 'garden'], ['=القريه', 'place', 'village'], ['=قريه', 'place', 'village'], ['=المدينه', 'place', 'city'], ['مساكن', 'place', 'village'], ['=بيوت', 'place', 'village'], ['=البلد', 'place', 'village'],
+    ['=الارض', 'place', 'field'], ['=ارض', 'place', 'field'], ['=الصحراء', 'place', 'desert'], ['=الواد', 'place', 'desert'], ['=بواد', 'place', 'desert'],
+    ['شمس', 'sky', 'sun'], ['=الضحي', 'sky', 'sun'], ['قمر', 'sky', 'moon'], ['=ليل', 'tod', 'night'], ['=الليل', 'tod', 'night'], ['=ليال', 'tod', 'night'], ['نهار', 'tod', 'day'], ['فجر', 'tod', 'dawn'], ['=الصبح', 'tod', 'dawn'], ['=اصباح', 'tod', 'dawn'], ['نجوم', 'tod', 'night'], ['=النجم', 'tod', 'night'], ['سحاب', 'sky', 'cloud'],
+    ['=ماء', 'fx', 'rain'], ['=ماءا', 'fx', 'rain'], ['مطر', 'fx', 'rain'], ['غيث', 'fx', 'rain'], ['ودق', 'fx', 'rain'], ['برق', 'fx', 'lightning'], ['رعد', 'fx', 'lightning'], ['صاعقه', 'fx', 'lightning'], ['ريح', 'fx', 'wind'], ['رياح', 'fx', 'wind'], ['زلزل', 'fx', 'quake'], ['=نور', 'fx', 'glow'], ['=النور', 'fx', 'glow'], ['ظلمات', 'fx', 'dark'],
+    ['نبات', 'prop', 'crop'], ['زرع', 'prop', 'crop'], ['حب', 'prop', 'crop'], ['سنابل', 'prop', 'crop'], ['نخل', 'prop', 'palm'], ['شجر', 'prop', 'tree'], ['=الزيتون', 'prop', 'tree', { col: '#7a9a4a', fruit: true, fruitCol: '#3d4a1f' }], ['رمان', 'prop', 'tree', { fruit: true }], ['اعناب', 'prop', 'vine', { fruit: true }], ['عنب', 'prop', 'vine', { fruit: true }], ['فاكه', 'prop', 'tree', { fruit: true, fruitCol: '#f29a2e' }], ['ثمر', 'prop', 'tree', { fruit: true }],
+    ['=ابل', 'prop', 'camel'], ['=الابل', 'prop', 'camel'], ['ناقه', 'prop', 'camel'], ['=بقره', 'prop', 'cow'], ['=البقر', 'prop', 'cow'], ['انعام', 'prop', 'cow'], ['كلب', 'prop', 'dog'], ['=طير', 'prop', 'birds'], ['=الطير', 'prop', 'birds'], ['=حوت', 'prop', 'whale'], ['=الحوت', 'prop', 'whale'],
+    ['فلك', 'prop', 'ship'], ['سفين', 'prop', 'ship'], ['=بيت', 'prop', 'house'], ['قصور', 'prop', 'palace'], ['=نار', 'prop', 'fire'], ['=النار', 'prop', 'fire'], ['=نهر', 'prop', 'river'], ['انهار', 'prop', 'river'], ['عيون', 'prop', 'river'], ['كنوز', 'prop', 'treasure'], ['ذهب', 'prop', 'treasure'], ['حديد', 'prop', 'ironWall'],
+    ['=الناس', 'crowd', 'crowd'], ['=قوم', 'crowd', 'crowd'], ['=قوما', 'crowd', 'crowd'], ['=رجل', 'crowd', 'person'], ['=رجلين', 'crowd', 'person'], ['=رجال', 'crowd', 'crowd'], ['فتيه', 'crowd', 'crowd'],
+  ];
+  const SKYPOS = { sun: [0.78, 0.5], moon: [0.8, 0.5], cloud: [0.25, 0.48] };
+  function compose(segs, hit, norm) {
+    const ev = [], slots = [0.2, 0.8, 0.5, 0.35, 0.65, 0.08, 0.92]; let si = 0, nP = 0, first = true, bgSet = false;
+    const W = []; segs.forEach((g) => g.toks.forEach((tk) => { if (!tk.num) W.push({ tk, w: norm(tk.t).replace(/\s+/g, '') }); }));
+    const live = [];
+    W.forEach(({ tk, w }) => {
+      const e = WORDS.find(([k]) => hit(w, k)); if (!e) return;
+      const t = Math.max(0, tk.at - 0.2), [, ty, v, o] = e;
+      if (ty === 'place') { if (!bgSet || first) { ev.push({ t: first ? 0 : t, type: 'bg', bg: v, tod: o }); bgSet = true; } else ev.push({ t, type: 'bg', bg: v, tod: o }); first = false; live.length = 0; nP++; return; }
+      if (ty === 'tod') { ev.push({ t, type: 'tod', tod: v }); if (v === 'night') ev.push({ t, type: 'add', id: 'moon' + t, kind: 'moon', x: 0.8, y: 0.5, o: { keep: true } }); nP++; return; }
+      if (ty === 'sky') { const [x, y] = SKYPOS[v] || [0.5, 0.5]; ev.push({ t, type: 'add', id: v + t, kind: v, x, y, o: { keep: true } }); nP++; return; }
+      if (ty === 'fx') { ev.push({ t, type: 'fx', name: v, dur: 4 }); nP++; return; }
+      if (live.some((z) => z.kind === v)) return; // لا نكرر العنصر نفسه
+      const id = v + '_' + t.toFixed(2), fx = slots[si++ % slots.length], G2 = 0.8 + (si % 2) * 0.05;
+      const props = Object.assign({}, o || {});
+      if (v === 'ship') ev.push({ t, type: 'add', id, kind: 'ship', x: fx, y: G2 - 0.14, o: props });
+      else if (v === 'whale') ev.push({ t, type: 'add', id, kind: 'whale', x: fx, y: G2 - 0.05, o: props });
+      else if (v === 'birds') ev.push({ t, type: 'add', id, kind: 'birds', x: fx, y: 0.5, o: props });
+      else if (v === 'river') ev.push({ t, type: 'add', id, kind: 'river', x: 0.5, y: 0.86, o: props });
+      else if (v === 'ironWall') ev.push({ t, type: 'add', id, kind: 'ironWall', x: fx, y: G2, o: { w: 0.2, h: 0.2, lvl: 1 } });
+      else if (v === 'crowd') ev.push({ t, type: 'add', id, kind: 'crowd', x: fx, y: G2 + 0.05, o: { n: 4, s: 0.75 } });
+      else if (v === 'person') ev.push({ t, type: 'add', id, kind: 'person', x: fx, y: G2 + 0.05, o: { s: 0.9 } });
+      else ev.push({ t, type: 'add', id, kind: v, x: fx, y: G2, o: Object.assign({ s: v === 'palm' || v === 'tree' ? 0.8 : 0.85 }, props) });
+      live.push({ id, t, kind: v }); nP++;
+      if (live.length > 5) { const old = live.shift(); ev.push({ t: t + 0.01, type: 'del', id: old.id }); }
+    });
+    if (!ev.length || ev[0].type !== 'bg') ev.unshift({ t: 0, type: 'bg', bg: 'field', tod: 'day' });
+    ev.sort((a, b) => a.t - b.t);
+    return { ev, n: nP };
+  }
+
+  /* ———— بناء الخط الزمني من الآيات المختارة ———— */
+  function storyFor(list) { // القصة التي تتقاطع مع الآيات المختارة
+    let best = null, bn = 0;
+    for (const S of STORIES) { const n = list.filter(([s, a]) => s === S.s && a >= S.a1 && a <= S.a2).length; if (n > bn) { bn = n; best = S; } }
+    return best && bn >= Math.min(2, list.length) ? best : null;
+  }
+  function build(segs, hit, norm) {
+    const story = storyFor(segs.map((g) => [g.s, g.a]));
+    if (!story) { const c = compose(segs, hit, norm); return { story: null, ev: c.ev, n: c.n }; }
+    const ev = [], land = false;
+    // الآيات الأولى من القصة قبل المختارة: تُطبَّق أحداثها عند الزمن صفر حتى يبدأ المشهد من حالته الصحيحة
+    const first = segs[0].a, bySeg = new Map(segs.filter((g) => g.s === story.s).map((g) => [g.a, g]));
+    for (const [a, stem, act] of story.beats) {
+      let t;
+      if (a < first) t = 0;
+      else { const g = bySeg.get(a); if (!g) continue; t = g.start; if (stem) { const w = g.toks.filter((x) => !x.num).find((x) => hit(norm(x.t).replace(/\s+/g, ''), stem.startsWith('=') ? stem : stem)); if (w) t = Math.max(g.start, w.at - 0.15); } }
+      const [type, ...p] = act;
+      if (type === 'bg') ev.push({ t, type, bg: p[0], tod: p[1] });
+      else if (type === 'tod') ev.push({ t, type, tod: p[0] });
+      else if (type === 'add') ev.push({ t, type, id: p[0], kind: p[1], x: p[2], y: p[3], o: p[4] });
+      else if (type === 'move') ev.push({ t, type, id: p[0], x: p[1], y: p[2], dur: p[3], walk: p[4] && p[4].walk === false ? false : true });
+      else if (type === 'set') ev.push({ t, type, id: p[0], k: p[1], v: p[2], dur: p[3] });
+      else if (type === 'del') ev.push({ t, type, id: p[0] });
+      else if (type === 'fx') ev.push(Object.assign({ t, type, name: p[0], dur: p[1] }, p[2] || {}));
+      else if (type === 'label') ev.push({ t, type, text: p[0], dur: p[1], x: p[2], y: p[3] });
+    }
+    if (!ev.length || ev[0].type !== 'bg') ev.unshift({ t: 0, type: 'bg', bg: 'desert', tod: 'day' });
+    // ترتيب ثابت: الأحداث المتساوية زمناً تبقى بترتيب كتابتها
+    ev.forEach((e, i) => { e.i = i; }); ev.sort((a, b) => a.t - b.t || a.i - b.i);
+    return { story, ev, n: ev.length };
+  }
+  function draw(c, W, H, t, job) { drawState(c, W, H, t, stateAt(job.ev, t)); }
+  // وصف السيناريو بالعربية لصفحة «فيديو من آية»
+  const KN = { person: 'رجل (ظلّ)', crowd: 'جماعة من الناس (ظلال)', cow: 'بقرة', camel: 'ناقة', elephant: 'فيل', dog: 'كلب', birds: 'طيور', whale: 'حوت', ship: 'سفينة', palm: 'نخلة', tree: 'شجرة', vine: 'كرمة عنب', crop: 'زرع', river: 'نهر', house: 'بيت', palace: 'قصر', cave: 'الكهف', tablet: 'الرقيم', coins: 'دراهم', sun: 'الشمس', moon: 'القمر', cloud: 'سحاب', ironWall: 'زُبَر الحديد', fire: 'نار', pour: 'القِطْر المذاب', straw: 'عصف مأكول', kaaba: 'الكعبة', well: 'بئر', plow: 'محراث', treasure: 'كنوز', gourd: 'شجرة اليقطين', pool: 'عين حمئة' };
+  const BN = { village: 'قرية', field: 'أرض خضراء', garden: 'بستان', desert: 'صحراء', mountains: 'جبال', caveIn: 'داخل الكهف', city: 'مدينة', rockcity: 'بيوت منحوتة في الجبال', sea: 'البحر', under: 'ظلمات البحر', shore: 'شاطئ', gap: 'بين السدّين', mecca: 'وادي مكة', sunsetSpring: 'مغرب الشمس' };
+  const FN = { rain: 'مطر', hail: 'بَرَد', lightning: 'برق', glow: 'نور', dark: 'ظلمة', dust: 'غبار', quake: 'زلزلة', sparkle: 'لمعان', questions: 'تساؤل', zzz: 'نوم', years: 'مرور السنين', stones: 'حجارة', cross: 'نفي (ليست هي)', wind: 'ريح' };
+  const TN = { night: 'يحلّ الليل', day: 'نهار', dawn: 'فجر', dusk: 'غروب', dark: 'إظلام', sea: 'نهار' };
+  function describe(segs, hit, norm) {
+    const b = build(segs, hit, norm), out = [];
+    const desc = (e) => e.type === 'bg' ? 'المكان: ' + (BN[e.bg] || e.bg) : e.type === 'tod' ? TN[e.tod] || '' : e.type === 'add' ? 'يظهر: ' + (KN[e.kind] || e.kind) : e.type === 'fx' ? (FN[e.name] || '') : e.type === 'label' ? e.text : e.type === 'del' ? 'يختفي' : e.type === 'move' ? 'حركة' : 'تغيّر';
+    const at = (t) => { let w = null; segs.forEach((g) => g.toks.forEach((tk) => { if (!tk.num && tk.at <= t + 0.2) w = { a: g.a, t: tk.t }; })); return w; };
+    for (const e of b.ev) { if (e.type === 'set' || e.type === 'del' || e.type === 'move') continue; const d = desc(e); if (!d) continue; const w = at(e.t); const k = w ? w.a + '|' + w.t : 'start'; const last = out[out.length - 1]; if (last && last.k === k) { if (!last.d.includes(d)) last.d.push(d); } else out.push({ k, a: w ? w.a : segs[0].a, w: w ? w.t : '', d: [d] }); }
+    return { story: b.story, rows: out };
+  }
+  window.QCartoon = { build, draw, STORIES, storyFor, WORDS, compose, describe };
+})();

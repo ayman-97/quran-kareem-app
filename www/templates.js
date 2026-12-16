@@ -565,7 +565,7 @@
   /* ———— المخرج التلقائي: يقرأ الآيات ويختار طريقة العرض الأنسب لمعناها ————
      الترتيب: حوار الفاتحة، ثم سؤال له جواب، ثم مقارنة بين فريقين، ثم مراحل متتابعة (٣ رموز مختلفة فأكثر)،
      ثم تعداد (٤ عناصر فأكثر)، ثم أسماء الله الحسنى (٣ فأكثر)، ثم مشاهد تتبع المعنى، ثم جمل مرقّمة للآيات الطويلة. */
-  const MODE_NAME = { scene: 'مشاهد تتبع معنى الآية', sent: 'الجمل المرقّمة', evo: 'الرمز المتطوّر', list: 'القائمة المرقّمة', circle: 'الدائرة (أسماء الله الحسنى)', cols: 'العمودان', qa: 'السؤال والجواب' };
+  const MODE_NAME = { cartoon: 'رسوم متحركة', scene: 'مشاهد تتبع معنى الآية', sent: 'الجمل المرقّمة', evo: 'الرمز المتطوّر', list: 'القائمة المرقّمة', circle: 'الدائرة (أسماء الله الحسنى)', cols: 'العمودان', qa: 'السؤال والجواب' };
   const DARK = new Set(['night', 'cosmos', 'hereafter', 'light', 'kaaba', 'aqsa', 'tur', 'storm', 'calm', 'kahf']);
   function direct(segs) {
     const QS = window.QScenes;
@@ -579,10 +579,15 @@
     const nq = (S) => S.toks.filter((t) => !t.num).map((t) => (QS ? QS.norm(t.t).replace(/\s+/g, '') : t.t));
     const qaReal = !!(A.qa && A.qa.some((q) => { const w = nq(q.q); return q.a.length && (w.some((x) => /^(و|ف)?(يسالونك|يسلونك|يستفتونك)/.test(x)) || nq(q.a[0])[0] === 'قل'); }));
     let mode, why;
-    if (A.cols && A.cols.kind === 'fatiha') { mode = 'cols'; why = 'حوار الفاتحة بين العبد وربه'; }
+    // القصص القرآنية المرسومة أولاً، ثم بقية القوالب، ثم رسوم تُركَّب من كلمات الآية
+    const CQ = window.QCartoon, story = CQ ? CQ.storyFor(segs.map((g) => [g.s, g.a])) : null;
+    const comp = CQ && QS && !story ? CQ.compose(segs, QS.hit, QS.norm) : null;
+    if (story) { mode = 'cartoon'; why = `قصة «${story.name}» برسوم متحركة تتبع الآيات`; }
+    else if (A.cols && A.cols.kind === 'fatiha') { mode = 'cols'; why = 'حوار الفاتحة بين العبد وربه'; }
     else if (qaReal) { mode = 'qa'; why = 'في الآيات سؤال يتبعه جواب'; }
     else if (A.cols) { mode = 'cols'; why = `مقارنة بين «${A.cols.titles[0]}» و«${A.cols.titles[1]}»`; }
     else if (syms.size >= 3) { mode = 'evo'; why = 'مراحل متتابعة: ' + stg.map((z) => z.tk.t.replace(/[ۖ-ۜ]/g, '')).join(' ← '); }
+    else if (comp && comp.n >= 2 && !shots.some((z) => z.id === 'hereafter')) { mode = 'cartoon'; why = 'رسوم متحركة تُركَّب من كلمات الآية: كل كلمة تُضيف ما تصفه'; }
     else if (strong.length >= 2) { mode = 'scene'; why = shots.map((z) => QS.name(z.id)).join(' ← '); }
     else if (A.qa && A.qa.some((q) => q.a.length)) { mode = 'qa'; why = 'في الآيات سؤال يتبعه جواب'; }
     else if (enumN >= 4) { mode = 'list'; why = `تعداد من ${enumN} عناصر`; }
@@ -592,7 +597,7 @@
     else { mode = 'scene'; why = 'مشهد هادئ'; }
     const nature = !DARK.has(dom);
     const pal = mode === 'evo' ? (nature ? 'earth' : 'night') : DARK.has(dom) ? 'night' : 'paper';
-    return { mode, why, pal, name: MODE_NAME[mode], shots, ana: A, stages: stg };
+    return { mode, why, pal, name: MODE_NAME[mode], shots, ana: A, stages: stg, story, comp };
   }
   window.QTpl = { make, PAL, suggestHook, sentences, LEX, stagesOf, occasion, NAMES, direct, MODE_NAME };
 })();
