@@ -448,15 +448,8 @@
     <div class="vid-sec"><b>الآيات <span id="vidRangeN" class="vr-n"></span></b><div id="vidRanges" class="vranges"></div><button type="button" id="vidSugBtn" class="vchip vsug-btn">✨ آيات لحالك أو لليوم</button><div id="vidSug" class="vsug hidden"></div>
       <button type="button" id="vidAdd" class="vchip">＋ آيات من سورة أخرى</button>
       <div id="vidAddBox" class="vr-add hidden"><select id="vidAddS"></select><label>من <select id="vidAddA1"></select></label><label>إلى <select id="vidAddA2"></select></label><button type="button" id="vidAddOk" class="vchip on">إضافة</button></div></div>
-    <div class="vid-sec"><b>مصدر الخلفية</b><div class="vchips" id="vidSrc"><button type="button" class="vchip" data-vs="theme">قالب جاهز</button><button type="button" class="vchip" data-vs="scene">مشهد مرسوم بمعنى الآية</button><button type="button" class="vchip" data-vs="image">صورة من الجهاز</button><button type="button" class="vchip" data-vs="video">فيديو من الجهاز</button></div>
+    <div class="vid-sec"><b>مصدر الخلفية</b><div class="vchips" id="vidSrc"><button type="button" class="vchip" data-vs="theme">قالب جاهز</button><button type="button" class="vchip" data-vs="image">صورة من الجهاز</button><button type="button" class="vchip" data-vs="video">فيديو من الجهاز</button></div>
       <input type="file" id="vidImgIn" accept="image/*" class="hidden"><input type="file" id="vidVidIn" accept="video/*" class="hidden"></div>
-    <div id="vidSceneBox" class="hidden">
-      <div class="vid-sec"><b>المشهد</b><div class="vsc-grid" id="vidScene"></div><button type="button" id="vidSceneMore" class="vchip"></button><p class="vsc-hint" id="vidSceneHint"></p><p class="vsc-hint">اضغط مطوّلاً على أي مشهد لتراه متحركاً.</p></div>
-      <div class="vid-sec"><b>قوة الربط بالمعنى</b><div class="vchips" id="vidSLink"></div><p class="vsc-hint" id="vidSLinkHint"></p></div>
-      <div class="vid-sec"><b>شدة الحركة</b><div class="vchips" id="vidSMot"></div></div>
-      <div id="vidScPrev" class="vsc-prev hidden"><div class="vsc-prev-in"><canvas id="vidScPrevCv"></canvas><b id="vidScPrevName"></b><span>المس للإغلاق</span></div></div>
-      <div class="vid-sec vsc-opts"><label><input type="checkbox" id="vidSDim"> تعتيم خلف النص</label><label><input type="checkbox" id="vidSMorph"> الكلمة تتحول إلى الرسم</label></div>
-    </div>
     <div id="vidThemeBox"><div class="vid-sec"><b>الخلفية</b><div class="vsws" id="vidTheme"></div></div>
     <div class="vid-sec"><b>الزخرفة</b><div class="vchips" id="vidPat"></div></div></div>
     <div id="vidMediaBox" class="vid-media hidden">
@@ -474,10 +467,16 @@
       <div id="vidHookRow" class="hidden vhook"><input type="text" id="vidHook" maxlength="60" placeholder="مثل: حياتك كلها في آية واحدة"><button type="button" id="vidHookSug" class="vchip">اقترح عنواناً</button><small>يظهر ثانيتين قبل التلاوة، ويصلح غلافاً للفيديو. اتركه فارغاً ليُقترح تلقائياً.</small></div></div>
     <div id="vidTextBox"><div class="vid-sec"><b>الخط</b><div class="vchips" id="vidFont"></div></div>
     <div class="vid-sec"><b>ظهور النص</b><div class="vchips" id="vidFx"></div></div>
+    <div class="vid-sec" id="vidWaSec"><b>حركة الكلمات</b><div class="vchips" id="vidWa"></div></div>
+    <div class="vid-sec"><b>لون النص</b><div class="vcolrow"><input type="color" id="vidTcol" aria-label="لون النص"><button type="button" class="vchip" id="vidTcolX">تلقائي</button></div></div>
+    <div class="vid-sec"><b>الظل حول النص: <span id="vidShsV"></span></b><div class="vcolrow"><input type="range" id="vidShs" min="0" max="30" step="1"><input type="color" id="vidShc" aria-label="لون الظل"></div></div>
     <div class="vid-sec"><b>تنسيق النص</b><div class="vm-tg"><label><input type="checkbox" id="vidGold"> نص ذهبي</label><label><input type="checkbox" id="vidOutline"> إطار حول الحروف</label></div></div>
     <div class="vid-sec"><b>خلفية خلف النص</b><div class="vchips" id="vidBox"></div></div>
+    <div class="vid-sec" id="vidBoxoSec"><b>شفافية خلفية النص: <span id="vidBoxoV"></span>٪</b><input type="range" id="vidBoxo" min="10" max="90" step="5"></div>
     <div class="vid-sec"><b>لون أرقام الآيات</b><div class="vchips" id="vidNum"></div></div>
     <div class="vid-sec"><b>موضع النص</b><div class="vchips" id="vidPos"></div></div>
+    <div class="vid-sec"><b>رفع النص أو خفضه: <span id="vidTyV"></span></b><input type="range" id="vidTy" min="-20" max="20" step="1"></div>
+    <div class="vid-sec"><b>المسافة بين الأسطر: <span id="vidLhV"></span>٪</b><input type="range" id="vidLh" min="80" max="140" step="5"></div>
     <div class="vid-sec"><b>الآيات القصيرة</b><div class="vchips" id="vidGrp"></div></div>
     <div class="vid-sec"><b>سطر تحت الآية</b><div class="vchips" id="vidSub"></div></div></div>
     <div class="vid-sec"><b>شكل الإطار</b><div class="vchips" id="vidFrame"></div></div>
@@ -486,7 +485,13 @@
     <div class="vid-sec"><b>مقاس الفيديو</b><div class="vchips" id="vidAr"></div></div>
     <div class="vid-sec"><b>الجودة</b><div class="vchips" id="vidQ"></div><small class="vq-note">العادية نحو ٢٠ ميغابايت للدقيقة، والعالية نحو ٤٠</small></div>
     <div class="vid-sec"><b>موجة صوت التلاوة</b><div class="vchips" id="vidWave"></div></div>
-    <div class="vid-sec"><b>توقيعك (اختياري)</b><input type="text" id="vidSig" maxlength="40" placeholder="اسمك أو حسابك، يظهر صغيراً في زاوية الفيديو"></div>
+    <div class="vid-sec vbrand"><b>هويتك</b><label class="vbr-on"><input type="checkbox" id="vidBrandOn"> أضف هويتي إلى هذا الفيديو</label>
+      <div id="vidBrandBox"><input type="text" id="vidSig" maxlength="40" placeholder="اسم صفحتك أو حسابك">
+      <div class="vbr-row"><button type="button" id="vidLogoBtn" class="vchip">شعار من جهازك</button><img id="vidLogoImg" class="vbr-logo hidden" alt=""><button type="button" id="vidLogoX" class="vchip hidden">إزالة الشعار</button><input type="file" id="vidLogoIn" accept="image/*" class="hidden"></div>
+      <div class="vbr-row"><label class="vbr-col"><input type="checkbox" id="vidBrCol"> ألواني الخاصة</label><label>النص <input type="color" id="vidBrFg"></label><label>التمييز <input type="color" id="vidBrAc"></label></div>
+      <div class="vbr-row"><span>الموضع</span><div class="vchips" id="vidBrPos"></div></div>
+      <div class="vbr-row"><span>الحجم: <b id="vidBrSzV"></b>٪</span><input type="range" id="vidBrSz" min="60" max="180" step="10"></div>
+      <small class="vsc-hint">تُحفظ هويتك مرة واحدة وتظهر في كل فيديو تصنعه، ويمكنك إيقافها لفيديو بعينه.</small></div></div>
     <div id="vidOut" class="vid-out"></div>
     <p class="vid-st" id="vidSt"></p>
     <div class="row"><button id="vidPrev"><svg class="ico"><use href="#i-play"/></svg> <span id="vidPrevL">معاينة</span></button><button class="primary" id="vidGo"><svg class="ico"><use href="#i-video"/></svg> إنشاء الفيديو</button><button id="vidSave" class="hidden"><svg class="ico"><use href="#i-download"/></svg> <span id="vidSaveL">حفظ الفيديو</span></button><button id="vidCover" class="hidden"><svg class="ico"><use href="#i-image"/></svg> صورة الغلاف</button><button id="vidShare" class="hidden"><svg class="ico"><use href="#i-share-2"/></svg> مشاركة</button></div>
@@ -538,7 +543,6 @@
 <script src="mobile.js"></script>
 <script src="lib/mp4-muxer.js"></script>
 <script src="scenes.js"></script>
-<script src="cartoon.js"></script>
 <script src="templates.js"></script>
 <script src="extras.js"></script>
 <script src="qrcode.js"></script>

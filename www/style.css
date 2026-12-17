@@ -5,6 +5,9 @@
 @font-face{font-family:"Plex";src:url("ibm-plex-sans-arabic-latin-400-normal.woff2") format("woff2");font-weight:400 500;unicode-range:U+0000-00FF,U+2000-206F}
 @font-face{font-family:"Plex";src:url("ibm-plex-sans-arabic-latin-600-normal.woff2") format("woff2");font-weight:600 700;unicode-range:U+0000-00FF,U+2000-206F}
 @font-face{font-family:"AmiriQ";src:url("amiri-quran.woff2") format("woff2");}
+@font-face{font-family:"ScheherazadeQ";src:url("scheherazade-new-arabic-400-normal.woff2") format("woff2");}
+@font-face{font-family:"NotoNaskhQ";src:url("noto-naskh-arabic-arabic-400-normal.woff2") format("woff2");}
+@font-face{font-family:"LateefQ";src:url("lateef-arabic-400-normal.woff2") format("woff2");}
 :root{
   --green:#0f3d32; --green2:#14533f; --green3:#1d6b52; --gold:#c9a24b; --gold2:#e5c77a;
   --paper:#faf6ec; --paper2:#f2ead6; --ink:#2b2416; --muted:#7a6b4c; --line:#e2d6b8;
@@ -1401,3 +1404,11 @@ body.night #textPages.nocol .qflow .ay,body.night #textPages.nocol .qflow .qge,b
 .vm-rt{flex:1;min-width:0;line-height:1.8}.vm-rt .q{font-family:AmiriQ,serif;font-size:19px}.vm-rt small{color:var(--muted)}
 .vm-sc{flex:0 0 116px;display:flex;flex-direction:column;gap:4px;align-items:stretch}.vm-sc img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:8px}.vm-sc select{font-size:12px}
 .vm-go{width:100%;padding:12px;font-size:16px}
+
+.vcolrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.vcolrow input[type=range]{flex:1;min-width:140px}
+.vcolrow input[type=color],.vbr-row input[type=color]{width:42px;height:32px;padding:0;border:1px solid var(--line,#ccc);border-radius:8px;background:none}
+.vbrand #vidSig{width:100%;margin:6px 0}.vbr-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0}.vbr-row input[type=range]{flex:1;min-width:140px}
+.vbr-logo{width:44px;height:44px;object-fit:contain;border-radius:8px;background:#0002}.vbr-on{display:flex;align-items:center;gap:6px}
+.vm-bgs{display:flex;flex-direction:column;gap:8px;margin-top:8px}.vm-bg{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px;border:1px solid var(--line,#ddd);border-radius:10px}
+.vm-bg .q{flex:1;min-width:140px;font-family:AmiriQ,serif;font-size:1.05em}.vm-bg img,.vm-bg video{width:44px;height:64px;object-fit:cover;border-radius:6px;background:#0002}
+.vm-bg .inh{font-size:.82em;opacity:.7}
