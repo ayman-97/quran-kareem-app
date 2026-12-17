@@ -248,7 +248,7 @@
   });
   def('night', {
     name: 'الليل والنجوم', dim: 0.25,
-    kw: [['=ليل', 1.6], ['=الليل', 1.8], ['ليله', 1.4], ['=ليال', 1.8], ['=وليال', 1.8], ['=ليالي', 1.8], ['نجم', 1.6], ['نجوم', 1.8], ['قمر', 1.8], ['كواكب', 1.6], ['كوكب', 1.2], ['مصابيح', 1.6], ['بروج', 1.6], ['غسق', 2], ['طارق', 1.6], ['=سراجا', 0.6], ['يغشي', 1], ['يغشاها', 1.2], ['تلاها', 0.8], ['سجي', 1.5], ['عسعس', 2], ['خنس', 2]],
+    kw: [['=ليل', 1.6], ['غاسق', 2], ['وقب', 1.5], ['=الليل', 1.8], ['ليله', 1.4], ['=ليال', 1.8], ['=وليال', 1.8], ['=ليالي', 1.8], ['نجم', 1.6], ['نجوم', 1.8], ['قمر', 1.8], ['كواكب', 1.6], ['كوكب', 1.2], ['مصابيح', 1.6], ['بروج', 1.6], ['غسق', 2], ['طارق', 1.6], ['=سراجا', 0.6], ['يغشي', 1], ['يغشاها', 1.2], ['تلاها', 0.8], ['سجي', 1.5], ['عسعس', 2], ['خنس', 2]],
     sur: { 92: 2, 97: 2, 86: 2, 85: 2, 53: 1.5, 54: 1.5 },
     trig: [['ليل', 'night'], ['نجم', 'stars'], ['نجوم', 'stars'], ['كواكب', 'stars'], ['قمر', 'moon'], ['مصابيح', 'stars'], ['طارق', 'star1']], tgt: [0.72, 0.16],
     draw(c, W, H, t, s) {
@@ -681,15 +681,15 @@
     let fi = -1; for (let i = 0; i < Math.min(MINW, W.length); i++) if (anc[i] && (fi < 0 || wt[i] > wt[fi])) fi = i;
     let first = fi >= 0 ? anc[fi] : lock, anchored = !!first;
     if (!first) first = anc.find(Boolean) || null; // أول كلمة دالّة في النص
-    if (!first || (!anchored && !lock && bare.has(W[0].g))) first = 'calm';
+    if (!first) first = 'calm';
     const cuts = [{ i: 0, id: first, anchored, v: fi >= 0 ? wt[fi] : 0 }];
     for (let i = 0; i < W.length; i++) {
       const cur0 = cuts[cuts.length - 1];
-      if (!lock && i > 0 && W[i].g !== W[i - 1].g && bare.has(W[i].g) && cur0.id !== 'calm') { cuts.push({ i, id: 'calm', anchored: false, v: 0 }); continue; }
       const id = anc[i], cur = cuts[cuts.length - 1]; if (!id || id === cur.id) { if (id === cur.id) { cur.anchored = true; cur.v = Math.max(cur.v, wt[i]); } continue; }
       // قريب من بداية اللقطة: يحلّ محلها إن كان أقوى دلالة؛ إلا في آية جديدة فيبدأ مشهدها مباشرة
       if (i - cur.i < MINW && W[i].g === W[cur.i].g) { if (!cur.anchored || wt[i] > cur.v) { cur.id = id; cur.anchored = true; cur.v = wt[i]; } continue; }
-      cuts.push({ i, id, anchored: true, v: wt[i] });
+      let j = i; if (W[i].g !== W[cur.i].g) { while (j > 0 && W[j - 1].g === W[i].g) j--; }
+      cuts.push({ i: j, id, anchored: true, v: wt[i] });
     }
     return { W, cuts };
   }
