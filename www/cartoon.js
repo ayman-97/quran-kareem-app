@@ -261,6 +261,21 @@
       const R = rnd(21), L = [['elephant', 0.55], ['camel', 0.6], ['cow', 0.55], ['dog', 0.8], ['cow', 0.5], ['camel', 0.55], ['elephant', 0.5], ['dog', 0.7], ['cow', 0.6]];
       L.forEach(([k, sc], i) => { const x = a.x + (i - 4) * 70 * u + (R() - 0.5) * 30 * u, y = a.y + (i % 3) * 16 * u; A[k](c, { x, y, s: sc, col: ['#3a2c30', '#4a383a', '#2e2428'][i % 3], flip: i % 2 === 0, walk: true, ph: i }, t, u); });
     },
+    scale(c, a, t, u) { // ميزان رمزي: كفّتان تميلان حسب الثِّقل (tilt سالب: الكفة اليمنى أثقل)
+      const s = (a.s || 1) * u, tl = (a.tilt || 0) * 0.32 + Math.sin(t * 1.4) * 0.015; c.save(); c.translate(a.x, a.y);
+      if (a.glow) { const g = c.createRadialGradient(0, -170 * s, 0, 0, -170 * s, 220 * s); g.addColorStop(0, 'rgba(255,236,160,.55)'); g.addColorStop(1, 'rgba(255,236,160,0)'); c.fillStyle = g; c.fillRect(-230 * s, -400 * s, 460 * s, 420 * s); }
+      rr(c, -60 * s, -14 * s, 120 * s, 14 * s, 5 * s, '#b88a2e', INK, 2.5 * u); rr(c, -8 * s, -250 * s, 16 * s, 240 * s, 5 * s, '#d4a845', INK, 2.5 * u); circ(c, 0, -258 * s, 14 * s, '#f2d06b', INK, 2.5 * u);
+      c.save(); c.translate(0, -240 * s); c.rotate(tl); rr(c, -170 * s, -7 * s, 340 * s, 14 * s, 6 * s, '#d4a845', INK, 2.5 * u);
+      for (const sd of [-1, 1]) { const px = sd * 160 * s; c.save(); c.translate(px, 0); c.rotate(-tl); c.strokeStyle = INK; c.lineWidth = 2 * u; c.beginPath(); c.moveTo(0, 0); c.lineTo(-50 * s, 110 * s); c.moveTo(0, 0); c.lineTo(50 * s, 110 * s); c.stroke(); c.beginPath(); c.moveTo(-62 * s, 110 * s); c.quadraticCurveTo(0, 150 * s, 62 * s, 110 * s); c.closePath(); c.fillStyle = '#e8c04a'; c.fill(); c.stroke();
+        const load = sd === 1 ? a.right : a.left; if (load) for (let k = 0; k < load; k++) circ(c, (k - (load - 1) / 2) * 20 * s, 104 * s - (k % 2) * 10 * s, 11 * s, sd === 1 ? '#7fd0a0' : '#c46a5a', INK, 1.5 * u); c.restore(); }
+      c.restore(); c.restore();
+    },
+    abyss(c, a, t, u) { // هاوية: حفرة سحيقة مظلمة
+      const s = (a.s || 1) * u, k = a.k == null ? 1 : a.k; if (k <= 0.01) return; c.save(); c.translate(a.x, a.y);
+      ell(c, 0, 0, 330 * s * k, 70 * s * k, '#3a1a12', INK, 3 * u); for (let i = 1; i < 6; i++) ell(c, 0, 4 * s * i * k, (330 - i * 52) * s * k, (70 - i * 11) * s * k, mixC('#3a1a12', '#000000', i / 5));
+      if (a.fire) { const g = c.createRadialGradient(0, 0, 0, 0, 0, 300 * s); g.addColorStop(0, `rgba(255,110,40,${0.55 + 0.15 * Math.sin(t * 6)})`); g.addColorStop(1, 'rgba(255,110,40,0)'); c.fillStyle = g; c.fillRect(-320 * s, -260 * s, 640 * s, 340 * s); for (let i = 0; i < 9; i++) { const x = (i - 4) * 50 * s, f = Math.sin(t * 10 + i * 1.9) * 8 * s, h = (60 + (i % 3) * 22) * s; blob(c, [[x - 20 * s, 10 * s], [x - 8 * s, -h * 0.55 + f], [x, -h - f], [x + 9 * s, -h * 0.55 + f], [x + 20 * s, 10 * s]], '#ff5a22', INK, 1.5 * u); blob(c, [[x - 8 * s, 10 * s], [x, -h * 0.5 - f], [x + 8 * s, 10 * s]], '#ffd34d'); } }
+      c.restore();
+    },
     pool(c, a, t, u) { ell(c, a.x, a.y, 260 * u, 44 * u, '#3a2e26', INK, 3 * u); ell(c, a.x, a.y - 6 * u, 200 * u, 22 * u, '#5a4636'); },
     kaaba(c, a, t, u) { const s = (a.s || 1) * u; rr(c, a.x - 46 * s, a.y - 90 * s, 92 * s, 90 * s, 2 * s, '#151515', INK, 3 * u); rr(c, a.x - 46 * s, a.y - 72 * s, 92 * s, 10 * s, 0, '#d4a845'); },
     well(c, a, t, u) { const s = (a.s || 1) * u; rr(c, a.x - 50 * s, a.y - 46 * s, 100 * s, 46 * s, 8 * s, '#a49686', INK, 3 * u); rr(c, a.x - 56 * s, a.y - 54 * s, 112 * s, 12 * s, 6 * s, '#8a7c6c', INK, 2 * u); c.strokeStyle = '#6b4a2c'; c.lineWidth = 6 * s; c.beginPath(); c.moveTo(a.x - 40 * s, a.y - 50 * s); c.lineTo(a.x - 40 * s, a.y - 110 * s); c.lineTo(a.x + 40 * s, a.y - 110 * s); c.lineTo(a.x + 40 * s, a.y - 50 * s); c.stroke(); },
@@ -446,6 +461,29 @@
       [146, 'يقطين', ['add', 'gourd', 'gourd', 0.62, G + 0.02, { grow: 0, s: 1.2 }]], [146, 'يقطين', ['set', 'gourd', 'grow', 1, 3]],
       [147, 'ماي', ['bg', 'city', 'day']], [147, 'ماي', ['add', 'nation', 'crowd', 0.5, G + 0.09, { n: 7, s: 0.8 }]], [147, 'الف', ['label', '١٠٠٬٠٠٠ أو يزيدون', 4]], [148, 'فامنوا', ['set', 'nation', 'pose', 'raise']], [148, 'فامنوا', ['fx', 'glow', 3]],
     ] },
+    { id: 'qaria', name: 'القارعة', s: 101, a1: 1, a2: 11, beats: [
+      [1, null, ['bg', 'plain', 'doom']], [1, 'القارعه', ['fx', 'quake', 2.5]], [1, 'القارعه', ['fx', 'lightning', 5]],
+      [2, null, ['fx', 'questions', 3, { x: 0.5, y: 0.6 }]], [3, 'ادر', ['fx', 'dark', 3]], [3, 'القارعه', ['fx', 'lightning', 3]],
+      [4, 'الناس', ['add', 'p1', 'crowd', 0.2, G + 0.08, { n: 4, s: 0.55 }]], [4, 'الناس', ['add', 'p2', 'crowd', 0.5, G + 0.04, { n: 5, s: 0.5 }]], [4, 'الناس', ['add', 'p3', 'crowd', 0.8, G + 0.09, { n: 4, s: 0.55, flip: true }]],
+      [4, 'فراش', ['fx', 'moths', 7]], [4, 'مبثوث', ['move', 'p1', -0.1, G + 0.12, 3]], [4, 'مبثوث', ['move', 'p3', 1.1, G + 0.12, 3]], [4, 'مبثوث', ['move', 'p2', 0.55, G + 0.13, 3]],
+      [5, 'الجبال', ['bg', 'mountains', 'doom']], [5, 'عهن', ['fx', 'wool', 7]], [5, 'منفوش', ['fx', 'quake', 2]], [5, 'منفوش', ['fx', 'dust', 4, { y: 0.55 }]],
+      [6, 'ثقلت', ['bg', 'plain', 'void']], [6, 'ثقلت', ['add', 'sc', 'scale', 0.5, G + 0.06, { s: 0.8, right: 5, left: 1 }]], [6, 'ثقلت', ['set', 'sc', 'tilt', 1, 2.5]], [6, 'موازين', ['set', 'sc', 'glow', true]],
+      [7, 'عيشه', ['bg', 'garden', 'day']], [7, 'عيشه', ['add', 'rv', 'river', 0.5, G + 0.1]], [7, 'عيشه', ['add', 't1', 'tree', 0.15, G + 0.03, { fruit: true }]], [7, 'عيشه', ['add', 't2', 'palm', 0.42, G + 0.01, { fruit: true }]], [7, 'عيشه', ['add', 't3', 'tree', 0.7, G + 0.02, { fruit: true, fruitCol: '#f29a2e' }]], [7, 'عيشه', ['add', 't4', 'vine', 0.92, G + 0.03, { fruit: true, s: 0.7 }]], [7, 'راضيه', ['fx', 'glow', 4, { x: 0.5, y: 0.5 }]], [7, 'راضيه', ['fx', 'sparkle', 3, { x: 0.5, y: 0.62 }]],
+      [8, 'خفت', ['bg', 'plain', 'void']], [8, 'خفت', ['add', 'sc2', 'scale', 0.5, G + 0.06, { s: 0.8, right: 1, left: 5 }]], [8, 'خفت', ['set', 'sc2', 'tilt', -1, 2.5]],
+      [9, 'هاويه', ['bg', 'plain', 'dark']], [9, 'هاويه', ['add', 'ab', 'abyss', 0.5, G + 0.06, { s: 1.1, k: 0 }]], [9, 'هاويه', ['set', 'ab', 'k', 1, 2]], [9, 'هاويه', ['fx', 'dark', 3]],
+      [10, 'ادر', ['fx', 'questions', 3, { x: 0.5, y: 0.55 }]],
+      [11, 'نار', ['set', 'ab', 'fire', true]], [11, 'حاميه', ['tod', 'doom']], [11, 'حاميه', ['fx', 'glow', 3, { x: 0.5, y: 0.8 }]],
+    ] },
+    { id: 'zalzala', name: 'الزلزلة', s: 99, a1: 1, a2: 8, beats: [
+      [1, null, ['bg', 'desert', 'doom']], [1, 'زلزلت', ['fx', 'quake', 5]], [1, 'زلزال', ['fx', 'dust', 5, { y: 0.78 }]], [1, 'زلزال', ['fx', 'crack', 4]],
+      [2, 'اخرجت', ['fx', 'dust', 5, { y: 0.82 }]], [2, 'اثقال', ['add', 'rise', 'crowd', 0.5, G + 0.14, { n: 6, s: 0.6, pose: 'raise' }]], [2, 'اثقال', ['move', 'rise', 0.5, G + 0.09, 3, { walk: false }]],
+      [3, 'الانسان', ['add', 'man', 'person', 0.22, G + 0.1, { s: 0.9 }]], [3, 'لها', ['fx', 'questions', 3, { x: 0.22, y: 0.62 }]],
+      [4, 'تحدث', ['fx', 'glow', 4, { x: 0.5, y: 0.92 }]], [4, 'اخبار', ['fx', 'sparkle', 3, { x: 0.5, y: 0.82 }]],
+      [5, 'اوحي', ['fx', 'glow', 4, { x: 0.5, y: 0.25 }]],
+      [6, 'يصدر', ['bg', 'plain', 'dusk']], [6, 'يصدر', ['add', 'g1', 'crowd', 0.5, G + 0.1, { n: 3, s: 0.6 }]], [6, 'يصدر', ['add', 'g2', 'crowd', 0.5, G + 0.1, { n: 3, s: 0.6, flip: true }]], [6, 'اشتاتا', ['move', 'g1', 0.15, G + 0.08, 3]], [6, 'اشتاتا', ['move', 'g2', 0.85, G + 0.12, 3]], [6, 'اعمال', ['fx', 'scrolls', 5]],
+      [7, 'مثقال', ['bg', 'plain', 'void']], [7, 'مثقال', ['add', 'sc', 'scale', 0.5, G + 0.06, { s: 0.8, right: 1, left: 0, glow: true }]], [7, 'ذره', ['fx', 'sparkle', 3, { x: 0.7, y: 0.55 }]], [7, 'خيرا', ['set', 'sc', 'tilt', 0.4, 2]],
+      [8, 'مثقال', ['add', 'sc2', 'scale', 0.5, G + 0.06, { s: 0.8, right: 0, left: 1 }]], [8, 'مثقال', ['del', 'sc']], [8, 'شرا', ['set', 'sc2', 'tilt', -0.4, 2]], [8, 'يره', ['fx', 'dark', 2.5]],
+    ] },
     { id: 'quraysh', name: 'قريش ورحلتا الشتاء والصيف', s: 106, a1: 1, a2: 4, beats: [
       [1, null, ['bg', 'mecca', 'day']], [1, null, ['add', 'kaaba', 'kaaba', 0.8, G + 0.02, { s: 0.9, keep: true }]], [1, 'قريش', ['add', 'qr', 'crowd', 0.22, G + 0.08, { n: 4, s: 0.7 }]], [1, 'ايلاف', ['fx', 'glow', 2.5, { x: 0.5, y: 0.6 }]],
       [2, 'رحله', ['add', 'c1', 'camel', 0.55, G + 0.11, { pack: true, s: 0.95, z: 2 }]], [2, 'رحله', ['add', 'c2', 'camel', 0.75, G + 0.12, { pack: true, s: 0.9, z: 2.1 }]],
@@ -577,6 +615,12 @@
     ['=الطامه', () => [['bg', 'plain', 'doom'], ['fx', 'quake', 4], ['fx', 'dark', 4]]],
     ['=الصاخه', () => [['bg', 'plain', 'void'], ['fx', 'waves', 6]]],
     ['=مدت', () => [['bg', 'plain', 'doom']]],
+    ['ثقلت', () => [['bg', 'plain', 'void'], ['add', 'sc', 'scale', 0.5, G + 0.06, { s: 0.8, right: 5, left: 1, glow: true }], ['set', 'sc', 'tilt', 1, 2.5]]],
+    ['خفت', () => [['bg', 'plain', 'void'], ['add', 'sc', 'scale', 0.5, G + 0.06, { s: 0.8, right: 1, left: 5 }], ['set', 'sc', 'tilt', -1, 2.5]]],
+    ['=الموازين', () => [['bg', 'plain', 'void'], ['add', 'sc', 'scale', 0.5, G + 0.06, { s: 0.8, right: 3, left: 3, glow: true }]]],
+    ['راضيه', () => [['bg', 'garden', 'day'], ['add', 'rv', 'river', 0.5, G + 0.1], ['add', 't1', 'tree', 0.18, G + 0.03, { fruit: true }], ['add', 't2', 'palm', 0.8, G + 0.02, { fruit: true }], ['fx', 'glow', 4, { x: 0.5, y: 0.5 }]]],
+    ['هاويه', () => [['bg', 'plain', 'dark'], ['add', 'ab', 'abyss', 0.5, G + 0.06, { s: 1.1 }]]],
+    ['حاميه', () => [['bg', 'plain', 'doom'], ['add', 'ab', 'abyss', 0.5, G + 0.06, { s: 1.1, fire: true }]]],
   ];
   function composeH(segs, hit, norm) {
     const ev = []; let n = 0, k = 0;
@@ -587,7 +631,11 @@
         const cont = !!e[2]; if (done && !cont) continue;
         const t = Math.max(g.start, tk.at - 0.3), base = 'h' + k++ + '_';
         for (const [type, ...p] of e[1]()) {
-          if (type === 'bg') ev.push({ t, type, bg: p[0], tod: p[1] });
+          if (type === 'bg') { // تنويع المكان والسماء بين السور حتى لا يتكرر المشهد نفسه: المعنى واحد والمكان والسماء مختلفان
+            const sd = g.s * 7 + k * 3, B = { plain: ['plain', 'desert', 'rockcity', 'plain', 'gap'], desert: ['desert', 'rockcity', 'desert', 'plain'] }, T = { doom: ['doom', 'dark', 'doom', 'dusk', 'void'] };
+            const bg = B[p[0]] ? B[p[0]][sd % B[p[0]].length] : p[0], tod = T[p[1]] ? T[p[1]][(sd >> 1) % T[p[1]].length] : p[1];
+            ev.push({ t, type, bg, tod });
+          }
           else if (type === 'add') ev.push({ t, type, id: base + p[0], kind: p[1], x: p[2], y: p[3], o: p[4] });
           else if (type === 'set') ev.push({ t: t + 0.4, type, id: base + p[0], k: p[1], v: p[2], dur: p[3] });
           else if (type === 'move') ev.push({ t: t + 0.4, type, id: base + p[0], x: p[1], y: p[2], dur: p[3], walk: false });
@@ -635,7 +683,7 @@
   }
   function draw(c, W, H, t, job) { drawState(c, W, H, t, stateAt(job.ev, t)); }
   // وصف السيناريو بالعربية لصفحة «فيديو من آية»
-  const KN = { person: 'رجل (ظلّ)', crowd: 'جماعة من الناس (ظلال)', cow: 'بقرة', camel: 'ناقة', elephant: 'فيل', dog: 'كلب', birds: 'طيور', whale: 'حوت', ship: 'سفينة', palm: 'نخلة', tree: 'شجرة', vine: 'كرمة عنب', crop: 'زرع', river: 'نهر', house: 'بيت', palace: 'قصر', cave: 'الكهف', tablet: 'الرقيم', coins: 'دراهم', sun: 'الشمس', moon: 'القمر', cloud: 'سحاب', ironWall: 'زُبَر الحديد', fire: 'نار', pour: 'القِطْر المذاب', straw: 'عصف مأكول', kaaba: 'الكعبة', well: 'بئر', plow: 'محراث', treasure: 'كنوز', gourd: 'شجرة اليقطين', pool: 'عين حمئة', hoopoe: 'الهدهد', throne: 'العرش', scroll: 'الكتاب', trench: 'الأخدود', dam: 'السد', shrub: 'شجر شائك', sunW: 'الشمس تُكوَّر', flower: 'زهرة مضيئة (رمز الموءودة)', beasts: 'الوحوش محشورة' };
+  const KN = { person: 'رجل (ظلّ)', crowd: 'جماعة من الناس (ظلال)', cow: 'بقرة', camel: 'ناقة', elephant: 'فيل', dog: 'كلب', birds: 'طيور', whale: 'حوت', ship: 'سفينة', palm: 'نخلة', tree: 'شجرة', vine: 'كرمة عنب', crop: 'زرع', river: 'نهر', house: 'بيت', palace: 'قصر', cave: 'الكهف', tablet: 'الرقيم', coins: 'دراهم', sun: 'الشمس', moon: 'القمر', cloud: 'سحاب', ironWall: 'زُبَر الحديد', fire: 'نار', pour: 'القِطْر المذاب', straw: 'عصف مأكول', kaaba: 'الكعبة', well: 'بئر', plow: 'محراث', treasure: 'كنوز', gourd: 'شجرة اليقطين', pool: 'عين حمئة', hoopoe: 'الهدهد', throne: 'العرش', scroll: 'الكتاب', trench: 'الأخدود', dam: 'السد', shrub: 'شجر شائك', scale: 'الميزان', abyss: 'الهاوية', sunW: 'الشمس تُكوَّر', flower: 'زهرة مضيئة (رمز الموءودة)', beasts: 'الوحوش محشورة' };
   const BN = { village: 'قرية', field: 'أرض خضراء', garden: 'بستان', desert: 'صحراء', mountains: 'جبال', caveIn: 'داخل الكهف', city: 'مدينة', rockcity: 'بيوت منحوتة في الجبال', sea: 'البحر', under: 'ظلمات البحر', shore: 'شاطئ', gap: 'بين السدّين', mecca: 'وادي مكة', sunsetSpring: 'مغرب الشمس' };
   const FN = { rain: 'مطر', hail: 'بَرَد', lightning: 'برق', glow: 'نور', dark: 'ظلمة', dust: 'غبار', quake: 'زلزلة', sparkle: 'لمعان', questions: 'تساؤل', zzz: 'نوم', years: 'مرور السنين', stones: 'حجارة', cross: 'نفي (ليست هي)', wind: 'ريح', flood: 'سيل', starfall: 'نجوم تتساقط', crack: 'السماء تنشقّ', peel: 'السماء تُكشط', scrolls: 'صحف تتطاير', moths: 'فراش مبثوث', wool: 'جبال كالعهن', waves: 'نفخ في الصور' };
   const TN = { doom: 'سماء مظلمة حمراء', void: 'ظلام', night: 'يحلّ الليل', day: 'نهار', dawn: 'فجر', dusk: 'غروب', dark: 'إظلام', sea: 'نهار' };
