@@ -389,7 +389,7 @@
       vMediaKind = kind; vMediaUrl = url; vOpt.src = kind; store.set('vidOpts', vOpt);
       st(kind === 'video' ? 'اختير الفيديو. يُكتم صوته في الفيديو النهائي، ويُكرَّر إن كان أقصر من التلاوة.' : 'اختيرت الصورة. اضبط التعتيم ولون النص حتى يتضح النص.');
     } catch (e) { URL.revokeObjectURL(url); vOpt.src = 'theme'; st('تعذّر فتح الملف: ' + ((e && e.message) || 'صيغة غير مدعومة')); }
-    mediaUi();
+    mediaUi(); liveSoon(0);
   }
   function vOptsUi() {
     const chip = (k, v, cur, attr) => `<button type="button" class="vchip${k === cur ? ' on' : ''}" ${attr}="${k}">${v}</button>`;
@@ -524,6 +524,7 @@
     $('#vidRec').innerHTML = VERSE_RECITERS.map(([id, n]) => `<option value="${id}"${id === verseEd() ? ' selected' : ''}>${n}</option>`).join('');
     $('#vidOut').innerHTML = ''; $('#vidSave').classList.add('hidden'); $('#vidShare').classList.add('hidden'); $('#vidCover').classList.add('hidden');
     $('#vidSt').textContent = 'اختر الآيات والقارئ والنمط، ثم «معاينة» أو «إنشاء الفيديو».';
+    liveJob = null; liveSoon(60);
     vBlob = null;
   }
   window.openAyahVideo = openVideo;
@@ -778,17 +779,18 @@
     if (vOpt.pal === 'auto') o.pal = d.pal;
     return o;
   }
-  async function prepareJob(st) {
-    if (vOpt.mode !== 'auto' && vOpt.pal !== 'auto') return prepareJob0(st);
-    const key = jobKey(); if (vJob && vJobKey === key) return vJob;
+  async function prepareJob(st, dry) {
+    if (vOpt.mode !== 'auto' && vOpt.pal !== 'auto') return prepareJob0(st, null, dry);
+    const key = jobKey(); if (!dry && vJob && vJobKey === key) return vJob;
     st('المخرج يقرأ الآيات ويختار طريقة العرض…');
     const d = await directFor(vList), saved = vOpt;
     vOpt = Object.assign({}, saved, vOpt.mode === 'auto' ? dirOpts(d) : { pal: d.pal });
     if (vOpt.pal === 'auto') vOpt.pal = d.pal;
-    try { return await prepareJob0(st, key); } finally { vOpt = saved; }
+    try { return await prepareJob0(st, key, dry); } finally { vOpt = saved; }
   }
-  async function prepareJob0(st, key0) {
-    const key = key0 || jobKey(); if (vJob && vJobKey === key) return vJob;
+  // dry: معاينة حيّة سريعة بلا صوت (توقيت تقديري للكلمات) ولا تغيّر الفيديو المجهّز
+  async function prepareJob0(st, key0, dry) {
+    const key = key0 || jobKey(); if (!dry && vJob && vJobKey === key) return vJob;
     const tplMode = TPLM.includes(vOpt.mode) && window.QTpl ? vOpt.mode : null;
     const INTRO = vOpt.hookOn ? 2.4 : 0; // العنوان الافتتاحي قبل التلاوة
     // الخلفية: صورة أو مقطع واحد للفيديو كله، أو خلفية لكل آية (الآية بلا خلفية تأخذ خلفية ما قبلها)
@@ -813,7 +815,7 @@
     const shN = vOpt.shs >= 0 ? +vOpt.shs : (useM && vOpt.shadow ? 14 : 0), shd = shN > 0, shC = vOpt.shs >= 0 ? rgba(/^#[0-9a-f]{6}$/i.test(vOpt.shc || '') ? vOpt.shc : '#000000', 0.9) : null;
     // أعلى الشاشة: آية في أعلى الشاشة، فوقها «سورة … · الآية …» بخط صغير، ويبقى باقي الشاشة للخلفية
     const clean = vOpt.pos === 'top' && mode === 'text' && !scroll;
-    const [, W0, H0] = VAR[vOpt.ar] || VAR.v, qm = QMUL[vOpt.q] || 1, W = Math.round(W0 * qm), H = Math.round(H0 * qm);
+    const [, W0, H0] = VAR[vOpt.ar] || VAR.v, qm = dry ? 1 : QMUL[vOpt.q] || 1, W = Math.round(W0 * qm), H = Math.round(H0 * qm);
     const land = W >= H, u = Math.min(W, H) / 720;
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const x = cv.getContext('2d');
@@ -824,11 +826,14 @@
     const fontOf = (tk, fs) => (tk.fam ? `${fs * MUSH_K}px ${tk.fam}` : FONT(fs));
 
     // ١) الصوت: تجميع الآيات المتتالية من السورة نفسها في مقطع واحد متصل
+    const runs = [];
+    const GAPR = 0.6, segs = [], parts = []; let tcur = 0.35 + INTRO, nDone = 0;
+    if (dry) { // توقيت تقديري: نصف ثانية للكلمة
+      for (const [s, a] of list) { let n = 6; try { n = (await getAyah(s, a)).plain.split(/\s+/).filter(Boolean).length; } catch {} const dur = Math.max(1.5, n * 0.5); segs.push({ k: segs.length, s, a, start: tcur, dur, wt: null }); tcur += dur + GAPR; }
+    } else {
     const sr0 = window.reciteSrc(ed); if (!sr0) throw new Error('اختر قارئاً من القائمة');
     const dac = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 44100 });
-    const runs = [];
     for (const [s, a] of list) { const r = runs[runs.length - 1]; if (r && r.s === s && r.a2 === a - 1) r.a2 = a; else runs.push({ s, a1: a, a2: a }); }
-    const GAPR = 0.6, segs = [], parts = []; let tcur = 0.35 + INTRO, nDone = 0;
     try {
       for (const run of runs) {
         st(`جارٍ تجهيز التلاوة… ${AR(nDone + 1)} من ${AR(list.length)}`);
@@ -846,12 +851,13 @@
         tcur += (to - from) + GAPR;
       }
     } finally { dac.close().catch(() => {}); }
+    }
     tcur -= GAPR;
-    const SR = 44100, hold = 1.6, END = tcur + hold, all = new Float32Array(Math.ceil(END * SR));
+    const SR = 44100, hold = 1.6, END = tcur + hold, all = new Float32Array(dry ? 1 : Math.ceil(END * SR));
     for (const p of parts) all.set(p.pcm.subarray(0, Math.max(0, Math.min(p.pcm.length, all.length - Math.floor(p.at * SR)))), Math.floor(p.at * SR));
     // غلاف الصوت لموجة التلاوة (٣٠ قيمة في الثانية)
     const env = new Float32Array(Math.ceil(END * 30)); let envMax = 1e-6;
-    for (let i = 0; i < env.length; i++) { const a = Math.floor(i * SR / 30), b = Math.min(all.length, a + Math.floor(SR / 30)); let e = 0; for (let j = a; j < b; j += 4) e += all[j] * all[j]; env[i] = Math.sqrt(e / Math.max(1, (b - a) / 4)); envMax = Math.max(envMax, env[i]); }
+    if (!dry) for (let i = 0; i < env.length; i++) { const a = Math.floor(i * SR / 30), b = Math.min(all.length, a + Math.floor(SR / 30)); let e = 0; for (let j = a; j < b; j += 4) e += all[j] * all[j]; env[i] = Math.sqrt(e / Math.max(1, (b - a) / 4)); envMax = Math.max(envMax, env[i]); }
     for (let i = 0; i < env.length; i++) env[i] /= envMax;
 
     // ٢) النصوص: كلمات كل آية (نسخي أو خط المصحف) وتوقيت كل كلمة
@@ -877,7 +883,7 @@
       const last = words[n - 1]; toks.forEach((tk) => { if (tk.num) tk.at = last ? last.at : g.start; });
       toks.forEach((tk) => { tk.k = g.k; });
       g.sub = '';
-      if (subK !== 'none') { try { g.sub = stripH((await tafsirForAyah(subK === 'en' ? 'qe:english_saheeh' : 'qe:arabic_mokhtasar', g.s, g.a)).t); } catch {} }
+      if (subK !== 'none' && !dry) { try { g.sub = stripH((await tafsirForAyah(subK === 'en' ? 'qe:english_saheeh' : 'qe:arabic_mokhtasar', g.s, g.a)).t); } catch {} }
       g.page = mode === 'mushaf' ? await window.qpcAyahPage(g.s, g.a).catch(() => 0) : 0;
     }
     if (qpcPages.size) { st('جارٍ تحميل خط المصحف…'); await Promise.all([...qpcPages].map((p) => window.qpcPageFont(p).catch(() => {}))); }
@@ -1324,14 +1330,16 @@
       const pr = Math.min(1, t / END); x.fillStyle = th.bd; x.fillRect(80 * u, barY, (W - 160 * u) * pr, 4 * u);
     }
     // الهوية: الشعار واسم الصفحة في الزاوية التي اختارها المستخدم
+    let brandRect = null;
     function drawBrand() {
-      if (!brandOn || (!vBrand.name && !logoImg)) return;
+      brandRect = null; if (!brandOn || (!vBrand.name && !logoImg)) return;
       const k = Math.max(0.6, Math.min(1.8, (vBrand.size || 100) / 100)), ls = 64 * u * k, fs = 22 * u * k, m = 56 * u, cr = vBrand.corner || 'bl';
-      const top = cr[0] === 't', side = cr[1]; // l / r / c
-      const y = top ? m + ls / 2 + (FR === 'cinema' ? H * 0.07 : 0) : barY - 26 * u - ls / 2;
+      const top = cr[0] === 't', side = cr === 'free' ? 'f' : cr[1]; // l / r / c / f (مكان حر بالسحب)
+      const y = cr === 'free' ? (vBrand.fy || 0.9) * H : top ? m + ls / 2 + (FR === 'cinema' ? H * 0.07 : 0) : barY - 26 * u - ls / 2;
       x.save(); x.globalAlpha = 0.92; x.font = `600 ${fs}px Plex, sans-serif`; x.textBaseline = 'middle';
       const nm = vBrand.name || '', tw = nm ? x.measureText(nm).width : 0, gap = logoImg && nm ? 10 * u : 0, lw = logoImg ? ls * (logoImg.naturalWidth / Math.max(1, logoImg.naturalHeight)) : 0, tot = lw + gap + tw;
-      let x0 = side === 'l' ? m : side === 'r' ? W - m - tot : cx - tot / 2;
+      let x0 = side === 'l' ? m : side === 'r' ? W - m - tot : side === 'f' ? (vBrand.fx || 0.5) * W - tot / 2 : cx - tot / 2;
+      brandRect = { x0, y0: y - ls / 2 - 8 * u, x1: x0 + tot, y1: y + ls / 2 + 8 * u };
       if (logoImg) { x.shadowBlur = 0; x.drawImage(logoImg, x0, y - ls / 2, lw, ls); x0 += lw + gap; }
       if (nm) { x.fillStyle = th.fg; x.direction = /[\u0600-\u06FF]/.test(nm) ? 'rtl' : 'ltr'; x.textAlign = x.direction === 'rtl' ? 'right' : 'left'; x.fillText(nm, x.direction === 'rtl' ? x0 + tw : x0, y); }
       x.restore(); x.textAlign = 'center'; x.direction = 'rtl';
@@ -1341,7 +1349,10 @@
     const coverT = INTRO ? INTRO * 0.55 : tplMode ? Math.min(END - 0.3, segs[0].start + Math.min(3, segs[0].dur)) : Math.max(0.5, Math.min(END - 0.3, (screens[1] ? screens[1].start : segs[0].start + segs[0].dur) - 0.35));
     const f = list[0], l = list[list.length - 1];
     const name = `${list.length > 1 ? 'آيات' : 'آية'}-${sName(f[0])}-${f[1]}${list.length > 1 ? '-' + (l[0] === f[0] ? '' : sName(l[0]) + '-') + l[1] : ''}`;
-    vJob = { W, H, land, END, SR, all, frame, cv, mv, coverT, name, tpl: TPL, segs, sync: hasAy ? syncMedia : null, vids: ayVids };
+    const job = { W, H, land, END, SR, all, frame, cv, mv, coverT, name, tpl: TPL, segs, sync: hasAy ? syncMedia : null, vids: ayVids, brandRect: () => brandRect, textBand: mode === 'text' && !tplMode && !bottom ? [Math.max(0, G.title - 50 * u), txY1] : null,
+      prevT: INTRO ? INTRO + 0.6 : tplMode ? coverT : Math.max(0.5, Math.min(END - 0.3, (screens[1] ? screens[1].start : segs[0].start + segs[0].dur + 0.4) - 0.2)) };
+    if (dry) return job;
+    vJob = job;
     vJobKey = key;
     return vJob;
   }
@@ -1544,6 +1555,60 @@
   $('#vidBrPos').addEventListener('click', (e) => { const b = e.target.closest('[data-vbp]'); if (!b) return; vBrand.corner = b.dataset.vbp; saveBrand(); brandUi(); });
   $('#vidBrSz').oninput = (e) => { vBrand.size = +e.target.value; $('#vidBrSzV').textContent = AR(vBrand.size); }; $('#vidBrSz').onchange = saveBrand;
   $('#vidPrev').onclick = previewVideo;
+  /* ===== المعاينة الحيّة: صورة صغيرة تتغيّر فوراً مع كل خيار، ويمكن سحب النص أو الشعار عليها ===== */
+  let liveTok = 0, liveTimer = 0, liveJob = null, liveBusy = false, liveAgain = false;
+  function liveSoon(ms) { clearTimeout(liveTimer); liveTimer = setTimeout(livePrev, ms == null ? 180 : ms); }
+  async function livePrev() {
+    const cv = $('#vidLive'); if (!cv || $('#vidOverlay').classList.contains('hidden') || !vList.length) return;
+    if (vPrevStop || vBusy) return; if (liveBusy) { liveAgain = true; return; }
+    liveBusy = true; const tok = ++liveTok;
+    try {
+      const job = await prepareJob(() => {}, true); if (tok !== liveTok) return;
+      liveJob = job; liveDraw();
+      $('#vidLiveSt').textContent = job.textBand || job.brandRect() ? 'اسحب النص أو الشعار لتحريكه' : '';
+    } catch (e) { $('#vidLiveSt').textContent = 'تعذّرت المعاينة: ' + ((e && e.message) || ''); }
+    finally { liveBusy = false; if (liveAgain) { liveAgain = false; liveSoon(0); } }
+  }
+  function liveDraw() {
+    const job = liveJob, cv = $('#vidLive'); if (!job || !cv) return;
+    const Hd = 230, Wd = Math.round(Hd * job.W / job.H), dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (cv.width !== Math.round(Wd * dpr)) { cv.width = Math.round(Wd * dpr); cv.height = Math.round(Hd * dpr); cv.style.width = Wd + 'px'; cv.style.height = Hd + 'px'; }
+    job.frame(job.prevT); const x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height); x.drawImage(job.cv, 0, 0, cv.width, cv.height);
+  }
+  // السحب: الشعار يتحرك بحرية، والنص يرتفع وينخفض
+  let drag = null;
+  const livePt = (e) => { const r = $('#vidLive').getBoundingClientRect(), job = liveJob; return [(e.clientX - r.left) / r.width * job.W, (e.clientY - r.top) / r.height * job.H]; };
+  $('#vidLive').addEventListener('pointerdown', (e) => {
+    if (!liveJob || vBusy) return; const [px, py] = livePt(e), br = liveJob.brandRect(), tb = liveJob.textBand;
+    if (br && px >= br.x0 - 20 && px <= br.x1 + 20 && py >= br.y0 - 20 && py <= br.y1 + 20) drag = { k: 'brand', dx: (br.x0 + br.x1) / 2 - px, dy: (br.y0 + br.y1) / 2 - py };
+    else if (tb && py >= tb[0] && py <= tb[1]) drag = { k: 'text', y0: py, ty0: +vOpt.ty || 0 };
+    else return;
+    e.preventDefault(); $('#vidLive').setPointerCapture(e.pointerId); $('#vidLive').classList.add('drag');
+  });
+  $('#vidLive').addEventListener('pointermove', (e) => {
+    if (!drag || !liveJob) return; const [px, py] = livePt(e);
+    if (drag.k === 'brand') { vBrand.corner = 'free'; vBrand.fx = Math.max(0.05, Math.min(0.95, (px + drag.dx) / liveJob.W)); vBrand.fy = Math.max(0.04, Math.min(0.97, (py + drag.dy) / liveJob.H)); liveDraw(); }
+    else { vOpt.ty = Math.max(-35, Math.min(35, Math.round(drag.ty0 + (py - drag.y0) / liveJob.H * 100))); textCtlUi(); liveSoon(30); }
+  });
+  const dragEnd = () => { if (!drag) return; if (drag.k === 'brand') { saveBrand(); brandUi(); } else store.set('vidOpts', vOpt); drag = null; $('#vidLive').classList.remove('drag'); liveSoon(0); };
+  $('#vidLive').addEventListener('pointerup', dragEnd); $('#vidLive').addEventListener('pointercancel', dragEnd);
+  // أي تغيير في النافذة يحدّث المعاينة
+  ['click', 'input', 'change'].forEach((ev) => $('#vidOverlay').addEventListener(ev, (e) => { if (e.target.closest('#vidLive,#vidPrev,#vidGo,#vidSave,#vidShare,#vidCover,#vidClose')) return; liveSoon(); }));
+  /* ===== «فاجئني»: تصميم جديد متناسق في كل ضغطة ===== */
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  $('#vidRand').onclick = () => {
+    if (vBusy) return;
+    if (vOpt.mode !== 'mushaf') vOpt.mode = 'text';
+    Object.assign(vOpt, {
+      font: pick(['naskh', 'scheh', 'noto', 'lateef']), fx: pick(['word', 'word', 'word', 'line', 'whole']), wa: pick(['rise', 'fade', 'zoom', 'drop', 'type']),
+      tr: pick(['fade', 'slide', 'rise', 'zoom', 'blur']), pos: pick(['top', 'center', 'center']), frame: pick(['classic', 'corners', 'arch', 'minimal', 'glass', 'cinema']),
+      box: pick(['none', 'none', 'band', 'dark', 'glass']), boxo: pick([30, 40, 50, 60]), ty: pick([-8, -4, 0, 0, 4]), lhs: pick([100, 105, 115, 125]),
+      shs: pick([0, 8, 14, 20]), shc: '#000000', gold: Math.random() < 0.25, outline: false, tcol: '',
+      th: pick(Object.keys(VTH)), pat: pick(Object.keys(VPAT)), numc: pick(['auto', 'auto', 'gold', 'same']), fz: pick([95, 100, 105, 110]),
+    });
+    store.set('vidOpts', vOpt); vOptsUi(); mediaUi(); tplUi(); liveSoon(0);
+    toast('تصميم جديد ✨ اضغط مرة أخرى لغيره');
+  };
   $('#vidCover').onclick = saveCover;
   vPick('#vidMode', 'data-vm', 'mode'); vPick('#vidPos', 'data-vpo', 'pos'); vPick('#vidGrp', 'data-vg', 'grp'); vPick('#vidSub', 'data-vsb', 'sub'); vPick('#vidTr', 'data-vtr', 'tr'); vPick('#vidAr', 'data-var', 'ar');
   // القوالب لها خلفيتها وألوانها؛ تُخفى خيارات النص والإطار والخلفية وتظهر أنماط الألوان
