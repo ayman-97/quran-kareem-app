@@ -15,7 +15,7 @@
       .sort((a, b) => (a.s === 'w' ? 0 : 1) - (b.s === 'w' ? 0 : 1) || a.p - b.p);
   }
   function updateBadge() {
-    const n = dueList().length;
+    let n = dueList().length; try { const P = window.HZPlan && window.HZPlan.today(); if (P) n += P.pages.length; } catch {}
     const b = $('#dueBadge'); b.textContent = AR(n); b.classList.toggle('hidden', !n);
     const memo = Object.values(hifz).length;
     $('#hifzMapMeta').textContent = `${AR(memo)} صفحة محفوظة من ٦٠٤`;
@@ -24,8 +24,8 @@
   function setState(p, st) {
     if (!st) { delete hifz[p]; return; }
     const cur = hifz[p];
-    if (st === 'm') { if (!cur || cur.s !== 'm') hifz[p] = { s: 'm', iv: 1, next: addDays(1), n: cur ? cur.n || 0 : 0 }; }
-    else if (st === 'w') hifz[p] = { s: 'w', iv: 1, next: todayS(), n: cur ? cur.n || 0 : 0 };
+    if (st === 'm') { if (!cur || cur.s !== 'm') hifz[p] = { s: 'm', iv: 1, next: addDays(1), n: cur ? cur.n || 0 : 0, e: cur && cur.e || 2.5, d: cur && cur.d || todayS() }; }
+    else if (st === 'w') hifz[p] = { s: 'w', iv: 1, next: todayS(), n: cur ? cur.n || 0 : 0, e: cur && cur.e || 2.5, d: cur && cur.d || todayS() };
   }
   window.hifzTag = (pages) => {
     const tags = pages.filter((p) => hifz[p]).map((p) => hifz[p].s === 'w' ? `⚠ ص ${AR(p)} تحتاج مراجعة` : `🧠 ص ${AR(p)} محفوظة`);
@@ -38,6 +38,7 @@
   function openHifz(k) {
     hifzCur = k;
     $$('#hifzMenu .item').forEach((i) => i.classList.toggle('on', i.dataset.k === k));
+    if (window.HZX && window.HZX[k]) { window.HZX[k](); return; }
     k === 'map' ? renderMap() : renderReview();
   }
   function renderMap() {
@@ -89,38 +90,55 @@
   $('#hifzBody').addEventListener('mouseover', (e) => { if (!dragging) return; const c = e.target.closest('.hc'); if (c) paintCell(c); });
   document.addEventListener('mouseup', () => { if (dragging) { dragging = false; saveHifz(); if (hifzCur === 'map') renderMap(); } });
 
+  /* ورد اليوم على طريقة الحفّاظ: الجديد (من خطتك) + القريب (آخر ما حفظت) + البعيد (ما حان موعده) */
+  const RECENT_N = 20;
+  function recentPages() {
+    return Object.entries(hifz).filter(([, v]) => v.d).sort((a, b) => (b[1].d > a[1].d ? 1 : b[1].d < a[1].d ? -1 : b[0] - a[0])).slice(0, RECENT_N).map(([p]) => +p).sort((a, b) => a - b);
+  }
   function renderReview() {
-    const due = dueList();
+    const recent = recentPages(), recSet = new Set(recent), dueAll = dueList(), due = dueAll.filter((v) => !recSet.has(v.p) || v.s === 'w');
+    const plan = window.HZPlan ? window.HZPlan.today() : null, newP = plan ? plan.pages : [];
+    const doneR = store.get('hifzRecentDone', {}), dR = doneR.d === todayS() ? new Set(doneR.p || []) : new Set();
     const up = [];
     for (let i = 1; i <= 7; i++) { const d = addDays(i); up.push([i, Object.values(hifz).filter((v) => v.next === d).length]); }
-    $('#hifzHead').innerHTML = `<h2>مراجعة اليوم</h2><span class="sub">${due.length ? `${AR(due.length)} صفحة حان وقت مراجعتها` : 'لا توجد صفحات للمراجعة اليوم'}</span>
-      ${due.length ? '<button class="primary" id="revFirst">📖 ابدأ المراجعة في المصحف</button>' : ''}`;
-    if ($('#revFirst')) $('#revFirst').onclick = () => { setPage(due[0].p); showView('mushaf'); };
+    const total = newP.length + recent.filter((p) => !dR.has(p)).length + due.length;
+    $('#hifzHead').innerHTML = `<h2>ورد اليوم</h2><span class="sub">${total ? 'ثلاثة أقسام كما يفعل الحفّاظ: الجديد، ثم القريب، ثم البعيد' : 'لا شيء في ورد اليوم'}</span>`;
     const DAYN = ['غداً', 'بعد يومين'];
+    const pg = (p) => `<b>سورة ${surahOfPage(p)}</b> <span class="muted">ص ${AR(p)}</span>`;
     $('#hifzBody').innerHTML = `
-      <div class="lbl" style="color:var(--muted);font-size:13px">المراجعات القادمة:</div>
-      <div class="upcoming">${up.map(([i, n]) => `<span><b>${AR(n)}</b>${DAYN[i - 1] || 'بعد ' + AR(i) + ' أيام'}</span>`).join('')}</div>
-      ${due.map((v) => `<div class="rev${v.s === 'w' ? ' w' : ''}" data-p="${v.p}"><div class="ti"><b>سورة ${surahOfPage(v.p)}</b>
-        <div>الصفحة ${AR(v.p)} · ${v.s === 'w' ? 'أخطأت فيها سابقاً' : 'الفاصل الحالي ' + AR(v.iv) + ' يوم'} · رُوجعت ${AR(v.n || 0)} مرة</div></div>
-        <button data-act="open">📖 افتح</button><button class="ok" data-act="ok">✓ أتقنتها</button><button class="bad" data-act="bad">✗ أخطأت</button></div>`).join('')
-        || `<div class="empty">${Object.keys(hifz).length ? 'أحسنت، أنهيت مراجعة اليوم.' : 'لم تعلّم أي صفحة محفوظة بعد.<br>افتح «خريطة الحفظ» ولوّن الصفحات التي تحفظها، وسيرتب البرنامج مراجعتها لك.'}</div>`}
-      <p class="stats-note">كلما أتقنت الصفحة طالت المدة قبل مراجعتها التالية (يوم، ٣ أيام، أسبوع، أسبوعان، شهر، شهران، ٤ أشهر). وإذا أخطأت فيها تعود للمراجعة غداً.</p>`;
+      <div class="hz-part"><h3>١. الجديد <small>${plan ? (plan.rest ? 'يوم راحة في خطتك' : `من خطتك: ${AR(newP.length)} ${newP.length === 1 ? 'صفحة' : 'صفحات'}`) : 'لا توجد خطة حفظ'}</small></h3>
+        ${newP.length ? newP.map((p) => `<div class="rev new" data-p="${p}"><div class="ti">${pg(p)}</div><button data-act="sess">🎧 جلسة حفظ</button><button data-act="open">📖 افتح</button><button class="ok" data-act="mem">✓ حفظتها</button></div>`).join('') : plan ? '' : '<button class="primary" data-act="mkplan">ضع خطة حفظ</button>'}</div>
+      <div class="hz-part"><h3>٢. القريب <small>آخر ${AR(recent.length)} صفحة حفظتها: تُقرأ كل يوم حتى تثبت</small></h3>
+        ${recent.length ? `<div class="hz-chips">${recent.map((p) => `<button class="hz-chip${dR.has(p) ? ' done' : ''}" data-rp="${p}" title="${surahOfPage(p)}">${dR.has(p) ? '✓ ' : ''}ص ${AR(p)}</button>`).join('')}</div><p class="stats-note">اضغط على الصفحة بعد قراءتها من حفظك.</p>` : '<div class="empty">لم تحفظ صفحات بعد.</div>'}</div>
+      <div class="hz-part"><h3>٣. البعيد <small>${due.length ? `${AR(due.length)} صفحة حان موعد مراجعتها` : 'لا شيء اليوم'}</small></h3>
+        <div class="upcoming">${up.map(([i, n]) => `<span><b>${AR(n)}</b>${DAYN[i - 1] || 'بعد ' + AR(i) + ' أيام'}</span>`).join('')}</div>
+        ${due.map((v) => `<div class="rev${v.s === 'w' ? ' w' : ''}" data-p="${v.p}"><div class="ti">${pg(v.p)}
+          <div>${v.s === 'w' ? 'أخطأت فيها سابقاً' : 'الفاصل الحالي ' + AR(v.iv) + ' يوم'} · رُوجعت ${AR(v.n || 0)} مرة</div></div>
+          <button data-act="open">📖 افتح</button><button class="ok" data-act="easy">سهلة</button><button class="mid" data-act="hes">فيها تردد</button><button class="bad" data-act="bad">أخطأت</button></div>`).join('')
+          || `<div class="empty">${Object.keys(hifz).length ? 'أحسنت، لا مراجعة بعيدة اليوم.' : 'لوّن الصفحات التي تحفظها في «خريطة الحفظ» لتظهر هنا في موعدها.'}</div>`}
+        <p class="stats-note">بعد مراجعة الصفحة قيّمها: «سهلة» تتباعد مراجعتها كثيراً، و«فيها تردد» تتباعد قليلاً، و«أخطأت» تعود غداً. هكذا يتكيّف الجدول مع حفظك أنت.</p></div>`;
   }
   $('#hifzBody').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-act]'); if (!b) return;
+    const rp = e.target.closest('[data-rp]');
+    if (rp && hifzCur === 'review') { const o = store.get('hifzRecentDone', {}), t = todayS(), L = new Set(o.d === t ? o.p : []), p = +rp.dataset.rp; L.has(p) ? L.delete(p) : L.add(p); store.set('hifzRecentDone', { d: t, p: [...L] }); renderReview(); return; }
+    const b = e.target.closest('[data-act]'); if (!b || hifzCur !== 'review') return;
+    if (b.dataset.act === 'mkplan') { openHifz('plan'); return; }
     const p = +b.closest('.rev').dataset.p, v = hifz[p];
     if (b.dataset.act === 'open') { setPage(p); showView('mushaf'); return; }
-    if (b.dataset.act === 'ok') {
-      const i = INTERVALS.indexOf(v.iv);
-      const iv = v.s === 'w' ? 1 : INTERVALS[Math.min(INTERVALS.length - 1, (i < 0 ? 0 : i + 1))];
-      hifz[p] = { s: 'm', iv, next: addDays(iv), n: (v.n || 0) + 1 };
-      toast(iv === 1 ? 'المراجعة التالية غداً' : `المراجعة التالية بعد ${AR(iv)} ${iv <= 10 ? 'أيام' : 'يوماً'}`);
-    } else {
-      hifz[p] = { s: 'w', iv: 1, next: addDays(1), n: (v.n || 0) + 1 };
-      toast('ستعود هذه الصفحة للمراجعة غداً');
-    }
+    if (b.dataset.act === 'sess') { if (window.HZX && window.HZX.sessionPages) window.HZX.sessionPages([p]); return; }
+    if (b.dataset.act === 'mem') { setState(p, 'm'); saveHifz(); toast('أُضيفت إلى محفوظك، وستظهر في «القريب»'); renderReview(); return; }
+    // التقييم: سهلة / فيها تردد / أخطأت (يتكيّف الفاصل مع سهولة الصفحة عليك)
+    const ef = Math.max(1.3, Math.min(3, v.e || 2.5)), iv0 = Math.max(1, v.iv || 1);
+    let iv, ne, s0 = 'm';
+    if (b.dataset.act === 'easy') { iv = v.s === 'w' ? 2 : Math.max(iv0 + 1, Math.round(iv0 * ef)); ne = ef + 0.12; }
+    else if (b.dataset.act === 'hes') { iv = Math.max(1, Math.round(iv0 * 1.25)); ne = ef - 0.15; }
+    else { iv = 1; ne = ef - 0.25; s0 = 'w'; }
+    iv = Math.min(180, iv);
+    hifz[p] = { s: s0, iv, next: addDays(iv), n: (v.n || 0) + 1, e: Math.max(1.3, Math.min(3, ne)), d: v.d };
+    toast(s0 === 'w' ? 'ستعود هذه الصفحة للمراجعة غداً' : iv === 1 ? 'المراجعة التالية غداً' : `المراجعة التالية بعد ${AR(iv)} ${iv <= 10 ? 'أيام' : 'يوماً'}`);
     saveHifz(); renderReview();
   });
+  window.HZ = { get: () => hifz, save: saveHifz, setState, todayS, addDays, surahOfPage, open: (k) => { showView('hifz'); openHifz(k); }, reload: () => { hifz = store.get('hifz', {}); updateBadge(); } };
 
   /* ---------- surah info card ---------- */
   function openSurahCard(n) {

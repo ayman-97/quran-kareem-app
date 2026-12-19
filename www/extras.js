@@ -521,7 +521,7 @@
     $('#vidAddBox').classList.add('hidden');
     rangesUi();
     vOptsUi(); mediaUi();
-    $('#vidRec').innerHTML = VERSE_RECITERS.map(([id, n]) => `<option value="${id}"${id === verseEd() ? ' selected' : ''}>${n}</option>`).join('');
+    $('#vidRec').innerHTML = recOptions();
     $('#vidOut').innerHTML = ''; $('#vidSave').classList.add('hidden'); $('#vidShare').classList.add('hidden'); $('#vidCover').classList.add('hidden');
     $('#vidSt').textContent = 'اختر الآيات والقارئ والنمط، ثم «معاينة» أو «إنشاء الفيديو».';
     liveJob = null; liveSoon(60);
@@ -710,6 +710,138 @@
   }
   const cutCache = new Map();
   // يعيد صوتاً أحادياً (Float32Array) للفترة [from, to] بالثواني من ملف السورة
+  /* ===== كل قرّاء المصحف في الفيديو =====
+     قرّاء بتوقيت دقيق (Quran.com وmp3quran)، وقرّاؤك المفضلون عبر الإنترنت، والقرّاء على جهازك.
+     ومن ليس له توقيت آيات يُستخرج توقيته تقديرياً من مواضع السكتات في التلاوة ومن طول كل آية */
+  const favList = () => { try { return (typeof favOnline !== 'undefined' && favOnline) || []; } catch { return []; } };
+  const localList = () => { try { return (typeof C !== 'undefined' && C && C.audio && C.audio.reciters) || []; } catch { return []; } };
+  function recDefault() { // القارئ المختار في المصحف إن أمكن
+    const r = String(store.get('reciter', '') || '');
+    if (r.startsWith('v:')) return r.slice(2);
+    if (r.startsWith('o:') && favList().some((m) => 'o:' + m.id === r)) return r;
+    if (r && localList().some((x) => x.id === r)) return 'p:' + r;
+    return verseEd();
+  }
+  function recOptions() {
+    const def = recDefault(), o = (v, n) => `<option value="${escH(v)}"${v === def ? ' selected' : ''}>${escH(n)}</option>`;
+    let h = '<optgroup label="بتوقيت دقيق للآيات">' + VERSE_RECITERS.map(([id, n]) => o(id, n)).join('') + '</optgroup>';
+    const F = favList(); if (F.length) h += '<optgroup label="قرّاؤك المفضلون عبر الإنترنت">' + F.map((m) => o('o:' + m.id, `${m.name} — ${m.moshaf || ''}`)).join('') + '</optgroup>';
+    const L = localList(); if (L.length) h += '<optgroup label="على جهازك">' + L.map((r) => o('p:' + r.id, r.name)).join('') + '</optgroup>';
+    return h;
+  }
+  const recName = (ed) => { const o = [...$('#vidRec').options].find((z) => z.value === ed); return o ? o.textContent.replace(/\s*—.*$/, '') : ''; };
+  const p3 = (n) => String(n).padStart(3, '0');
+  const wholeCache = new Map();
+  async function loadWhole(url, dac) {
+    if (wholeCache.has(url)) return wholeCache.get(url);
+    let buf;
+    if (/^https?:/i.test(url)) {
+      try { const I = await mp3Info(url); if (I.total > 22e6) throw new Error('big'); } catch (e) { if (e.message === 'big') throw new Error('هذه السورة طويلة جداً لتقدير توقيت آياتها عند هذا القارئ؛ اختر قارئاً من «بتوقيت دقيق للآيات»'); }
+      const r = await window.api.fetchBin(url); if (!r || !r.ok) throw new Error('تعذّر تنزيل التلاوة، تأكد من الاتصال بالإنترنت'); buf = u8(r).buffer; }
+    else { const r = await fetch(url); if (!r.ok) throw new Error('تعذّر قراءة ملف التلاوة من جهازك'); buf = await r.arrayBuffer(); }
+    // تُفكّ بمعدل ٢٢ كيلوهرتز لتوفير الذاكرة (يكفي للتلاوة)، ثم يُعاد المعدل عند القص
+    const dc = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 22050 });
+    let ab; try { ab = await dc.decodeAudioData(buf); } finally { dc.close().catch(() => {}); }
+    if (wholeCache.size > 2) wholeCache.delete(wholeCache.keys().next().value);
+    wholeCache.set(url, ab); return ab;
+  }
+  const letters = (t) => String(t || '').replace(/[^\u0621-\u064A]/g, '').length;
+  /* محاذاة الآيات على السكتات: items أطوال الآيات بالحروف، وpres بدائل ما قبل الآية الأولى (استعاذة/بسملة).
+     يختار من السكتات حدوداً تجعل طول كل آية أقرب ما يكون لنسبة حروفها، ويفضّل السكتات الطويلة */
+  function alignAyat(ab, items, pres) {
+    const sr = ab.sampleRate, hop = Math.round(sr / 50), n = Math.floor(ab.length / hop), d0 = ab.getChannelData(0), d1 = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
+    const env = new Float32Array(n);
+    for (let i = 0; i < n; i++) { let e = 0; for (let j = i * hop, J = j + hop; j < J; j += 2) { const v = d1 ? (d0[j] + d1[j]) * 0.5 : d0[j]; e += v * v; } env[i] = Math.sqrt(e / (hop / 2)); }
+    const so = Float32Array.from(env).sort(), q = (p) => so[Math.min(n - 1, Math.floor(p * n))], lo = q(0.08), hi = q(0.7), thr = lo + (hi - lo) * 0.16;
+    let S = 0; while (S < n && env[S] < thr) S++; let E = n - 1; while (E > S && env[E] < thr) E--;
+    const C2 = []; // السكتات: [بدايتها، نهايتها] بالثواني
+    for (let i = S; i <= E; i++) { if (env[i] >= thr) continue; let j = i; while (j <= E && env[j] < thr) j++; if (j - i >= 6) C2.push([i / 50, j / 50]); i = j; }
+    const tS = S / 50, tE = (E + 1) / 50;
+    let best = null;
+    for (const pre of pres) {
+      const segs = pre.concat(items), L = segs.reduce((a, b) => a + b, 0) || 1, rate = (tE - tS) / L, K = segs.length - 1;
+      if (K > C2.length) continue;
+      const exp = segs.map((x) => Math.max(0.6, x * rate)), cum = []; { let c = 0; for (let i = 0; i < K; i++) { c += exp[i]; cum.push(c); } }
+      const cost = (dd, e) => (dd - e) * (dd - e) / (e + 0.8);
+      // dp[i][j]: أفضل كلفة حين يكون الحدّ i عند السكتة j
+      let prev = new Float64Array(C2.length).fill(Infinity), back = [];
+      const win = (i) => { const c = tS + cum[i]; return [c - Math.max(6, cum[i] * 0.45), c + Math.max(6, cum[i] * 0.45)]; };
+      for (let j = 0; j < C2.length; j++) { const [a0, b0] = win(0), m = (C2[j][0] + C2[j][1]) / 2; if (m < a0 || m > b0) continue; prev[j] = cost(C2[j][0] - tS, exp[0]) - 1.5 * (C2[j][1] - C2[j][0]); }
+      back.push(null);
+      for (let i = 1; i < K; i++) {
+        const cur = new Float64Array(C2.length).fill(Infinity), bk = new Int32Array(C2.length).fill(-1), [a0, b0] = win(i);
+        for (let j = i; j < C2.length; j++) {
+          const m = (C2[j][0] + C2[j][1]) / 2; if (m < a0 || m > b0) continue;
+          let bv = Infinity, bj = -1;
+          for (let k = j - 1; k >= 0; k--) { if (prev[k] === Infinity) continue; const dd = C2[j][0] - C2[k][1]; if (dd > exp[i] * 3 + 10) break; const v = prev[k] + cost(dd, exp[i]); if (v < bv) { bv = v; bj = k; } }
+          if (bj >= 0) { cur[j] = bv - 1.5 * (C2[j][1] - C2[j][0]); bk[j] = bj; }
+        }
+        prev = cur; back.push(bk);
+      }
+      let bv = Infinity, bj = -1;
+      if (K === 0) bv = cost(tE - tS, exp[0]);
+      else for (let j = 0; j < C2.length; j++) { if (prev[j] === Infinity) continue; const v = prev[j] + cost(tE - C2[j][1], exp[K]); if (v < bv) { bv = v; bj = j; } }
+      if (bv === Infinity) continue;
+      const bs = []; for (let i = K - 1, j = bj; i >= 0; i--) { bs.unshift(j); j = i > 0 ? back[i][j] : -1; }
+      if (!best || bv < best.v) best = { v: bv, bs, np: pre.length, K };
+    }
+    const out = [];
+    if (!best) { // بلا سكتات كافية: تقسيم بالنسبة وحدها
+      const L = items.reduce((a, b) => a + b, 0) || 1; let c = tS; for (const x of items) { const d = (tE - tS) * x / L; out.push([c, c + d]); c += d; } return out;
+    }
+    const st = [tS].concat(best.bs.map((j) => C2[j][1] - 0.06)), en = best.bs.map((j) => C2[j][0] + 0.1).concat([tE + 0.15]);
+    for (let i = best.np; i < st.length; i++) out.push([Math.max(0, st[i]), Math.min(ab.duration, en[i])]);
+    return out;
+  }
+  const ISTI = letters('أعوذ بالله من الشيطان الرجيم'), BASM = letters('بسم الله الرحمن الرحيم');
+  const alCache = new Map();
+  // توقيت آية واحدة لأي قارئ: { u, from, to, wt, ab, approx }
+  async function ayahTiming(ed, s, a, dac) {
+    if (!/^[op]:/.test(ed)) {
+      const sr0 = window.reciteSrc(ed); if (!sr0) throw new Error('اختر قارئاً من القائمة');
+      const T = await window.surahTimings(sr0, s, true);
+      if (!T.t[a]) throw new Error('توقيت الآيات غير متوفر لهذا القارئ في هذه السورة');
+      return { u: T.u, from: T.t[a][0] / 1000, to: T.t[a][1] / 1000, wt: T.w && T.w[a] && T.w[a].length ? T.w[a] : null, key: T.u };
+    }
+    let url, list, pres;
+    if (ed.startsWith('o:')) {
+      const m = favList().find((z) => 'o:' + z.id === ed); if (!m) throw new Error('القارئ غير موجود');
+      // إن كان لهذا القارئ توقيت دقيق في mp3quran فهو أولى
+      try { const R = (await mqReads()).find((z) => String(z.u).replace(/\/$/, '') === String(m.server).replace(/\/$/, '')); if (R) { const T = await window.surahTimings({ k: 'm', id: R.id }, s); if (T.t[a]) return { u: T.u, from: T.t[a][0] / 1000, to: T.t[a][1] / 1000, wt: null, key: T.u }; } } catch {}
+      if (m.surahs && !m.surahs.includes(s)) throw new Error(`سورة ${C.surahs[s - 1].name} غير متوفرة عند هذا القارئ`);
+      url = m.server + p3(s) + '.mp3'; list = []; for (let k = 1; k <= C.surahs[s - 1].pages.length; k++) list.push([s, k]);
+      pres = s === 1 || s === 9 ? [[], [ISTI]] : [[], [BASM], [ISTI, BASM]];
+    } else {
+      const r = localList().find((z) => 'p:' + z.id === ed); if (!r) throw new Error('القارئ غير موجود');
+      const pg = C.surahs[s - 1].pages[a - 1]; if (!r.pages.includes(pg)) throw new Error(`الصفحة ${AR(pg)} غير موجودة عند هذا القارئ على جهازك`);
+      url = `Audio/${r.id}/${pg}.${r.ext}`; list = [];
+      for (const z of C.surahs) { if (pg < z.start || pg > z.end) continue; z.pages.forEach((q, i) => { if (q === pg) list.push([z.n, i + 1]); }); }
+      pres = [[], [ISTI]];
+    }
+    if (!alCache.has(url)) {
+      const ab = await loadWhole(url, dac);
+      const items = [], keys = [];
+      for (const [s1, a1] of list) {
+        if (a1 === 1 && s1 !== 1 && s1 !== 9 && items.length) { items.push(BASM); keys.push(null); } // بسملة السورة التالية داخل الصفحة
+        let n = 30; try { n = letters(await window.QT.plain(s1, a1)) || 30; } catch {}
+        items.push(n); keys.push(s1 + ':' + a1);
+      }
+      const r = alignAyat(ab, items, pres), t = {}; keys.forEach((k, i) => { if (k && r[i]) t[k] = r[i]; });
+      alCache.set(url, { ab, t });
+    }
+    const A = alCache.get(url), z = A.t[s + ':' + a]; if (!z) throw new Error('تعذّر تحديد موضع الآية في التلاوة');
+    return { u: url, from: z[0], to: z[1], wt: null, ab: A.ab, approx: true, key: url };
+  }
+  function cutBuf(ab, from, to) {
+    const sr = ab.sampleRate, k0 = Math.max(0, Math.round(from * sr)), k1 = Math.min(ab.length, Math.round(to * sr)), m = new Float32Array(Math.max(1, k1 - k0)), nc = ab.numberOfChannels;
+    for (let c = 0; c < nc; c++) { const d = ab.getChannelData(c); for (let i = 0; i < m.length; i++) m[i] += d[k0 + i] / nc; }
+    // إلى ٤٤١٠٠ (معدل الفيديو)
+    const R = 44100 / sr, out = new Float32Array(Math.max(1, Math.floor(m.length * R)));
+    for (let i = 0; i < out.length; i++) { const x = i / R, i0 = Math.floor(x), f = x - i0; out[i] = (m[i0] || 0) * (1 - f) + (m[i0 + 1] || 0) * f; }
+    const sr2 = 44100;
+    const fade = Math.min(out.length >> 2, Math.round(sr2 * 0.02)); for (let i = 0; i < fade; i++) { const g = i / fade; out[i] *= g; out[out.length - 1 - i] *= g; }
+    return out;
+  }
   async function cutAudio(url, from, to, dac) {
     const ck = `${url}|${from}|${to}|${dac.sampleRate}`; if (cutCache.has(ck)) return cutCache.get(ck);
     const I = await mp3Info(url);
@@ -831,22 +963,20 @@
     if (dry) { // توقيت تقديري: نصف ثانية للكلمة
       for (const [s, a] of list) { let n = 6; try { n = (await getAyah(s, a)).plain.split(/\s+/).filter(Boolean).length; } catch {} const dur = Math.max(1.5, n * 0.5); segs.push({ k: segs.length, s, a, start: tcur, dur, wt: null }); tcur += dur + GAPR; }
     } else {
-    const sr0 = window.reciteSrc(ed); if (!sr0) throw new Error('اختر قارئاً من القائمة');
     const dac = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 44100 });
-    for (const [s, a] of list) { const r = runs[runs.length - 1]; if (r && r.s === s && r.a2 === a - 1) r.a2 = a; else runs.push({ s, a1: a, a2: a }); }
     try {
+      // توقيت كل آية، ثم تجميع المتتالي من الملف نفسه في مقطع واحد متصل
+      const info = [];
+      for (const [s, a] of list) { st(`جارٍ تجهيز التلاوة… ${AR(info.length + 1)} من ${AR(list.length)}`); info.push(Object.assign({ s, a }, await ayahTiming(ed, s, a, dac))); }
+      for (const z of info) { const r = runs[runs.length - 1]; if (r && r.key === z.key && r.s === z.s && r.a2 === z.a - 1 && z.from >= r.to - 0.05) { r.a2 = z.a; r.to = z.to; r.items.push(z); } else runs.push({ key: z.key, u: z.u, ab: z.ab, s: z.s, a1: z.a, a2: z.a, from: z.from, to: z.to, items: [z] }); }
       for (const run of runs) {
-        st(`جارٍ تجهيز التلاوة… ${AR(nDone + 1)} من ${AR(list.length)}`);
-        const T = await window.surahTimings(sr0, run.s, true);
-        if (!T.t[run.a1] || !T.t[run.a2]) throw new Error('توقيت الآيات غير متوفر لهذا القارئ في هذه السورة');
-        const from = T.t[run.a1][0] / 1000, to = T.t[run.a2][1] / 1000;
-        const { pcm } = await cutAudio(T.u, from, to, dac);
+        const from = run.from, to = run.to;
+        const pcm = run.ab ? cutBuf(run.ab, from, to) : (await cutAudio(run.u, from, to, dac)).pcm;
         parts.push({ at: tcur, pcm });
-        for (let a = run.a1; a <= run.a2; a++) {
-          const r = T.t[a], start = tcur + (r[0] / 1000 - from), dur = (r[1] - r[0]) / 1000;
-          const wt = T.w && T.w[a] && T.w[a].length ? T.w[a].map(([i, ms]) => [i, tcur + (ms / 1000 - from)]) : null;
-          segs.push({ k: segs.length, s: run.s, a, start, dur, wt });
-          nDone++;
+        for (const z of run.items) {
+          const start = tcur + (z.from - from), dur = z.to - z.from;
+          const wt = z.wt ? z.wt.map(([i, ms]) => [i, tcur + (ms / 1000 - from)]) : null;
+          segs.push({ k: segs.length, s: z.s, a: z.a, start, dur, wt });
         }
         tcur += (to - from) + GAPR;
       }
@@ -888,7 +1018,7 @@
     }
     if (qpcPages.size) { st('جارٍ تحميل خط المصحف…'); await Promise.all([...qpcPages].map((p) => window.qpcPageFont(p).catch(() => {}))); }
     if (subK !== 'none' && !segs.some((g) => g.sub)) st('تعذّر تحميل التفسير أو الترجمة، سيُنشأ الفيديو بدونها…');
-    const reciter = (VERSE_RECITERS.find((z) => z[0] === ed) || [0, ''])[1];
+    const reciter = recName(ed) || (VERSE_RECITERS.find((z) => z[0] === ed) || [0, ''])[1];
     // «تلقائي»: لقطات متتابعة داخل الآية تتبع معناها (مع تعديلات المستخدم على السيناريو)، وإلا مشهد ثابت لكل آية
 
     // ٣) هندسة الشاشة
