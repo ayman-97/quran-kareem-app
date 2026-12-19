@@ -1457,3 +1457,19 @@ body.night #textPages.nocol .qflow .ay,body.night #textPages.nocol .qflow .qge,b
 .tj-z{fill:#14533f;fill-opacity:.25;stroke:#14533f;stroke-width:1.5;cursor:pointer}.tj-z.on{fill:#e0b341;fill-opacity:.9;stroke:#7a5a12;stroke-width:2.5}
 .tj-mkinfo{flex:1;min-width:220px}.tj-letters{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.tj-letters .nr-l{min-width:52px}.tj-letters .nr-l.on{background:#e0b34133;border-color:#e0b341}
 .nr-it.locked{opacity:.55}
+
+.tj-art{width:min(380px,100%);background:#16212b;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.tj-art canvas{display:block;width:100%;aspect-ratio:1/1.02}
+.tj-artbar{display:flex;gap:6px;padding:8px;flex-wrap:wrap;background:rgba(255,255,255,.04)}
+.tj-artbar button{flex:1;min-width:80px;font-size:.85rem;padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.08);color:#e9eef2;border:1px solid rgba(255,255,255,.14)}
+.tj-artbar button.on{background:#e0b341;color:#2a1e00;border-color:#e0b341}
+.tj-leg{display:flex;flex-wrap:wrap;gap:4px 12px;padding:0 10px 10px;font-size:.75rem;color:#c9d3da}
+.tj-leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:5px;vertical-align:-1px}
+.tj-leg i.a{background:#96d7ff}.tj-leg i.p{background:#ffeca0}.tj-leg i.m{background:#ffd65a;box-shadow:0 0 6px #ffd65a}.tj-leg i.n{background:#ffaf50}
+.tj-bigl{display:inline-grid;place-items:center;min-width:1.6em;height:1.6em;margin-inline-end:8px;border-radius:10px;background:#e0b341;color:#2a1e00;font-family:var(--qfont,serif);font-size:1.3em}
+.tj-how{background:var(--card);border-inline-start:3px solid #e0b341;padding:8px 10px;border-radius:8px}
+.tj-mkside{flex:1;min-width:260px}
+.tj-art .tj-artbar button:not(.on){background:rgba(255,255,255,.08)!important;color:#e9eef2!important}
+@media (max-width:720px){.tj-mkbox{display:block}.tj-art{position:sticky;top:0;z-index:3;width:100%;border-radius:0 0 14px 14px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.tj-art canvas{aspect-ratio:auto;height:min(40vh,330px)}.tj-leg{display:none}.tj-artbar{padding:6px}.tj-artbar button{padding:4px 6px}.tj-mkside{margin-top:10px}
+.tj-letters .nr-l{min-height:44px}}

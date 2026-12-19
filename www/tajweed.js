@@ -127,16 +127,6 @@
     { z: 's2', n: 'الشفتان', L: ['ب', 'م', 'و'], d: 'الشفتان معاً: الباء والميم بانطباقهما، والواو غير المدية بانفتاحهما.' },
     { z: 'kh', n: 'الخيشوم', L: ['نّ', 'مّ'], d: 'الخيشوم أعلى الأنف من الداخل، ومنه تخرج الغنة الملازمة للنون والميم.' },
   ];
-  const ZP = { jawf: [175, 185, 62], h1: [118, 262, 9], h2: [124, 238, 9], h3: [132, 214, 9], t1: [158, 168, 9], t2: [190, 152, 9], t3: [205, 175, 9], t4: [222, 158, 9], t5: [232, 162, 8], t6: [240, 168, 8], t7: [246, 182, 8], t8: [252, 172, 8], s1: [262, 196, 8], s2: [272, 186, 9], kh: [214, 104, 12] };
-  function headSvg(z) {
-    const dots = Object.entries(ZP).map(([k, [x, y, r]]) => k === 'jawf' ? `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 0.9}" class="tj-z${k === z ? ' on' : ''}" data-z="${k}" style="fill-opacity:${k === z ? 0.25 : 0.03};stroke-dasharray:${k === z ? 0 : 5}"/>` : `<circle cx="${x}" cy="${y}" r="${r}" class="tj-z${k === z ? ' on' : ''}" data-z="${k}"/>`).join('');
-    return `<svg viewBox="70 40 240 270" class="tj-head" aria-label="رسم توضيحي مبسّط للفم والحلق">
-      <path d="M120 300 C100 250 95 200 110 150 C125 95 175 60 220 70 C245 76 262 92 268 118 L276 140 C280 150 288 156 286 164 C284 170 276 170 274 176 L282 184 C286 190 282 196 276 198 L272 212 C268 226 252 232 236 232 L210 236 C190 240 176 260 170 300 Z" class="tj-skin"/>
-      <path d="M150 120 C175 96 205 92 232 100 C246 104 256 112 262 122" class="tj-line"/>
-      <path d="M132 262 C130 220 140 186 160 168 C190 142 226 140 250 150 C262 156 266 166 260 172 C240 176 214 180 196 188 C176 196 160 214 150 262" class="tj-tongue"/>
-      <path d="M244 150 L250 166 L256 150 M250 198 L255 184 L260 198" class="tj-teeth"/>
-      ${dots}</svg>`;
-  }
   async function makharijExample(letter) { // كلمة من جزء عمّ فيها الحرف ساكناً (أو حرف مد)، لسماع مخرجه
     const ex = await loadEx(); const pool = [];
     for (const k in ex) for (const x of ex[k]) pool.push(x);
@@ -184,17 +174,47 @@
       <div class="hz-row"><button class="primary" data-qles="${L.id}">اختبار الدرس (٥ أسئلة)</button></div>
       ${SRC}`;
   }
+  let art = null, mkL = null, mkSlow = store.get('tjSlow', false), mkLab = store.get('tjLabels', true);
+  const artKey = (z, l) => (z === 'jawf' ? (l === 'ا' ? 'ا' : l + 'م') : l);
+  function animate(z, l) { if (!art || !l) return; art.play(artKey(z, l), mkSlow); }
   async function renderMakharij() {
-    const el = root(), M = MK.find((m) => m.z === mkZ);
-    el.innerHTML = `<button class="nr-back" data-back="1">→ كل الدروس</button><div class="nr-head"><h2>مخارج الحروف</h2><p>اضغط على حرف لترى مخرجه في الرسم وتسمعه في كلمة قرآنية. الرسم توضيحي مبسّط، والمخارج على ما في «المقدمة الجزرية».</p></div>
-      <div class="tj-mkbox">${headSvg(mkZ)}<div class="tj-mkinfo">${M ? `<h3>${M.n}</h3><p>${M.d}</p><div class="tj-exs" id="tjMkEx"></div>` : '<p class="muted">اختر حرفاً من الأسفل.</p>'}</div></div>
-      <div class="tj-letters">${MK.map((m) => m.L.map((l) => `<button class="nr-l${m.z === mkZ ? ' on' : ''}" data-mk="${m.z}" data-ml="${l}"><b>${l}</b></button>`).join('')).join('')}</div>`;
-    if (M) {
-      const box = $('#tjMkEx'), L = M.L.slice(0, 3); let h = '';
-      for (const l of L) { const e = await makharijExample(l); if (e) h += `<button class="tj-ex" data-play="${e.s},${e.a},${e.w},${e.w}"><b>${esc(e.t)}</b><small>${l} · ${sName(e.s)} ${AR(e.a)} 🔊</small></button>`; }
-      if (box && mkZ === M.z) box.innerHTML = h || '<span class="muted">الأمثلة تحتاج اتصالاً بالإنترنت أول مرة.</span>';
-    }
+    const el = root();
+    el.innerHTML = `<button class="nr-back" data-back="1">→ كل الدروس</button><div class="nr-head"><h2>مخارج الحروف</h2><p>اضغط على حرف لترى في الرسم كيف تتحرك أعضاء النطق عنده، ومن أين يخرج الهواء، ثم اسمعه في كلمة قرآنية.</p></div>
+      <div class="tj-mkbox"><div class="tj-art"><canvas id="tjArt"></canvas>
+        <div class="tj-artbar"><button data-mkre="1">↻ أعد الحركة</button><button data-mkslow="1" class="${mkSlow ? 'on' : ''}">🐢 أبطأ</button><button data-mklab="1" class="${mkLab ? 'on' : ''}">الأسماء</button></div>
+        <div class="tj-leg"><span><i class="a"></i>هواء</span><span><i class="p"></i>هواء محبوس ثم ينطلق</span><span><i class="m"></i>موضع المخرج</span><span><i class="n"></i>غنة من الخيشوم</span></div></div>
+        <div class="tj-mkside">${'<div class="tj-letters" id="tjMkLet">' + MK.map((m) => m.L.map((l) => `<button class="nr-l" data-mk="${m.z}" data-ml="${l}"><b>${l}</b></button>`).join('')).join('') + '</div>'}<div class="tj-mkinfo" id="tjMkInfo"></div></div></div>
+      <p class="stats-note">الرسم مقطع جانبي في منتصف الرأس، وأوضاعه تقريبية للتعليم مبنية على تعيين المخارج في «المقدمة الجزرية» وعلم الأصوات؛ والنطق الصحيح يؤخذ بالتلقّي من معلّم.</p>`;
+    art = window.QArtic ? window.QArtic.create($('#tjArt'), { labels: mkLab }) : null;
+    showMk(mkZ, mkL, false);
   }
+  async function showMk(z, l, play) {
+    mkZ = z; mkL = l;
+    const M = MK.find((m) => m.z === z), info = $('#tjMkInfo'); if (!info) return;
+    document.querySelectorAll('#tjMkLet [data-ml]').forEach((b) => b.classList.toggle('on', b.dataset.ml === l && b.dataset.mk === z));
+    info.innerHTML = M ? `<h3>${l ? `<span class="tj-bigl">${l}</span>` : ''}${M.n}</h3><p>${M.d}</p>${l && MKH[artKey(z, l)] ? `<p class="tj-how">${MKH[artKey(z, l)]}</p>` : ''}<div class="tj-exs" id="tjMkEx"></div>` : '<p class="muted">اختر حرفاً.</p>';
+    if (play) animate(z, l);
+    if (!M) return;
+    const box = $('#tjMkEx'), L = l ? [l] : M.L.slice(0, 3); let h = '';
+    for (const x of L) { const e = await makharijExample(x); if (e) h += `<button class="tj-ex" data-play="${e.s},${e.a},${e.w},${e.w}" data-anim="${x}"><b>${esc(e.t)}</b><small>${x} · ${sName(e.s)} ${AR(e.a)} 🔊</small></button>`; }
+    if (box && mkZ === M.z && mkL === l) box.innerHTML = h || '<span class="muted">الأمثلة تحتاج اتصالاً بالإنترنت أول مرة.</span>';
+  }
+  // ماذا يحدث في الرسم لكل حرف (وصف صوتي مختصر)
+  const MKH = {
+    'ا': 'ينفتح الفك وينخفض اللسان، ويمضي الهواء حرّاً حتى ينقطع الصوت.', 'وم': 'تستدير الشفتان ويرتفع أقصى اللسان قليلاً، والهواء يجري بلا حبس.', 'يم': 'يرتفع وسط اللسان نحو الحنك دون أن يلمسه، والهواء يجري بلا حبس.',
+    'ء': 'ينطبق الوتران الصوتيان فيُحبس الهواء ثم ينطلق دفعة واحدة.', 'ه': 'ينفتح ما بين الوترين قليلاً فيخرج الهواء بهمس.',
+    'ع': 'يرجع جذر اللسان نحو جدار الحلق ويضيق المجرى، ويجري الصوت.', 'ح': 'يرجع جذر اللسان نحو جدار الحلق فيضيق المجرى، ويخرج الهواء بحفيف.',
+    'غ': 'يرتفع أقصى اللسان نحو اللهاة ويضيق المجرى دون انطباق.', 'خ': 'يرتفع أقصى اللسان نحو اللهاة ويضيق المجرى دون انطباق، بهمس.',
+    'ق': 'ينطبق أقصى اللسان على ما فوقه عند اللهاة، فيُحبس الهواء ثم ينطلق، ويرتفع أقصى اللسان (تفخيم).', 'ك': 'ينطبق أقصى اللسان على الحنك أمام مخرج القاف قليلاً، ثم ينطلق الهواء.',
+    'ج': 'ينطبق وسط اللسان على الحنك الصلب ثم ينفصل.', 'ش': 'يقترب وسط اللسان من الحنك فيتفشّى الهواء.', 'ي': 'يقترب وسط اللسان من الحنك دون انطباق.',
+    'ض': 'تلتصق حافة اللسان بالأضراس العليا (الخط المنقّط) ويرتفع أقصاه.', 'ل': 'يلتصق طرف اللسان باللثة ويخرج الهواء من جانبيه.',
+    'ن': 'يلتصق طرف اللسان باللثة، وتنخفض اللهاة فيخرج الهواء من الأنف (الغنة).', 'ر': 'يقرع طرف اللسان اللثة قرعاً خفيفاً، ولا يُكرَّر.',
+    'ط': 'يلتصق طرف اللسان بأصول الثنايا العليا ويرتفع أقصاه، ثم ينطلق الهواء.', 'د': 'يلتصق طرف اللسان بأصول الثنايا العليا ثم ينطلق الهواء.', 'ت': 'يلتصق طرف اللسان بأصول الثنايا العليا ثم ينطلق الهواء بهمس.',
+    'ص': 'يقترب طرف اللسان من الثنايا فيخرج الهواء بصفير، مع تفخيم.', 'ز': 'يقترب طرف اللسان من الثنايا فيخرج الهواء بصفير.', 'س': 'يقترب طرف اللسان من الثنايا فيخرج الهواء بصفير وهمس.',
+    'ظ': 'يخرج طرف اللسان إلى أطراف الثنايا العليا، مع تفخيم.', 'ذ': 'يخرج طرف اللسان إلى أطراف الثنايا العليا.', 'ث': 'يخرج طرف اللسان إلى أطراف الثنايا العليا، بهمس.',
+    'ف': 'ترتفع الشفة السفلى إلى أطراف الثنايا العليا ويخرج الهواء بينهما.', 'ب': 'تنطبق الشفتان فيُحبس الهواء ثم تنفتحان.', 'م': 'تنطبق الشفتان، وتنخفض اللهاة فيخرج الهواء من الأنف.',
+    'و': 'تستدير الشفتان دون انطباق.', 'نّ': 'النون المشددة: غنة كاملة بمقدار حركتين، والهواء من الأنف.', 'مّ': 'الميم المشددة: غنة كاملة بمقدار حركتين، والهواء من الأنف.',
+  };
   /* ===== اختبار «ما الحكم؟» ===== */
   async function startQuiz(keys, lessonId) {
     const ex = await loadEx(), Q = [];
@@ -226,11 +246,13 @@
   document.addEventListener('viewshown', (e) => { if (e.detail === 'tajweed') render(); });
   document.addEventListener('click', (e) => {
     if (!e.target.closest('#tjRoot')) return;
-    const pl = e.target.closest('[data-play]'); if (pl) { const [s, a, w1, w2] = pl.dataset.play.split(',').map(Number); playWords(s, a, w1, w2, pl); return; }
+    const pl = e.target.closest('[data-play]'); if (pl) { if (pl.dataset.anim) animate(mkZ, pl.dataset.anim); const [s, a, w1, w2] = pl.dataset.play.split(',').map(Number); playWords(s, a, w1, w2, pl); return; }
     if (e.target.closest('[data-back]')) { if (quiz) { const lid = quiz.lessonId; quiz = null; cur = lid || null; } else { cur = null; mkZ = null; } render(); $('#view-tajweed').scrollTop = 0; return; }
     const l = e.target.closest('[data-l]'); if (l && !l.disabled) { cur = l.dataset.l; render(); $('#view-tajweed').scrollTop = 0; return; }
-    const mk = e.target.closest('[data-mk]'); if (mk) { mkZ = mk.dataset.mk; renderMakharij(); return; }
-    const zz = e.target.closest('[data-z]'); if (zz) { mkZ = zz.dataset.z; renderMakharij(); return; }
+    const mk = e.target.closest('[data-mk]'); if (mk) { showMk(mk.dataset.mk, mk.dataset.ml, true); return; }
+    if (e.target.closest('[data-mkre]')) { animate(mkZ, mkL); return; }
+    if (e.target.closest('[data-mkslow]')) { mkSlow = !mkSlow; store.set('tjSlow', mkSlow); e.target.closest('button').classList.toggle('on', mkSlow); animate(mkZ, mkL); return; }
+    if (e.target.closest('[data-mklab]')) { mkLab = !mkLab; store.set('tjLabels', mkLab); e.target.closest('button').classList.toggle('on', mkLab); if (art) art.setLabels(mkLab); return; }
     const ql = e.target.closest('[data-qles]'); if (ql) { const L = LESSONS.find((x) => x.id === ql.dataset.qles); startQuiz(L.r, L.id); return; }
     if (e.target.closest('[data-qall]')) { const keys = LESSONS.filter((L) => done.includes(L.id)).flatMap((L) => L.r); startQuiz(keys.length ? keys : LESSONS[0].r, null); return; }
     const o = e.target.closest('[data-tqo]'); if (o && quiz && quiz.ans == null) { quiz.ans = o.dataset.tqo; if (quiz.ans === quiz.Q[quiz.i].k) quiz.ok++; drawQuiz(); return; }
