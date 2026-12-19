@@ -6,6 +6,66 @@
   const INTERVALS = [1, 3, 7, 14, 30, 60, 120];
   let hifz = store.get('hifz', {});
   const saveHifz = () => { store.set('hifz', hifz); updateBadge(); };
+  /* سلسلة الأيام: كل يوم فيه حفظ أو مراجعة أو اختبار */
+  function act() { const t = todayS(), L = store.get('hifzAct', []); if (L[L.length - 1] !== t) { L.push(t); store.set('hifzAct', L.slice(-400)); } }
+  function streak() {
+    const L = new Set(store.get('hifzAct', [])); let n = 0; const d = new Date();
+    if (!L.has(ymd(d))) d.setDate(d.getDate() - 1); // لم يبدأ اليوم بعد: تبقى السلسلة حتى آخره
+    while (L.has(ymd(d))) { n++; d.setDate(d.getDate() - 1); }
+    return n;
+  }
+  /* الشهادات: عند اكتمال حفظ سورة أو جزء */
+  const surahDone = (n) => { const z = C.surahs[n - 1]; for (let p = z.start; p <= z.end; p++) if (!hifz[p]) return false; return true; };
+  const juzDone = (j) => { const [a, b] = juzStartEnd(j); for (let p = a; p <= b; p++) if (!hifz[p]) return false; return true; };
+  function checkCerts(silent) {
+    const got = store.get('hifzCerts', []), has = (k, n) => got.some((c) => c.k === k && c.n === n), neu = [];
+    for (let n = 1; n <= 114; n++) if (!has('s', n) && surahDone(n)) neu.push({ k: 's', n, d: todayS() });
+    for (let j = 1; j <= 30; j++) if (!has('j', j) && juzDone(j)) neu.push({ k: 'j', n: j, d: todayS() });
+    if (!neu.length) return;
+    store.set('hifzCerts', got.concat(neu));
+    if (!silent) { const big = neu.find((c) => c.k === 'j') || neu[neu.length - 1]; showCert(big); }
+  }
+  function certCanvas(c, name) {
+    const W = 1400, Hh = 990, cv = document.createElement('canvas'); cv.width = W; cv.height = Hh; const x = cv.getContext('2d');
+    const g = x.createLinearGradient(0, 0, W, Hh); g.addColorStop(0, '#fbf5e6'); g.addColorStop(1, '#f1e4c4'); x.fillStyle = g; x.fillRect(0, 0, W, Hh);
+    x.strokeStyle = '#b8892c'; x.lineWidth = 10; x.strokeRect(40, 40, W - 80, Hh - 80); x.lineWidth = 2; x.strokeRect(62, 62, W - 124, Hh - 124);
+    for (const [cx, cy] of [[62, 62], [W - 62, 62], [62, Hh - 62], [W - 62, Hh - 62]]) { x.save(); x.translate(cx, cy); x.rotate(Math.PI / 4); x.fillStyle = '#b8892c'; x.fillRect(-16, -16, 32, 32); x.fillStyle = '#14533f'; x.fillRect(-8, -8, 16, 16); x.restore(); }
+    x.textAlign = 'center'; x.direction = 'rtl'; x.fillStyle = '#14533f';
+    x.font = '700 78px AmiriQ, serif'; x.fillText('شهادة إتمام حفظ', W / 2, 200);
+    x.fillStyle = '#7a5a12'; x.font = '34px AmiriQ, serif'; x.fillText('بفضل الله وتوفيقه', W / 2, 270);
+    x.fillStyle = '#1b1b1b'; x.font = '700 72px AmiriQ, serif'; x.fillText(name || 'حافظ كتاب الله', W / 2, 390);
+    x.font = '44px AmiriQ, serif'; x.fillStyle = '#333'; x.fillText('أتمّ حفظ', W / 2, 470);
+    x.fillStyle = '#14533f'; x.font = '700 92px AmiriQ, serif'; x.fillText(c.k === 's' ? `سورة ${C.surahs[c.n - 1].name}` : `الجزء ${AR(c.n)}`, W / 2, 590);
+    x.fillStyle = '#7a5a12'; x.font = '40px AmiriQ, serif'; x.fillText('﴿ وَلَقَدْ يَسَّرْنَا ٱلْقُرْءَانَ لِلذِّكْرِ فَهَلْ مِن مُّدَّكِرٍ ﴾', W / 2, 700);
+    x.font = '24px AmiriQ, serif'; x.fillText('[القمر: ١٧]', W / 2, 740);
+    let hij = ''; try { hij = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }).format(parseD(c.d)); } catch {}
+    const gre = parseD(c.d).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' });
+    x.fillStyle = '#333'; x.font = '30px AmiriQ, serif'; x.fillText(`${hij}${hij ? '  —  ' : ''}${gre}`, W / 2, 830);
+    x.fillStyle = '#9a8a6a'; x.font = '22px Plex, sans-serif'; x.fillText('تطبيق القرآن الكريم', W / 2, 900);
+    return cv;
+  }
+  const parseD = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+  async function showCert(c) {
+    await document.fonts.load('40px AmiriQ').catch(() => {});
+    let ov = $('#hzCert'); if (!ov) { ov = document.createElement('div'); ov.id = 'hzCert'; ov.className = 'hz-cert-ov'; document.body.appendChild(ov); }
+    const nm = store.get('hifzName', '');
+    ov.innerHTML = `<div class="hz-cert-box"><h3>🎉 مبارك! أتممت حفظ ${c.k === 's' ? 'سورة ' + C.surahs[c.n - 1].name : 'الجزء ' + AR(c.n)}</h3>
+      <input id="hzCertName" placeholder="اكتب اسمك ليظهر في الشهادة" value="${String(nm).replace(/"/g, '&quot;')}" maxlength="40"><div id="hzCertImg"></div>
+      <div class="hz-row" style="justify-content:center"><button class="primary" id="hzCertSave">حفظ الشهادة صورة</button><button id="hzCertX">إغلاق</button></div></div>`;
+    const draw = () => { const cv = certCanvas(c, $('#hzCertName').value.trim()); cv.style.width = '100%'; cv.style.borderRadius = '10px'; $('#hzCertImg').innerHTML = ''; $('#hzCertImg').appendChild(cv); return cv; };
+    let cv = draw();
+    $('#hzCertName').oninput = () => { store.set('hifzName', $('#hzCertName').value.trim()); cv = draw(); };
+    $('#hzCertX').onclick = () => ov.remove();
+    $('#hzCertSave').onclick = async () => { const nmf = c.k === 's' ? `شهادة-سورة-${C.surahs[c.n - 1].name}.png` : `شهادة-الجزء-${c.n}.png`; const r = await window.api.saveFile({ name: nmf, data: cv.toDataURL('image/png').split(',')[1], mime: 'image/png' }).catch(() => null); if (r && r.ok) toast('حُفظت الشهادة'); };
+  }
+  /* قوة الحفظ لكل صفحة (١ ضعيف … ٥ متين): من التقييمات والفاصل وأخطاء الاختبارات */
+  function strength(p) {
+    const v = hifz[p]; if (!v) return 0;
+    let k = v.s === 'w' ? 1 : v.iv < 3 ? 2 : v.iv < 14 ? 3 : v.iv < 45 ? 4 : 5;
+    if ((v.e || 2.5) < 1.9 && k > 1) k--;
+    const wk = store.get('hifzWeak', {})[p] || 0; if (wk >= 2 && k > 1) k--;
+    return k;
+  }
   const surahOfPage = (p) => (pageSurahs[p] || []).map((n) => C.surahs[n - 1].name).join(' و ');
   const juzStartEnd = (j) => [JUZ[j - 1], j < 30 ? JUZ[j] - 1 : 604];
 
@@ -33,7 +93,7 @@
   };
 
   /* ---------- hifz view ---------- */
-  let hifzCur = 'map', paint = 'm', dragging = false;
+  let hifzCur = 'map', paint = 'm', dragging = false, mapMode = store.get('hifzMapMode', 'state');
   $('#hifzMenu').onclick = (e) => { const it = e.target.closest('.item'); if (it) openHifz(it.dataset.k); };
   function openHifz(k) {
     hifzCur = k;
@@ -59,7 +119,8 @@
       for (let p = a; p <= b; p++) {
         const v = hifz[p];
         const cls = v ? v.s + (v.s === 'm' && v.iv >= 14 ? ' strong' : '') : '';
-        cells += `<div class="hc ${cls}${p === page ? ' cur' : ''}" data-p="${p}" title="الصفحة ${p} — ${surahOfPage(p)}">${AR(p)}</div>`;
+        const sk = mapMode === 'str' && v ? ' str' + strength(p) : '';
+        cells += `<div class="hc ${mapMode === 'str' ? (v ? 'sv' : '') : cls}${sk}${p === page ? ' cur' : ''}" data-p="${p}" title="الصفحة ${p} — ${surahOfPage(p)}${v && mapMode === 'str' ? ' — القوة ' + strength(p) + ' من ٥' : ''}">${AR(p)}</div>`;
       }
       rows += `<div class="hrow"><div class="jl">الجزء ${AR(j)}</div><div class="hcells">${cells}</div></div>`;
     }
@@ -73,9 +134,15 @@
       <div class="bulk">تعليم دفعة واحدة:
         <select id="bkSurah">${sOpts}</select><button id="bkSurahBtn">✅ السورة محفوظة</button>
         <select id="bkJuz">${jOpts}</select><button id="bkJuzBtn">✅ الجزء محفوظ</button></div>
-      <div class="legend"><span><i style="background:var(--line)"></i>غير محفوظة</span><span><i style="background:#3aa37f"></i>محفوظة</span><span><i style="background:#1d6b52"></i>متقنة</span><span><i style="background:#e0b341"></i>تحتاج مراجعة</span></div>
+      <div class="hz-row"><span class="sub">عرض الخريطة:</span><button class="vchip${mapMode === 'state' ? ' on' : ''}" data-mm="state">الحالة</button><button class="vchip${mapMode === 'str' ? ' on' : ''}" data-mm="str">قوة الحفظ</button>
+        <span class="hz-streak">🔥 ${AR(streak())} ${streak() === 1 ? 'يوم' : 'أيام'} متتالية</span></div>
+      ${mapMode === 'str' ? '<div class="legend"><span><i class="str1"></i>ضعيف</span><span><i class="str2"></i>يحتاج تثبيتاً</span><span><i class="str3"></i>متوسط</span><span><i class="str4"></i>جيد</span><span><i class="str5"></i>متين</span></div><p class="stats-note">القوة من تقييماتك في المراجعة، والمدة التي ثبتت فيها الصفحة، وأخطائك في «اختبر نفسك».</p>' : ''}
+      ${(() => { const L = store.get('hifzCerts', []); return L.length ? `<div class="hz-certs"><b>🏅 شهاداتي:</b> ${L.map((c, i) => `<button class="hz-chip" data-cert="${i}">${c.k === 's' ? 'سورة ' + C.surahs[c.n - 1].name : 'الجزء ' + AR(c.n)}</button>`).join('')}</div>` : ''; })()}
+      <div class="legend${mapMode === 'str' ? ' hidden' : ''}"><span><i style="background:var(--line)"></i>غير محفوظة</span><span><i style="background:#3aa37f"></i>محفوظة</span><span><i style="background:#1d6b52"></i>متقنة</span><span><i style="background:#e0b341"></i>تحتاج مراجعة</span></div>
       <div class="hmap">${rows}</div>`;
-    const bulk = (a, b) => { for (let p = a; p <= b; p++) setState(p, 'm'); saveHifz(); renderMap(); toast('تم التعليم كمحفوظ'); };
+    const bulk = (a, b) => { for (let p = a; p <= b; p++) setState(p, 'm'); saveHifz(); checkCerts(true); renderMap(); toast('تم التعليم كمحفوظ'); };
+    $$('#hifzBody [data-mm]').forEach((b) => { b.onclick = () => { mapMode = b.dataset.mm; store.set('hifzMapMode', mapMode); renderMap(); }; });
+    $$('#hifzBody [data-cert]').forEach((b) => { b.onclick = () => showCert(store.get('hifzCerts', [])[+b.dataset.cert]); });
     $('#bkSurahBtn').onclick = () => { const s = C.surahs[$('#bkSurah').value - 1]; bulk(s.start, s.end); };
     $('#bkJuzBtn').onclick = () => { const [a, b] = juzStartEnd(+$('#bkJuz').value); bulk(a, b); };
   }
@@ -88,7 +155,7 @@
   }
   $('#hifzBody').addEventListener('mousedown', (e) => { const c = e.target.closest('.hc'); if (!c) return; e.preventDefault(); dragging = paint !== 'o'; paintCell(c); });
   $('#hifzBody').addEventListener('mouseover', (e) => { if (!dragging) return; const c = e.target.closest('.hc'); if (c) paintCell(c); });
-  document.addEventListener('mouseup', () => { if (dragging) { dragging = false; saveHifz(); if (hifzCur === 'map') renderMap(); } });
+  document.addEventListener('mouseup', () => { if (dragging) { dragging = false; saveHifz(); checkCerts(true); if (hifzCur === 'map') renderMap(); } });
 
   /* ورد اليوم على طريقة الحفّاظ: الجديد (من خطتك) + القريب (آخر ما حفظت) + البعيد (ما حان موعده) */
   const RECENT_N = 20;
@@ -101,15 +168,18 @@
     const doneR = store.get('hifzRecentDone', {}), dR = doneR.d === todayS() ? new Set(doneR.p || []) : new Set();
     const up = [];
     for (let i = 1; i <= 7; i++) { const d = addDays(i); up.push([i, Object.values(hifz).filter((v) => v.next === d).length]); }
-    const total = newP.length + recent.filter((p) => !dR.has(p)).length + due.length;
-    $('#hifzHead').innerHTML = `<h2>ورد اليوم</h2><span class="sub">${total ? 'ثلاثة أقسام كما يفعل الحفّاظ: الجديد، ثم القريب، ثم البعيد' : 'لا شيء في ورد اليوم'}</span>`;
+    const busy = store.get('hifzBusy', {}).d === todayS(), recentV = busy ? recent.slice(-5) : recent;
+    const total = newP.length + recentV.filter((p) => !dR.has(p)).length + due.length;
+    $('#hifzHead').innerHTML = `<h2>ورد اليوم <span class="hz-streak">🔥 ${AR(streak())}</span></h2><span class="sub">${total ? 'ثلاثة أقسام كما يفعل الحفّاظ: الجديد، ثم القريب، ثم البعيد' : 'لا شيء في ورد اليوم'}</span>
+      ${busy ? '<div class="hz-busy">😮‍💨 يوم مشغول: خففنا ورد اليوم إلى الضروري، وانتقل الباقي إلى الأيام القادمة. <button id="hzUnbusy">تراجع</button></div>' : '<button id="hzBusy" class="vchip">😮‍💨 يوم مشغول</button>'}`;
+    if ($('#hzBusy')) $('#hzBusy').onclick = busyDay; if ($('#hzUnbusy')) $('#hzUnbusy').onclick = unBusy;
     const DAYN = ['غداً', 'بعد يومين'];
     const pg = (p) => `<b>سورة ${surahOfPage(p)}</b> <span class="muted">ص ${AR(p)}</span>`;
     $('#hifzBody').innerHTML = `
       <div class="hz-part"><h3>١. الجديد <small>${plan ? (plan.rest ? 'يوم راحة في خطتك' : `من خطتك: ${AR(newP.length)} ${newP.length === 1 ? 'صفحة' : 'صفحات'}`) : 'لا توجد خطة حفظ'}</small></h3>
         ${newP.length ? newP.map((p) => `<div class="rev new" data-p="${p}"><div class="ti">${pg(p)}</div><button data-act="sess">🎧 جلسة حفظ</button><button data-act="open">📖 افتح</button><button class="ok" data-act="mem">✓ حفظتها</button></div>`).join('') : plan ? '' : '<button class="primary" data-act="mkplan">ضع خطة حفظ</button>'}</div>
-      <div class="hz-part"><h3>٢. القريب <small>آخر ${AR(recent.length)} صفحة حفظتها: تُقرأ كل يوم حتى تثبت</small></h3>
-        ${recent.length ? `<div class="hz-chips">${recent.map((p) => `<button class="hz-chip${dR.has(p) ? ' done' : ''}" data-rp="${p}" title="${surahOfPage(p)}">${dR.has(p) ? '✓ ' : ''}ص ${AR(p)}</button>`).join('')}</div><p class="stats-note">اضغط على الصفحة بعد قراءتها من حفظك.</p>` : '<div class="empty">لم تحفظ صفحات بعد.</div>'}</div>
+      <div class="hz-part"><h3>٢. القريب <small>${busy ? `اليوم: آخر ${AR(recentV.length)} صفحات فقط` : `آخر ${AR(recent.length)} صفحة حفظتها: تُقرأ كل يوم حتى تثبت`}</small></h3>
+        ${recentV.length ? `<div class="hz-chips">${recentV.map((p) => `<button class="hz-chip${dR.has(p) ? ' done' : ''}" data-rp="${p}" title="${surahOfPage(p)}">${dR.has(p) ? '✓ ' : ''}ص ${AR(p)}</button>`).join('')}</div><p class="stats-note">اضغط على الصفحة بعد قراءتها من حفظك.</p>` : '<div class="empty">لم تحفظ صفحات بعد.</div>'}</div>
       <div class="hz-part"><h3>٣. البعيد <small>${due.length ? `${AR(due.length)} صفحة حان موعد مراجعتها` : 'لا شيء اليوم'}</small></h3>
         <div class="upcoming">${up.map(([i, n]) => `<span><b>${AR(n)}</b>${DAYN[i - 1] || 'بعد ' + AR(i) + ' أيام'}</span>`).join('')}</div>
         ${due.map((v) => `<div class="rev${v.s === 'w' ? ' w' : ''}" data-p="${v.p}"><div class="ti">${pg(v.p)}
@@ -120,13 +190,13 @@
   }
   $('#hifzBody').addEventListener('click', (e) => {
     const rp = e.target.closest('[data-rp]');
-    if (rp && hifzCur === 'review') { const o = store.get('hifzRecentDone', {}), t = todayS(), L = new Set(o.d === t ? o.p : []), p = +rp.dataset.rp; L.has(p) ? L.delete(p) : L.add(p); store.set('hifzRecentDone', { d: t, p: [...L] }); renderReview(); return; }
+    if (rp && hifzCur === 'review') { act(); const o = store.get('hifzRecentDone', {}), t = todayS(), L = new Set(o.d === t ? o.p : []), p = +rp.dataset.rp; L.has(p) ? L.delete(p) : L.add(p); store.set('hifzRecentDone', { d: t, p: [...L] }); renderReview(); return; }
     const b = e.target.closest('[data-act]'); if (!b || hifzCur !== 'review') return;
     if (b.dataset.act === 'mkplan') { openHifz('plan'); return; }
     const p = +b.closest('.rev').dataset.p, v = hifz[p];
     if (b.dataset.act === 'open') { setPage(p); showView('mushaf'); return; }
     if (b.dataset.act === 'sess') { if (window.HZX && window.HZX.sessionPages) window.HZX.sessionPages([p]); return; }
-    if (b.dataset.act === 'mem') { setState(p, 'm'); saveHifz(); toast('أُضيفت إلى محفوظك، وستظهر في «القريب»'); renderReview(); return; }
+    if (b.dataset.act === 'mem') { setState(p, 'm'); saveHifz(); act(); checkCerts(); toast('أُضيفت إلى محفوظك، وستظهر في «القريب»'); renderReview(); return; }
     // التقييم: سهلة / فيها تردد / أخطأت (يتكيّف الفاصل مع سهولة الصفحة عليك)
     const ef = Math.max(1.3, Math.min(3, v.e || 2.5)), iv0 = Math.max(1, v.iv || 1);
     let iv, ne, s0 = 'm';
@@ -136,9 +206,20 @@
     iv = Math.min(180, iv);
     hifz[p] = { s: s0, iv, next: addDays(iv), n: (v.n || 0) + 1, e: Math.max(1.3, Math.min(3, ne)), d: v.d };
     toast(s0 === 'w' ? 'ستعود هذه الصفحة للمراجعة غداً' : iv === 1 ? 'المراجعة التالية غداً' : `المراجعة التالية بعد ${AR(iv)} ${iv <= 10 ? 'أيام' : 'يوماً'}`);
-    saveHifz(); renderReview();
+    saveHifz(); act(); renderReview();
   });
-  window.HZ = { get: () => hifz, save: saveHifz, setState, todayS, addDays, surahOfPage, open: (k) => { showView('hifz'); openHifz(k); }, reload: () => { hifz = store.get('hifz', {}); updateBadge(); } };
+  // يوم مشغول: يبقى الضروري (ما أخطأت فيه وأشد ثلاث صفحات تأخراً)، ويُؤجَّل باقي البعيد إلى الغد، ولا حفظ جديد اليوم
+  function busyDay() {
+    const recSet = new Set(recentPages()), due = dueList().filter((v) => !recSet.has(v.p) && v.s !== 'w').sort((a, b) => (a.next > b.next ? 1 : -1));
+    const keep = new Set(due.slice(0, 3).map((v) => v.p)), moved = {};
+    for (const v of due) if (!keep.has(v.p)) { moved[v.p] = hifz[v.p].next; hifz[v.p].next = addDays(1); }
+    store.set('hifzBusy', { d: todayS(), moved }); saveHifz(); renderReview(); toast('خففنا ورد اليوم، وستجد الباقي غداً');
+  }
+  function unBusy() {
+    const b = store.get('hifzBusy', {}); for (const [p, nx] of Object.entries(b.moved || {})) if (hifz[p]) hifz[p].next = nx;
+    store.set('hifzBusy', {}); saveHifz(); renderReview();
+  }
+  window.HZ = { act, checkCerts, showCert, busy: () => store.get('hifzBusy', {}).d === todayS(), get: () => hifz, save: saveHifz, setState, todayS, addDays, surahOfPage, open: (k) => { showView('hifz'); openHifz(k); }, reload: () => { hifz = store.get('hifz', {}); updateBadge(); } };
 
   /* ---------- surah info card ---------- */
   function openSurahCard(n) {

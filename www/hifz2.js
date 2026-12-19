@@ -31,7 +31,7 @@
     return { rest, quota, isDay, todayPages, fin, done: P.pages.length - rest.length };
   }
   window.HZPlan = {
-    today() { const P = getPlan(); if (!P) return null; const S = planState(P); return { pages: S.todayPages, rest: !S.isDay && S.rest.length > 0 }; },
+    today() { const P = getPlan(); if (!P) return null; const S = planState(P); if (H.busy && H.busy()) return { pages: [], rest: false, busy: true }; return { pages: S.todayPages, rest: !S.isDay && S.rest.length > 0 }; },
   };
   let planDraft = null;
   function scopePages(D) {
@@ -92,7 +92,7 @@
       const P = getPlan();
       if (b.dataset.pa === 'edit') { planDraft = Object.assign({}, P.draft || {}); renderPlan(); }
       else if (b.dataset.pa === 'del') { if (confirm('حذف خطة الحفظ؟ (لا يُحذف شيء من محفوظك)')) { store.set('hifzPlan', null); planDraft = null; renderPlan(); } }
-      else { const p = +b.closest('[data-p]').dataset.p; if (b.dataset.pa === 'sess') sessionPages([p]); else { H.setState(p, 'm'); H.save(); toast('أحسنت، أُضيفت إلى محفوظك'); renderPlan(); } }
+      else { const p = +b.closest('[data-p]').dataset.p; if (b.dataset.pa === 'sess') sessionPages([p]); else { H.setState(p, 'm'); H.save(); H.act(); H.checkCerts(); toast('أحسنت، أُضيفت إلى محفوظك'); renderPlan(); } }
       return;
     }
     if (!D) return;
@@ -148,7 +148,7 @@
         ثم الربط <select id="ssChain">${[0, 1, 2, 3, 5].map((v) => `<option${v === SS.chain ? ' selected' : ''} value="${v}">${v ? AR(v) + ' مرات' : 'بلا ربط'}</option>`).join('')}</select></div>
       <label class="hz-row"><input type="checkbox" id="ssHide"${SS.hide ? ' checked' : ''}> إخفاء تدريجي: تختفي كلمات أكثر في كل تكرار</label></div>
       <div class="hz-sess" id="ssBox"><div class="hz-ss-st" id="ssSt">اضغط «ابدأ»</div><div class="hz-ss-txt" id="ssTxt"></div>
-        <div class="hz-row hz-ss-ctl"><button id="ssPrev">⏮</button><button class="primary" id="ssPlay">▶ ابدأ</button><button id="ssNext">⏭</button><button id="ssShow">👁 أظهر الكل</button></div>
+        <div class="hz-row hz-ss-ctl"><button id="ssPrev">⏮</button><button class="primary" id="ssPlay">▶ ابدأ</button><button id="ssNext">⏭</button><button id="ssShow">👁 أظهر الكل</button><button id="ssFocus" class="hz-nofocus">🎯 وضع التركيز</button><button id="ssFocusX" class="hz-onfocus">✕ خروج</button></div>
         <div class="hz-row"><button class="ok" id="ssDone">✓ حفظت هذه الآيات</button></div></div>`);
     await loadTexts();
   }
@@ -194,14 +194,15 @@
   $('#hifzBody').addEventListener('click', (e) => {
     if (cur !== 'session' || !sess) return; const b = e.target.closest('button,.hz-hid'); if (!b) return;
     if (b.classList.contains('hz-hid')) { b.classList.add('peek'); setTimeout(() => b.classList.remove('peek'), 1500); return; }
-    if (b.id === 'ssPlay') { if (!sess.steps[sess.si]) { sess.si = 0; sess.rep = 0; sess.k = 0; } sess.playing = !sess.playing; if (sess.playing) playCur(); else { sess.audio.pause(); drawSess(); } }
+    if (b.id === 'ssFocus' || b.id === 'ssFocusX') { const on = b.id === 'ssFocus'; $('#ssBox').classList.toggle('focus', on); try { if (on && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); else if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch {} return; }
+    if (b.id === 'ssPlay') { if (!sess.steps[sess.si]) { sess.si = 0; sess.rep = 0; sess.k = 0; } sess.playing = !sess.playing; if (sess.playing) { H.act(); playCur(); } else { sess.audio.pause(); drawSess(); } }
     else if (b.id === 'ssNext' || b.id === 'ssPrev') { sess.si = Math.max(0, Math.min(sess.steps.length - 1, sess.si + (b.id === 'ssNext' ? 1 : -1))); sess.rep = 0; sess.k = 0; if (sess.playing) playCur(); else drawSess(); }
     else if (b.id === 'ssShow') { sess.show = !sess.show; b.textContent = sess.show ? '🙈 أعد الإخفاء' : '👁 أظهر الكل'; drawSess(); }
     else if (b.id === 'ssDone') {
       const S = sessSel, z = C.surahs[S.s - 1], pg = new Set(); for (let a = S.a1; a <= S.a2; a++) pg.add(z.pages[a - 1]);
       // تُعلَّم الصفحة محفوظة إذا اكتملت آياتها ضمن ما حفظت
       let n = 0; for (const p of pg) { const all = pageAyat(p).every(([s1, a1]) => s1 === S.s && a1 >= S.a1 && a1 <= S.a2) || pageAyat(p).filter(([s1]) => s1 === S.s).every(([, a1]) => a1 >= S.a1 && a1 <= S.a2); if (all) { H.setState(p, 'm'); n++; } }
-      H.save(); toast(n ? `أحسنت! أُضيفت ${AR(n)} ${n === 1 ? 'صفحة' : 'صفحات'} إلى محفوظك` : 'أحسنت! أكمل بقية آيات الصفحة لتُعلَّم محفوظة');
+      H.save(); H.act(); H.checkCerts(); toast(n ? `أحسنت! أُضيفت ${AR(n)} ${n === 1 ? 'صفحة' : 'صفحات'} إلى محفوظك` : 'أحسنت! أكمل بقية آيات الصفحة لتُعلَّم محفوظة');
     }
   });
   $('#hifzBody').addEventListener('change', async (e) => {
@@ -271,7 +272,7 @@
   $('#hifzBody').addEventListener('click', (e) => {
     if (cur !== 'quiz' || !quiz) return; const b = e.target.closest('button'); if (!b) return;
     const z = quiz.Q[quiz.i];
-    if (b.dataset.qo != null && quiz.ans == null) { quiz.ans = +b.dataset.qo; if (z.opts[quiz.ans] === z.good) quiz.ok++; else quiz.wrong.add(z.pg); drawQuiz(); }
+    if (b.dataset.qo != null && quiz.ans == null) { quiz.ans = +b.dataset.qo; const wk = store.get('hifzWeak', {}); if (z.opts[quiz.ans] === z.good) { quiz.ok++; if (wk[z.pg]) wk[z.pg]--; } else { quiz.wrong.add(z.pg); wk[z.pg] = (wk[z.pg] || 0) + 1; } store.set('hifzWeak', wk); if (quiz.i === 0) H.act(); drawQuiz(); }
     else if (b.id === 'qzNext') { quiz.i++; quiz.ans = null; drawQuiz(); }
     else if (b.id === 'qzAgain') renderQuiz();
     else if (b.id === 'qzAdd') { const hz = H.get(); for (const p of quiz.wrong) if (hz[p]) { hz[p].s = 'w'; hz[p].iv = 1; hz[p].next = H.addDays(1); } H.save(); toast('ستظهر هذه الصفحات في مراجعة الغد'); b.disabled = true; }
