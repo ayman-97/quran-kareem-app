@@ -423,8 +423,29 @@
       x.beginPath(); for (let k = 0; k < 16; k++) { const a = -Math.PI / 2 + k * Math.PI / 8, rr = k % 2 ? r * 0.78 : r; x.lineTo(px + Math.cos(a) * rr, py + Math.sin(a) * rr); } x.closePath();
       if (fill) { x.fillStyle = fill; x.fill(); } if (stroke) { x.strokeStyle = stroke; x.lineWidth = 2.5 * u; x.stroke(); }
     }
+    // دائرة الجمل: إن لم تكفِ أسماء الله الحسنى، تدور جمل الآيات حول نجمة والجملة الجارية في الوسط
+    function frameCircleS(t) {
+      bg(t); header(t);
+      const n = sents.length, i = sentAt(t), S = sents[i], ccx = cx, ccy = H * (land ? 0.52 : 0.47), R = Math.min(W, H) * (land ? 0.33 : 0.4);
+      x.strokeStyle = P.gold; x.globalAlpha = 0.45; x.lineWidth = 1.5 * u; x.beginPath(); x.arc(ccx, ccy, R, 0, 7); x.stroke(); x.globalAlpha = 1;
+      const rot = t * 0.04; x.save(); x.translate(ccx, ccy); x.rotate(rot); x.translate(-ccx, -ccy); star8(ccx, ccy, R * 0.86, P.panel, P.gold); star8(ccx, ccy, R * 0.74, null, P.gold); x.restore();
+      // تقدّم الدائرة مع الجمل
+      x.strokeStyle = P.gold; x.lineWidth = 4 * u; x.beginPath(); x.arc(ccx, ccy, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ((i + clamp((t - S.t0) / Math.max(1, (sents[i + 1] ? sents[i + 1].t0 : END) - S.t0))) / n)); x.stroke();
+      sents.forEach((Q, k) => {
+        const a = -Math.PI / 2 + (k / n) * Math.PI * 2, px = ccx + Math.cos(a) * R, py = ccy + Math.sin(a) * R, seen = t >= Q.t0;
+        x.fillStyle = k === i ? P.gold : seen ? P.panel : P.soft.replace(/[\d.]+\)$/, '.25)'); x.beginPath(); x.arc(px, py, (k === i ? 30 : 24) * u, 0, 7); x.fill();
+        x.strokeStyle = P.gold; x.lineWidth = 1.5 * u; x.stroke();
+        x.fillStyle = k === i ? (P.glow ? '#1b1405' : '#fff') : '#fff'; x.font = TXT((k === i ? 30 : 24) * u); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(AR(k + 1), px, py + 2 * u);
+      });
+      const pin = ease(clamp((t - S.t0) / 0.5));
+      x.save(); x.globalAlpha = pin; const bw = R * 1.25;
+      drawPhrase(S.toks, t, { x: ccx - bw / 2, y: ccy - R * 0.5, w: bw, h: R }, { fsMax: 46 * u, fsMin: 24 * u, maxLines: 4, cur: P.gold, past: '#ffffff', fut: '#ffffff', keyTk: names[0] && names[0].tk });
+      x.restore();
+      x.fillStyle = P.earth ? '#fff7e6' : P.muted; x.font = UI(20 * u); x.textAlign = 'center'; x.fillText(`الجملة ${AR(i + 1)} من ${AR(n)}`, cx, ccy + R + 46 * u);
+      footer(t);
+    }
     function frameCircle(t) {
-      if (!names.length) return frameSent(t);
+      if (names.length < 3) return frameCircleS(t);
       bg(t); header(t, hook || 'أسماء الله الحسنى في الآيات');
       const n = names.length; let i = 0; for (let k = 0; k < n; k++) if (t >= names[k].at - 0.2) i = k;
       const N0 = names[i], ccx = cx, ccy = H * (land ? 0.5 : 0.43), R = Math.min(W, H) * (land ? 0.3 : 0.36);
@@ -508,12 +529,27 @@
     }
 
     /* ——— السؤال والجواب: يظهر السؤال كبيراً ثم يأتي الجواب في بطاقة ——— */
-    const QW = ['=هل', '=كيف', '=ماذا', '=متي', '=اين', '=ايان', 'يسالونك', 'يسلونك', 'يستفتونك', '=ارءيت', '=ارءيتم', '=افرءيتم', '=افرءيت', '=اءله', '=ءاله', '=افلا', '=اولم', '=افمن', '=افرايتم', '=ارايتم', '=ارايت', '~ماادراك', '=اانتم', '=اليس'];
+    const QW = ['سالك', 'سالوك', 'سالتهم', 'سالتم', '=هل', '=كيف', '=ماذا', '=متي', '=اين', '=ايان', 'يسالونك', 'يسلونك', 'يستفتونك', '=ارءيت', '=ارءيتم', '=افرءيتم', '=افرءيت', '=اءله', '=ءاله', '=افلا', '=اولم', '=افمن', '=افرايتم', '=ارايتم', '=ارايت', '~ماادراك', '=اانتم', '=اليس'];
     const qa = (() => {
       const isQ = (S) => { const ws = words(S.toks).slice(0, 4).map(nrm), j = ws.join(''); if (S.g.a === 1 && ws[0] === 'الم') return false; return QW.some((k) => (k[0] === '~' ? j.includes(k.slice(1)) : ws.some((w) => hit && hit(w, k)))) || (ws[0] === 'الم' && S.g.a > 1); };
+      // إن جاء الجواب في الجملة نفسها («وإذا سألك عبادي عني فإني قريب»، «يسألونك… قل…») يُفصل عندها
+      const cut = (S) => {
+        const ws = words(S.toks); let k = -1;
+        for (let i = 2; i < ws.length; i++) { const n = nrm(ws[i]); if (n === 'قل' || (n.length > 2 && n[0] === 'ف')) { k = i; break; } }
+        if (k < 0) return [S, null];
+        const ti = S.toks.indexOf(ws[k]);
+        return [{ g: S.g, toks: S.toks.slice(0, ti), t0: S.t0, i: S.i }, { g: S.g, toks: S.toks.slice(ti), t0: ws[k].at - 0.2, i: S.i }];
+      };
       const pairs = []; let p = null;
-      for (const S of sents) { if (isQ(S)) { p = { q: S, a: [] }; pairs.push(p); } else if (p) p.a.push(S); }
-      return pairs.length ? pairs : null;
+      for (const S of sents) { if (isQ(S)) { const [q, a] = cut(S); p = { q, a: a ? [a] : [] }; pairs.push(p); } else if (p) p.a.push(S); }
+      if (pairs.length) return pairs;
+      // لا سؤال في الآيات: أول جملة «مقدّمة» وما بعدها «تتمّة»، حتى يظهر القالب كما اختاره المستخدم
+      if (!sents.length) return null;
+      if (sents.length > 1) return Object.assign([{ q: sents[0], a: sents.slice(1) }], { fake: 1 });
+      const S = sents[0], ws = words(S.toks); if (ws.length < 4) return null;
+      const [q, a] = cut(S); if (a) return Object.assign([{ q, a: [a] }], { fake: 1 });
+      const ti = S.toks.indexOf(ws[Math.ceil(ws.length / 2)]);
+      return Object.assign([{ q: { g: S.g, toks: S.toks.slice(0, ti), t0: S.t0 }, a: [{ g: S.g, toks: S.toks.slice(ti), t0: S.toks[ti].at - 0.2 }] }], { fake: 1 });
     })();
     function frameQA(t) {
       if (!qa) return frameSent(t);
@@ -523,10 +559,10 @@
       x.save(); x.globalAlpha = fin;
       // السؤال
       const qy = H * (land ? 0.18 : 0.17), qh = H * (land ? 0.3 : 0.26);
-      pill(qa.length > 1 ? `السؤال ${AR(i + 1)} من ${AR(qa.length)}` : 'سؤال', cx, qy, P.gold, P.glow ? '#1b1405' : '#fff');
+      pill(qa.fake ? 'تأمّل' : qa.length > 1 ? `السؤال ${AR(i + 1)} من ${AR(qa.length)}` : 'سؤال', cx, qy, P.gold, P.glow ? '#1b1405' : '#fff');
       x.fillStyle = P.panel; x.beginPath(); x.roundRect(W * 0.07, qy + 24 * u, W * 0.86, qh, 26 * u); x.fill();
       x.beginPath(); x.moveTo(cx - 20 * u, qy + 24 * u + qh); x.lineTo(cx + 20 * u, qy + 24 * u + qh); x.lineTo(cx, qy + 24 * u + qh + 26 * u); x.fill();
-      x.fillStyle = P.gold; x.font = TXT(140 * u); x.textAlign = 'center'; x.globalAlpha = fin * 0.15; x.fillText('؟', W * 0.16, qy + 24 * u + qh * 0.55); x.globalAlpha = fin;
+      x.fillStyle = P.gold; x.font = TXT(140 * u); x.textAlign = 'center'; x.globalAlpha = fin * 0.15; if (!qa.fake) x.fillText('؟', W * 0.16, qy + 24 * u + qh * 0.55); x.globalAlpha = fin;
       drawPhrase(Pq.q.toks, t, { x: W * 0.1, y: qy + 34 * u, w: W * 0.8, h: qh - 20 * u }, { fsMax: 52 * u, fsMin: 28 * u, maxLines: 3, cur: P.gold, past: '#ffffff', fut: '#ffffff' });
       // الجواب
       const ay = qy + qh + 80 * u, ah = H * 0.88 - ay;
@@ -534,7 +570,7 @@
         const A0 = Pq.a[0], ain = ease(clamp((t - A0.t0) / 0.5));
         if (ain > 0) {
           let ai = 0; for (let k = 0; k < Pq.a.length; k++) if (t >= Pq.a[k].t0) ai = k;
-          x.globalAlpha = fin * ain; pill('الجواب', cx, ay, P.panel, '#fff'); card(W * 0.07, ay + 24 * u, W * 0.86, ah - 24 * u, true, 22 * u);
+          x.globalAlpha = fin * ain; pill(qa.fake ? 'ثم' : 'الجواب', cx, ay, P.panel, '#fff'); card(W * 0.07, ay + 24 * u, W * 0.86, ah - 24 * u, true, 22 * u);
           drawPhrase(Pq.a[ai].toks, t, { x: W * 0.1, y: ay + 34 * u, w: W * 0.8, h: ah - 44 * u }, { fsMax: 50 * u, fsMin: 26 * u, maxLines: 4, cur: P.gold2, past: P.ink, fut: P.ink });
         }
       }

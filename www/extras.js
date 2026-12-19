@@ -694,6 +694,8 @@
     }
     if (!I.total) I.total = I.audioStart + 1e9;
     I.dur = I.frames ? (I.frames * h.spf) / h.sr : ((I.total - I.audioStart) * 8) / h.br;
+    // ملف موسوم «متغيّر» لكن معدّله الفعلي ثابت (المتوسط يساوي معدّل الإطار): يُعامل ثابتاً فيُقصّ بدقة
+    if (I.vbr && I.frames && r.partial) { const avg = ((I.total - I.audioStart) * 8) / I.dur; if (Math.abs(avg - h.br) / h.br < 0.012) { I.vbr = false; I.cbrTag = true; } }
     mp3Inf.set(url, I); return I;
   }
   function mp3ByteAt(I, t) {
@@ -845,26 +847,24 @@
   async function cutAudio(url, from, to, dac) {
     const ck = `${url}|${from}|${to}|${dac.sampleRate}`; if (cutCache.has(ck)) return cutCache.get(ck);
     const I = await mp3Info(url);
-    let bytes, t0;
-    // متغيّر المعدّل: جدوله تقريبي، فيُنزَّل كاملاً إن لم يكن كبيراً؛ وبلا جدول يُنزَّل كاملاً دائماً تقريباً
-    if (I.whole || I.total < (window.__cutSmall || 6e6) || (I.vbr && I.total < 25e6) || (I.vbr && !I.toc && I.total < 120e6)) {
-      if (!I.whole) { const r = await window.api.fetchRange(url, 0, I.total - 1); if (!r || !r.ok) throw new Error('تعذّر تنزيل التلاوة'); I.whole = u8(r); }
-      bytes = I.whole; t0 = 0;
-    } else {
-      const b0 = Math.max(I.audioStart, Math.floor(mp3ByteAt(I, Math.max(0, from - 1.5)))), b1 = Math.min(I.total - 1, Math.ceil(mp3ByteAt(I, to + 1.5)));
+    let bytes, t0, ab;
+    const BIG = 40e6; // لا يُنزَّل ملف أكبر من هذا كاملاً ولا يُفك كاملاً (سورة البقرة تتجاوز ١٥٠ م.ب، وفكّها يُعلّق التطبيق)
+    const whole = async () => { if (!I.whole) { const r = await window.api.fetchRange(url, 0, I.total - 1); if (!r || !r.ok) throw new Error('تعذّر تنزيل التلاوة'); I.whole = u8(r); } bytes = I.whole; t0 = 0; ab = await dac.decodeAudioData(bytes.slice().buffer); };
+    const part = async (m) => {
+      const b0 = Math.max(I.audioStart, Math.floor(mp3ByteAt(I, Math.max(0, from - m)))), b1 = Math.min(I.total - 1, Math.ceil(mp3ByteAt(I, to + m)));
       const r = await window.api.fetchRange(url, b0, b1); if (!r || !r.ok) throw new Error('تعذّر تنزيل التلاوة، تأكد من الاتصال بالإنترنت');
       const u = u8(r), f = mp3Find(u, 0, I.h); if (!f) throw new Error('تعذّر قراءة ملف التلاوة');
-      bytes = u.subarray(f.i); t0 = mp3TimeAt(I, b0 + f.i);
-    }
-    let ab = await dac.decodeAudioData(bytes.slice().buffer);
-    // تحقّق: هل يغطي الجزء المنزَّل الفترة المطلوبة كاملة؟ وهل طوله يطابق المعدّل الثابت المفترض؟
-    // إن لم يتحقق (ملف متغيّر المعدّل لم يُكتشف) يُنزَّل الملف كاملاً ويُعاد القص، حتى لا ينقطع الصوت
-    if (t0 > 0 || bytes !== I.whole) {
-      const cbrOk = I.vbr || Math.abs(ab.duration - (bytes.length * 8) / I.h.br) < ab.duration * 0.03 + 0.3;
-      if (!cbrOk || t0 > from + 0.05 || t0 + ab.duration < to - 0.05) {
-        I.vbr = true; I.toc = null;
-        if (!I.whole) { const r = await window.api.fetchRange(url, 0, I.total - 1); if (!r || !r.ok) throw new Error('تعذّر تنزيل التلاوة'); I.whole = u8(r); }
-        bytes = I.whole; t0 = 0; ab = await dac.decodeAudioData(bytes.slice().buffer);
+      bytes = u.subarray(f.i); t0 = mp3TimeAt(I, b0 + f.i); ab = await dac.decodeAudioData(bytes.slice().buffer);
+    };
+    // هل يغطي الجزء المنزَّل الفترة كاملة؟ وهل طوله يطابق المعدّل الثابت المفترض؟
+    const good = () => { const cbrOk = I.vbr || Math.abs(ab.duration - (bytes.length * 8) / I.h.br) < ab.duration * 0.03 + 0.3; return cbrOk && t0 <= from + 0.05 && t0 + ab.duration >= to - 0.05; };
+    if (I.whole || I.total < (window.__cutSmall || 6e6) || (I.vbr && I.total < 25e6) || (I.vbr && !I.toc && I.total < BIG)) await whole();
+    else {
+      const m0 = I.vbr ? Math.max(4, I.dur * 0.004) : 1.5;
+      await part(m0);
+      if (!good()) {
+        if (I.total < BIG) { I.vbr = true; I.toc = null; await whole(); }
+        else { await part(m0 * 4 + 6); if (t0 > from + 0.05 || t0 + ab.duration < to - 0.05) throw new Error('تعذّر قصّ هذه الآية من تلاوة السورة الطويلة؛ جرّب قارئاً آخر'); }
       }
     }
     const sr = ab.sampleRate, k0 = Math.max(0, Math.round((from - t0) * sr)), k1 = Math.min(ab.length, Math.round((to - t0) * sr));
@@ -1687,9 +1687,14 @@
   $('#vidPrev').onclick = previewVideo;
   /* ===== المعاينة الحيّة: صورة صغيرة تتغيّر فوراً مع كل خيار، ويمكن سحب النص أو الشعار عليها ===== */
   let liveTok = 0, liveTimer = 0, liveJob = null, liveBusy = false, liveAgain = false;
+  // تصغير المعاينة الحيّة حتى لا تحجب الخيارات (يُحفظ الاختيار)
+  const liveMinOn = () => !!store.get('vidLiveMin', false);
+  function liveMinApply() { const v = document.querySelector('.vlive'), b = $('#vidLiveMin'); if (!v || !b) return; const on = liveMinOn(); v.classList.toggle('min', on); b.textContent = on ? '▾ إظهار المعاينة' : '▴ تصغير المعاينة'; }
+  document.addEventListener('click', (e) => { if (!e.target.closest('#vidLiveMin')) return; store.set('vidLiveMin', !liveMinOn()); liveMinApply(); if (!liveMinOn()) liveSoon(0); });
+  setTimeout(liveMinApply, 0);
   function liveSoon(ms) { clearTimeout(liveTimer); liveTimer = setTimeout(livePrev, ms == null ? 180 : ms); }
   async function livePrev() {
-    const cv = $('#vidLive'); if (!cv || $('#vidOverlay').classList.contains('hidden') || !vList.length) return;
+    const cv = $('#vidLive'); if (!cv || $('#vidOverlay').classList.contains('hidden') || !vList.length || liveMinOn()) return;
     if (vPrevStop || vBusy) return; if (liveBusy) { liveAgain = true; return; }
     liveBusy = true; const tok = ++liveTok;
     try {

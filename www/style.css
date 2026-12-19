@@ -1473,3 +1473,5 @@ body.night #textPages.nocol .qflow .ay,body.night #textPages.nocol .qflow .qge,b
 @media (max-width:720px){.tj-mkbox{display:block}.tj-art{position:sticky;top:0;z-index:3;width:100%;border-radius:0 0 14px 14px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 .tj-art canvas{aspect-ratio:auto;height:min(40vh,330px)}.tj-leg{display:none}.tj-artbar{padding:6px}.tj-artbar button{padding:4px 6px}.tj-mkside{margin-top:10px}
 .tj-letters .nr-l{min-height:44px}}
+
+.vlive.min{position:static;padding:4px}.vlive.min canvas,.vlive.min #vidLiveSt{display:none}.vlive.min .vlive-s{flex-direction:row;align-items:center;flex-wrap:wrap}
