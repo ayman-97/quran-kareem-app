@@ -1744,6 +1744,126 @@
     store.set('vidOpts', vOpt); vOptsUi(); mediaUi(); tplUi(); liveSoon(0);
     toast('تصميم جديد ✨ اضغط مرة أخرى لغيره');
   };
+  /* ===== «صمّم بنفسك»: اقتراحات من معنى الآية، والتطوير بالإعجاب، والوصف بجملة ===== */
+  // «جينات» التصميم: كل تصميم مجموعة اختيارات من خيارات المحرك نفسها
+  const GENE = {
+    th: Object.keys(VTH), pat: Object.keys(VPAT), font: ['naskh', 'scheh', 'noto', 'lateef'], fx: ['word', 'word', 'line', 'whole', 'karaoke'],
+    wa: ['rise', 'fade', 'zoom', 'drop', 'type'], tr: ['fade', 'slide', 'rise', 'zoom', 'blur'], pos: ['center', 'center', 'top', 'bottom'],
+    frame: Object.keys(VFRAME), box: ['none', 'none', 'band', 'dark', 'light', 'glass'], boxo: [30, 40, 50, 60], shs: [0, 8, 14, 20],
+    gold: [false, false, true], fz: [90, 100, 110, 120], lhs: [100, 110, 125], numc: ['auto', 'gold', 'same', 'white'],
+  };
+  const GK = Object.keys(GENE);
+  const genesOf = (o) => { const g = {}; GK.forEach((k) => { g[k] = o[k]; }); return g; };
+  const randGenes = () => { const g = {}; GK.forEach((k) => { g[k] = pick(GENE[k]); }); return fixGenes(g); };
+  // تناسق: الصندوق الفاتح مع خلفية فاتحة لا يُقرأ، والأسفل يحتاج لوحة
+  function fixGenes(g) {
+    const light = ['sand', 'paper', 'sky'].includes(g.th);
+    if (light && g.box === 'light') g.box = 'none';
+    if (light && g.shs > 8) g.shs = 0;
+    if (g.pos === 'bottom' && g.box === 'none') g.box = 'band';
+    if (g.fx === 'karaoke' && g.wa === 'type') g.wa = 'fade';
+    return g;
+  }
+  const mutate = (g, r) => fixGenes(Object.fromEntries(GK.map((k) => [k, Math.random() < r ? pick(GENE[k]) : g[k]])));
+  const cross = (a, b) => fixGenes(Object.fromEntries(GK.map((k) => [k, Math.random() < 0.5 ? a[k] : b[k]])));
+  // تصاميم تناسب موضوع الآيات (الموضوع من محلل المعاني نفسه)
+  const TOPIC = {
+    calm: [{ th: 'green', pat: 'lattice', frame: 'arch', font: 'naskh', wa: 'rise' }, { th: 'paper', pat: 'none', frame: 'corners', font: 'scheh', box: 'none' }],
+    mercy: [{ th: 'dawn', pat: 'stars', frame: 'arch', font: 'scheh', wa: 'fade', fx: 'word' }, { th: 'rose', pat: 'none', frame: 'glass', font: 'naskh', wa: 'fade' }],
+    dua: [{ th: 'dawn', pat: 'sky', frame: 'arch', font: 'scheh', wa: 'fade', fx: 'word', pos: 'center' }, { th: 'night', pat: 'stars', frame: 'minimal', font: 'naskh', wa: 'rise', gold: true }],
+    water: [{ th: 'ocean', pat: 'none', frame: 'glass', box: 'glass', font: 'noto', wa: 'rise' }, { th: 'forest', pat: 'arches', frame: 'corners', font: 'naskh', wa: 'fade' }],
+    green: [{ th: 'forest', pat: 'lattice', frame: 'corners', font: 'naskh', wa: 'rise' }, { th: 'green', pat: 'arches', frame: 'arch', font: 'scheh', wa: 'fade' }],
+    light: [{ th: 'dawn', pat: 'sky', frame: 'minimal', font: 'scheh', wa: 'zoom', gold: true }, { th: 'sunset', pat: 'none', frame: 'glass', font: 'naskh', wa: 'fade' }],
+    night: [{ th: 'night', pat: 'sky', frame: 'minimal', font: 'naskh', wa: 'fade', gold: true }, { th: 'royal', pat: 'stars', frame: 'arch', font: 'scheh', wa: 'rise' }],
+    awe: [{ th: 'gold', pat: 'none', frame: 'cinema', box: 'band', font: 'naskh', fx: 'line', wa: 'zoom', tr: 'zoom' }, { th: 'night', pat: 'none', frame: 'cinema', font: 'noto', fx: 'word', wa: 'drop', shs: 20 }],
+    land: [{ th: 'sand', pat: 'arches', frame: 'mushaf', font: 'naskh', wa: 'rise' }, { th: 'sunset', pat: 'none', frame: 'cinema', font: 'scheh', wa: 'fade' }],
+    holy: [{ th: 'gold', pat: 'lattice', frame: 'mushaf', font: 'naskh', wa: 'fade', gold: true }, { th: 'green', pat: 'stars', frame: 'arch', font: 'scheh', wa: 'rise' }],
+    story: [{ th: 'night', pat: 'none', frame: 'cinema', box: 'dark', font: 'noto', fx: 'line', tr: 'slide' }, { th: 'sand', pat: 'none', frame: 'cinema', box: 'band', pos: 'bottom', font: 'naskh', fx: 'word' }],
+  };
+  const SC2T = { calm: 'calm', rain: 'water', sea: 'water', revive: 'green', garden: 'green', valley: 'green', light: 'light', dawn: 'light', sun: 'light', night: 'night', cosmos: 'night', mountains: 'land', desert: 'land', tur: 'land', storm: 'awe', hereafter: 'awe', kaaba: 'holy', aqsa: 'holy', yusuf: 'story', kahf: 'story', fil: 'story' };
+  const TNAME = { calm: 'السكينة', mercy: 'الرحمة', dua: 'الدعاء', water: 'الماء', green: 'الإحياء والجنات', light: 'النور', night: 'الليل والسماء', awe: 'الإنذار والآخرة', land: 'الأرض والجبال', holy: 'البيت الحرام والمساجد', story: 'القصص' };
+  async function ayahTopics() {
+    const ay = []; for (const [s, a] of vList.slice(0, 12)) { const { plain } = await getAyah(s, a); ay.push({ text: plain, s }); }
+    const all = window.QScenes ? window.QScenes.norm(ay.map((x) => x.text).join(' ')) : '';
+    const out = [];
+    if (/ربنا|دعوه|ادعو|دعان|دعاكم|استغفر|توبوا/.test(all)) out.push('dua');
+    if (/رحم|غفور|رءوف|رووف|تواب|ودود/.test(all)) out.push('mercy');
+    if (window.QScenes) for (const r of window.QScenes.rank(ay)) { if (r.v <= 0) break; const t = SC2T[r.id]; if (t && !out.includes(t)) out.push(t); }
+    if (!out.length) out.push('calm'); if (out.length < 2) out.push(out[0] === 'calm' ? 'night' : 'calm');
+    return out;
+  }
+  let vsTab = null, vsEvo = [], vsLike = new Set(), vsGen = 1, vsSug = [], vsTok = 0;
+  // رسم مصغّر لتصميم: يُبنى الفيديو تجريبياً بلا صوت بهذه الاختيارات ثم تُلتقط لقطة
+  async function thumbOf(g) {
+    const saved = vOpt, sm = vDirMode;
+    vOpt = Object.assign({}, vOpt, g, { mode: 'text', src: vOpt.src === 'image' || vOpt.src === 'video' ? vOpt.src : 'theme' }); vDirMode = 'text';
+    try {
+      const job = await prepareJob(() => {}, true); job.frame(job.prevT);
+      const c = document.createElement('canvas'), h = 200, w = Math.round(h * job.W / job.H); c.width = w; c.height = h; c.getContext('2d').drawImage(job.cv, 0, 0, w, h);
+      return c.toDataURL('image/jpeg', 0.8);
+    } finally { vOpt = saved; vDirMode = sm; }
+  }
+  function applyGenes(g, msg) {
+    if (vBusy) return; Object.assign(vOpt, g); if (vOpt.mode !== 'mushaf') vOpt.mode = 'text'; vDirMode = null;
+    if (vOpt.src !== 'image' && vOpt.src !== 'video') vOpt.src = 'theme';
+    store.set('vidOpts', vOpt); vOptsUi(); mediaUi(); tplUi(); liveSoon(0); if (msg) toast(msg);
+  }
+  const thumbBtn = (i, url, extra) => `<button type="button" class="vs-th${extra || ''}" data-vsi="${i}">${url ? `<img src="${url}" alt="">` : '<i class="vs-sp"></i>'}</button>`;
+  async function fillThumbs(list, tok) { for (let i = 0; i < list.length; i++) { if (tok !== vsTok) return; let u = ''; try { u = await thumbOf(list[i].g || list[i]); } catch { } const b = document.querySelector(`#vsBody [data-vsi="${i}"]`); if (b && tok === vsTok) b.innerHTML = u ? `<img src="${u}" alt="">` : '⚠️'; } }
+  async function vsRender() {
+    const box = $('#vsBody'); document.querySelectorAll('[data-vst]').forEach((b) => b.classList.toggle('on', b.dataset.vst === vsTab));
+    box.classList.toggle('hidden', !vsTab); if (!vsTab) return;
+    const tok = ++vsTok;
+    if (!vList.length) { box.innerHTML = '<p class="muted">اختر الآيات أولاً.</p>'; return; }
+    if (vsTab === 'sug') {
+      box.innerHTML = '<p class="muted">يقرأ البرنامج معنى الآيات…</p>';
+      const tops = await ayahTopics(); if (tok !== vsTok) return;
+      const base = genesOf(vOpt); vsSug = [];
+      tops.slice(0, 2).forEach((t, k) => TOPIC[t].forEach((p, j) => { if (vsSug.length < 3 && (k === 0 || j === 0)) vsSug.push({ t, g: fixGenes(Object.assign(mutate(Object.assign({}, base, { box: 'none', shs: 8, fx: 'word', pos: 'center', fz: 100, lhs: 110, gold: false, numc: 'auto', tr: 'fade' }), 0.15), p)) }); }));
+      box.innerHTML = `<p class="vs-note">الآيات عن <b>${tops.slice(0, 2).map((t) => TNAME[t]).join('</b> و<b>')}</b>، فهذه تصاميم تناسبها. اضغط على أحدها لتطبيقه.</p><div class="vs-grid">${vsSug.map((x, i) => `<div class="vs-cell">${thumbBtn(i)}<small>${TNAME[x.t]}</small></div>`).join('')}</div><button type="button" class="vchip" data-vsmore="1">↻ اقتراحات أخرى</button>`;
+      fillThumbs(vsSug, tok);
+    } else if (vsTab === 'evo') {
+      if (!vsEvo.length) { vsEvo = [genesOf(vOpt)]; while (vsEvo.length < 6) vsEvo.push(randGenes()); vsGen = 1; vsLike = new Set(); }
+      box.innerHTML = `<p class="vs-note">الجيل <b>${AR(vsGen)}</b>: اضغط على ما يعجبك (واحد أو أكثر) فيُعلَّم بـ❤، ثم اضغط «طوّر» فتظهر تصاميم قريبة منه وممزوجة بينه. وزر «طبّق» يستعمل التصميم في الفيديو.</p>
+        <div class="vs-grid six">${vsEvo.map((g, i) => `<div class="vs-cell">${thumbBtn(i, '', vsLike.has(i) ? ' liked' : '')}<span class="vs-acts"><button type="button" data-vslike="${i}" class="${vsLike.has(i) ? 'on' : ''}">${vsLike.has(i) ? '❤' : '♡'}</button><button type="button" data-vsuse="${i}">طبّق</button></span></div>`).join('')}</div>
+        <div class="vchips"><button type="button" class="vchip on" data-vsevo="1">🧬 طوّر</button><button type="button" class="vchip" data-vsreset="1">ابدأ من جديد</button></div>`;
+      fillThumbs(vsEvo, tok);
+    } else if (vsTab === 'sen') {
+      const sel = (k, M, lab) => `<select data-vsk="${k}" aria-label="${lab}">${Object.entries(M).map(([v, n]) => `<option value="${v}"${String(vOpt[k]) === String(v) ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
+      const TH = Object.fromEntries(Object.entries(VTH).map(([k, t]) => [k, t.n])), FZ = { 90: 'صغير', 100: 'متوسط', 110: 'كبير', 120: 'كبير جداً' };
+      const BX = { none: 'بلا خلفية للنص', band: 'شريط عرضي', dark: 'صندوق داكن', light: 'صندوق فاتح', glass: 'صندوق زجاجي' }, PS = { top: 'أعلى الشاشة', center: 'وسط الشاشة', bottom: 'أسفل الشاشة' };
+      const FX = { word: 'كلمةً كلمة', line: 'سطراً سطراً', karaoke: 'ملوَّناً مع التلاوة', whole: 'آيةً كاملة', scroll: 'شريطاً متحركاً' }, WA = Object.assign({}, VWA);
+      if (!FZ[vOpt.fz]) FZ[vOpt.fz] = AR(vOpt.fz) + '٪';
+      box.innerHTML = `<p class="vs-sen">خلفية ${sel('th', TH, 'لون الخلفية')} بزخرفة ${sel('pat', VPAT, 'الزخرفة')}،
+        والنص بخط ${sel('font', VFONT, 'الخط')} وحجم ${sel('fz', FZ, 'الحجم')}${vOpt.gold ? ' ذهبي' : ''}،
+        يظهر ${sel('fx', FX, 'طريقة الظهور')} ${vOpt.fx === 'word' ? 'بحركة ' + sel('wa', WA, 'حركة الكلمة') : ''} في ${sel('pos', PS, 'الموضع')}،
+        داخل ${sel('frame', VFRAME, 'الإطار')} مع ${sel('box', BX, 'خلفية النص')}،
+        وبين الشاشات ${sel('tr', VTR, 'الانتقال')}.</p>
+        <label class="vs-chk"><input type="checkbox" data-vsgold="1"${vOpt.gold ? ' checked' : ''}> نص ذهبي</label>`;
+    }
+  }
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-vst]'); if (t) { vsTab = vsTab === t.dataset.vst ? null : t.dataset.vst; vsRender(); return; }
+    if (!e.target.closest('#vsBody')) return;
+    if (e.target.closest('[data-vsmore]')) { vsRender(); return; }
+    const lk = e.target.closest('[data-vslike]'); if (lk) { const i = +lk.dataset.vslike; vsLike.has(i) ? vsLike.delete(i) : vsLike.add(i); lk.classList.toggle('on', vsLike.has(i)); lk.textContent = vsLike.has(i) ? '❤' : '♡'; lk.closest('.vs-cell').querySelector('.vs-th').classList.toggle('liked', vsLike.has(i)); return; }
+    const us = e.target.closest('[data-vsuse]'); if (us) { applyGenes(vsEvo[+us.dataset.vsuse], 'طُبّق التصميم ✨'); return; }
+    if (e.target.closest('[data-vsreset]')) { vsEvo = []; vsRender(); return; }
+    if (e.target.closest('[data-vsevo]')) {
+      const par = [...vsLike].map((i) => vsEvo[i]);
+      if (!par.length) { toast('ضع ❤ على تصميم واحد على الأقل'); return; }
+      const nx = par.slice(0, 2).map((g) => mutate(g, 0.12)); // يبقى أفضلها تقريباً
+      while (nx.length < 6) nx.push(par.length > 1 && Math.random() < 0.6 ? mutate(cross(pick(par), pick(par)), 0.15) : mutate(pick(par), 0.3));
+      vsEvo = nx; vsLike = new Set(); vsGen++; vsRender(); return;
+    }
+    const th = e.target.closest('[data-vsi]'); if (th) { const i = +th.dataset.vsi; if (vsTab === 'sug' && vsSug[i]) applyGenes(vsSug[i].g, `طُبّق تصميم «${TNAME[vsSug[i].t]}»`); else if (vsTab === 'evo' && vsEvo[i]) { const b = th.parentNode.querySelector('[data-vslike]'); if (b) b.click(); } }
+  });
+  document.addEventListener('change', (e) => {
+    const s = e.target.closest('#vsBody [data-vsk]'); if (s) { const k = s.dataset.vsk, v = s.value; vOpt[k] = typeof GENE[k][0] === 'number' ? +v : v; applyGenes(fixGenes(genesOf(vOpt))); if (k === 'fx' || k === 'box' || k === 'pos') vsRender(); return; }
+    const g = e.target.closest('#vsBody [data-vsgold]'); if (g) { vOpt.gold = g.checked; applyGenes(genesOf(vOpt)); vsRender(); }
+  });
+  // الجملة تبقى مطابقة لأي تغيير من الأزرار الأخرى
+  $('#vidOverlay').addEventListener('click', (e) => { if (vsTab === 'sen' && !e.target.closest('#vsBody,[data-vst]') && e.target.closest('.vchip,.vsw')) setTimeout(vsRender, 0); });
   $('#vidCover').onclick = saveCover;
   vPick('#vidMode', 'data-vm', 'mode'); vPick('#vidPos', 'data-vpo', 'pos'); vPick('#vidGrp', 'data-vg', 'grp'); vPick('#vidSub', 'data-vsb', 'sub'); vPick('#vidTr', 'data-vtr', 'tr'); vPick('#vidAr', 'data-var', 'ar');
   // القوالب لها خلفيتها وألوانها؛ تُخفى خيارات النص والإطار والخلفية وتظهر أنماط الألوان
