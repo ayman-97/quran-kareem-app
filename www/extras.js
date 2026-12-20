@@ -257,7 +257,8 @@
   const VSUB = { none: 'بلا', tafsir: 'تفسير مختصر', en: 'ترجمة إنجليزية' };
   const VTR = { fade: 'تلاشٍ', slide: 'انزلاق', rise: 'صعود', zoom: 'تكبير', blur: 'تمويه', none: 'بلا' };
   const VAR = { v: ['طولي ٩:١٦', 720, 1280], sq: ['مربع', 720, 720], h: ['عرضي ١٦:٩', 1280, 720] };
-  let vOpt = Object.assign({ th: 'green', pat: 'lattice', fx: 'word', src: 'theme', dim: 35, dc: 'black', tc: 'auto', grad: true, shadow: true, blur: false, mode: 'text', pos: 'center', grp: 'auto', sub: 'none', tr: 'fade', ar: 'v', fz: 100, font: 'naskh', gold: false, outline: false, box: 'none', frame: 'classic', scene: 'auto', smot: 'mid', slink: 'full', pal: 'auto', hookOn: false, hook: '', occ: true, sdim: true, smorph: true, numc: 'auto', wave: 'none', sig: '', q: '720', wa: 'rise', tcol: '', shs: -1, shc: '#000000', boxo: 45, ty: 0, lhs: 100, brandOn: true }, store.get('vidOpts', {}));
+  const VDEF = { th: 'green', pat: 'lattice', fx: 'word', src: 'theme', dim: 35, dc: 'black', tc: 'auto', grad: true, shadow: true, blur: false, mode: 'text', pos: 'center', grp: 'auto', sub: 'none', tr: 'fade', ar: 'v', fz: 100, font: 'naskh', gold: false, outline: false, box: 'none', frame: 'classic', scene: 'auto', smot: 'mid', slink: 'full', pal: 'auto', hookOn: false, hook: '', occ: true, sdim: true, smorph: true, numc: 'auto', wave: 'none', sig: '', q: '720', wa: 'rise', tcol: '', shs: -1, shc: '#000000', boxo: 45, ty: 0, lhs: 100, brandOn: true };
+  let vOpt = Object.assign({}, VDEF, store.get('vidOpts', {}));
   // أُزيلت الرسوم المتحركة والمشاهد المرسومة: من كان يستعملها يعود إلى القالب والمخرج
   if (vOpt.src === 'scene' || vOpt.src === 'cartoon') vOpt.src = 'theme';
   if (vOpt.mode === 'cartoon' || vOpt.mode === 'scene') vOpt.mode = 'auto';
@@ -386,7 +387,7 @@
         let L = 0, n = 0; for (const f of [0.1, 0.35, 0.6, 0.85]) { await seek(v.duration * f || 0); L += lumOf(v); n++; }
         await seek(0); vMedia = v; vMediaLum = L / n;
       }
-      vMediaKind = kind; vMediaUrl = url; vOpt.src = kind; store.set('vidOpts', vOpt);
+      vMediaKind = kind; vMediaUrl = url; vOpt.src = kind; if (TPLM.includes(vOpt.mode)) vOpt.mode = 'auto'; if (TPLM.includes(vDirMode)) vDirMode = 'text'; store.set('vidOpts', vOpt); dirHintKey = ''; if (vOpt.mode === 'auto') dirHint();
       st(kind === 'video' ? 'اختير الفيديو. يُكتم صوته في الفيديو النهائي، ويُكرَّر إن كان أقصر من التلاوة.' : 'اختيرت الصورة. اضبط التعتيم ولون النص حتى يتضح النص.');
     } catch (e) { URL.revokeObjectURL(url); vOpt.src = 'theme'; st('تعذّر فتح الملف: ' + ((e && e.message) || 'صيغة غير مدعومة')); }
     mediaUi(); liveSoon(0);
@@ -906,7 +907,9 @@
   }
   // إعدادات المخرج تُطبَّق مؤقتاً على هذا الفيديو دون تغيير إعدادات المستخدم المحفوظة
   function dirOpts(d, force) {
-    const m = force || vDirMode || d.mode, o = {};
+    // صورة أو فيديو من الجهاز: القوالب لها خلفياتها، فيُعرض النص فوق خلفية المستخدم
+    const med = (vOpt.src === 'image' || vOpt.src === 'video') && vMedia;
+    const m = force || (med && (!vDirMode || TPLM.includes(vDirMode)) ? 'text' : vDirMode || d.mode), o = {};
     o.mode = m;
     if (vOpt.pal === 'auto') o.pal = d.pal;
     return o;
@@ -1431,7 +1434,7 @@
       if (hasAy) drawAyBg(t);
       else if (useM) { x.fillStyle = '#000'; x.fillRect(0, 0, W, H); drawCover(x, vMedia, W, H, vOpt.blur); drawDim(x, W, H); }
       if (useM && clean) { const gg = x.createLinearGradient(0, 0, 0, G.bot + 90 * u); gg.addColorStop(0, 'rgba(8,6,16,.55)'); gg.addColorStop(0.7, 'rgba(8,6,16,.25)'); gg.addColorStop(1, 'rgba(8,6,16,0)'); x.fillStyle = gg; x.fillRect(0, 0, W, G.bot + 90 * u); }
-      else {
+      if (!useM) {
         const gr = x.createLinearGradient(0, 0, 0, H); th.g.forEach((c, i) => gr.addColorStop(i / (th.g.length - 1), c));
         x.fillStyle = gr; x.fillRect(0, 0, W, H);
         drawPattern(x, W, H, th, pat, t);
@@ -1864,15 +1867,33 @@
   });
   // الجملة تبقى مطابقة لأي تغيير من الأزرار الأخرى
   $('#vidOverlay').addEventListener('click', (e) => { if (vsTab === 'sen' && !e.target.closest('#vsBody,[data-vst]') && e.target.closest('.vchip,.vsw')) setTimeout(vsRender, 0); });
+  /* ===== إعادة كل إعدادات الفيديو إلى الافتراضي (ضغطتان للتأكيد) ===== */
+  let rstT = 0;
+  $('#vidReset').onclick = () => {
+    if (vBusy) return; const b = $('#vidReset');
+    if (!b.classList.contains('arm')) { b.classList.add('arm'); b.textContent = 'اضغط مرة أخرى للتأكيد'; clearTimeout(rstT); rstT = setTimeout(() => { b.classList.remove('arm'); b.textContent = '↺ الإعدادات الافتراضية'; }, 3500); return; }
+    clearTimeout(rstT); b.classList.remove('arm'); b.textContent = '↺ الإعدادات الافتراضية';
+    const keepSig = vOpt.sig;
+    vOpt = Object.assign({}, VDEF, { mode: 'auto', pal: 'auto', dir1: true, sig: keepSig });
+    store.set('vidOpts', vOpt);
+    // الهوية: يبقى الاسم والشعار، وتعود ألوانها وموضعها وحجمها
+    Object.assign(vBrand, { col: false, fg: '#fff8e6', ac: '#f1d98b', corner: 'bl', size: 100 }); delete vBrand.fx; delete vBrand.fy; saveBrand();
+    clearMedia(); vDirMode = null; vShotOv = {}; dirHintKey = '';
+    vsTab = null; vsEvo = []; vsLike = new Set(); vsGen = 1;
+    store.set('vidLiveMin', false); liveMinApply();
+    const r = $('#vidRec'), d = recDefault(); if (r && d && [...r.options].some((o) => o.value === d)) r.value = d;
+    vOptsUi(); mediaUi(); tplUi(); vsRender(); liveSoon(0);
+    toast('أُعيدت إعدادات الفيديو إلى الافتراضي (بقي اسمك وشعارك)');
+  };
   $('#vidCover').onclick = saveCover;
   vPick('#vidMode', 'data-vm', 'mode'); vPick('#vidPos', 'data-vpo', 'pos'); vPick('#vidGrp', 'data-vg', 'grp'); vPick('#vidSub', 'data-vsb', 'sub'); vPick('#vidTr', 'data-vtr', 'tr'); vPick('#vidAr', 'data-var', 'ar');
   // القوالب لها خلفيتها وألوانها؛ تُخفى خيارات النص والإطار والخلفية وتظهر أنماط الألوان
   // ما سيختاره المخرج للآيات الحالية، يُعرض تحت «طريقة العرض»
   let dirHintKey = '';
   async function dirHint() {
-    const k = JSON.stringify([vList, vDirMode, vShotOv]); if (k === dirHintKey) return; dirHintKey = k;
+    const k = JSON.stringify([vList, vDirMode, vShotOv, vOpt.src, !!vMedia]); if (k === dirHintKey) return; dirHintKey = k;
     const el = $('#vidTplHint'); el.textContent = 'المخرج يقرأ الآيات…';
-    try { const d = await directFor(vList); if (dirHintKey !== k) return; el.textContent = vDirMode ? `طريقة العرض: ${window.QTpl.MODE_NAME[vDirMode]} (اخترتها بنفسك)` : `اختار المخرج: ${window.QTpl.MODE_NAME[d.mode]} — ${d.why}`; } catch { el.textContent = ''; }
+    try { const d = await directFor(vList); if (dirHintKey !== k) return; el.textContent = (vOpt.src === 'image' || vOpt.src === 'video') && vMedia && (!vDirMode || TPLM.includes(vDirMode)) ? 'طريقة العرض: نص الآيات فوق الخلفية التي اخترتها من جهازك' : vDirMode ? `طريقة العرض: ${window.QTpl.MODE_NAME[vDirMode]} (اخترتها بنفسك)` : `اختار المخرج: ${window.QTpl.MODE_NAME[d.mode]} — ${d.why}`; } catch { el.textContent = ''; }
   }
   function tplUi() {
     const tpl = TPLM.includes(vOpt.mode), auto = vOpt.mode === 'auto';

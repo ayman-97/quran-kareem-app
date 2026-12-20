@@ -1493,3 +1493,5 @@ body.night #textPages.nocol .qflow .ay,body.night #textPages.nocol .qflow .qge,b
 .vs-sen{line-height:2.4;font-size:.98rem;margin:0}
 .vs-sen select{font:inherit;font-weight:600;color:#a77d12;background:rgba(224,179,65,.12);border:none;border-bottom:2px solid #e0b341;border-radius:6px;padding:0 4px;margin:0 2px;max-width:46vw}
 .vs-chk{display:inline-flex;gap:6px;align-items:center;font-size:.9rem;margin-top:4px}
+
+#vidReset.arm{background:#c0392b;color:#fff;border-color:#c0392b}
