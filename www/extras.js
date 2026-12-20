@@ -242,7 +242,8 @@
   const VFX = { word: 'كلمة كلمة', line: 'سطراً سطراً', karaoke: 'تلوين مع التلاوة', whole: 'الآية كاملة', scroll: 'شريط متحرك' };
   const VFONT = { naskh: 'أميري', scheh: 'شهرزاد', noto: 'نسخ حديث', lateef: 'لطيف', mushaf: 'خط المصحف' };
   const VFAM = { naskh: ['AmiriQ', 1], scheh: ['ScheherazadeQ', 1.05], noto: ['NotoNaskhQ', 0.92], lateef: ['LateefQ', 1.28] };
-  const VWA = { rise: 'صعود خفيف', fade: 'تلاشٍ', zoom: 'تكبير', drop: 'نزول', type: 'كتابة', none: 'فوري' };
+  const VWA = { rise: 'صعود خفيف', fade: 'تلاشٍ', zoom: 'تكبير', drop: 'نزول', type: 'كتابة', sew: 'خطّ بالقلم', none: 'فوري' };
+  const VCRAFT = { none: 'بلا', kiswa: 'تطريز على الكسوة', scroll: 'مخطوطة ملفوفة', letter: 'رسالة مختومة' };
   const VBRPOS = { bl: 'أسفل اليسار', br: 'أسفل اليمين', tl: 'أعلى اليسار', tr: 'أعلى اليمين', bc: 'أسفل الوسط' };
   const VBOX = { none: 'بلا', band: 'شريط عرضي', dark: 'صندوق داكن', light: 'صندوق فاتح', glass: 'زجاجي' };
   const VFRAME = { classic: 'خطان', corners: 'زخرفة الأركان', arch: 'قوس محراب', mushaf: 'إطار المصحف', minimal: 'بلا إطار', glass: 'بطاقة زجاجية', cinema: 'سينمائي' };
@@ -257,7 +258,7 @@
   const VSUB = { none: 'بلا', tafsir: 'تفسير مختصر', en: 'ترجمة إنجليزية' };
   const VTR = { fade: 'تلاشٍ', slide: 'انزلاق', rise: 'صعود', zoom: 'تكبير', blur: 'تمويه', none: 'بلا' };
   const VAR = { v: ['طولي ٩:١٦', 720, 1280], sq: ['مربع', 720, 720], h: ['عرضي ١٦:٩', 1280, 720] };
-  const VDEF = { th: 'green', pat: 'lattice', fx: 'word', src: 'theme', dim: 35, dc: 'black', tc: 'auto', grad: true, shadow: true, blur: false, mode: 'text', pos: 'center', grp: 'auto', sub: 'none', tr: 'fade', ar: 'v', fz: 100, font: 'naskh', gold: false, outline: false, box: 'none', frame: 'classic', scene: 'auto', smot: 'mid', slink: 'full', pal: 'auto', hookOn: false, hook: '', occ: true, sdim: true, smorph: true, numc: 'auto', wave: 'none', sig: '', q: '720', wa: 'rise', tcol: '', shs: -1, shc: '#000000', boxo: 45, ty: 0, lhs: 100, brandOn: true };
+  const VDEF = { th: 'green', pat: 'lattice', fx: 'word', src: 'theme', dim: 35, dc: 'black', tc: 'auto', grad: true, shadow: true, blur: false, mode: 'text', pos: 'center', grp: 'auto', sub: 'none', tr: 'fade', ar: 'v', fz: 100, font: 'naskh', gold: false, outline: false, box: 'none', frame: 'classic', scene: 'auto', smot: 'mid', slink: 'full', pal: 'auto', hookOn: false, hook: '', occ: true, sdim: true, smorph: true, numc: 'auto', wave: 'none', sig: '', q: '720', wa: 'rise', tcol: '', shs: -1, shc: '#000000', boxo: 45, ty: 0, lhs: 100, brandOn: true, craft: 'none' };
   let vOpt = Object.assign({}, VDEF, store.get('vidOpts', {}));
   // أُزيلت الرسوم المتحركة والمشاهد المرسومة: من كان يستعملها يعود إلى القالب والمخرج
   if (vOpt.src === 'scene' || vOpt.src === 'cartoon') vOpt.src = 'theme';
@@ -397,7 +398,7 @@
     $('#vidTheme').innerHTML = Object.entries(VTH).map(([k, t]) => `<button type="button" class="vsw${k === vOpt.th ? ' on' : ''}" data-vt="${k}" title="${t.n}"><i style="background:linear-gradient(160deg,${t.g.join(',')});color:${t.fg};border-color:${t.bd}">ب</i><span>${t.n}</span></button>`).join('');
     $('#vidPat').innerHTML = Object.entries(VPAT).map(([k, v]) => chip(k, v, vOpt.pat, 'data-vp')).join('');
     [['#vidFx', VFX, 'fx', 'data-vf'], ['#vidMode', VMODE, 'mode', 'data-vm'], ['#vidPal', VPAL, 'pal', 'data-vpl'], ['#vidPos', VPOS, 'pos', 'data-vpo'], ['#vidGrp', VGRP, 'grp', 'data-vg'], ['#vidSub', VSUB, 'sub', 'data-vsb'], ['#vidTr', VTR, 'tr', 'data-vtr'],
-      ['#vidFont', VFONT, 'font', 'data-vfn'], ['#vidWa', VWA, 'wa', 'data-vwa'], ['#vidBox', VBOX, 'box', 'data-vbx'], ['#vidFrame', VFRAME, 'frame', 'data-vfr'], ['#vidNum', VNUM, 'numc', 'data-vnm'], ['#vidWave', VWAVE, 'wave', 'data-vwv'], ['#vidQ', VQ, 'q', 'data-vq']]
+      ['#vidFont', VFONT, 'font', 'data-vfn'], ['#vidWa', VWA, 'wa', 'data-vwa'], ['#vidBox', VBOX, 'box', 'data-vbx'], ['#vidFrame', VFRAME, 'frame', 'data-vfr'], ['#vidNum', VNUM, 'numc', 'data-vnm'], ['#vidWave', VWAVE, 'wave', 'data-vwv'], ['#vidQ', VQ, 'q', 'data-vq'], ['#vidCraft', VCRAFT, 'craft', 'data-vcr']]
       .forEach(([box, M, key, attr]) => { $(box).innerHTML = Object.entries(M).map(([k, v]) => chip(k, v, vOpt[key], attr)).join(''); });
     $('#vidAr').innerHTML = Object.entries(VAR).map(([k, v]) => chip(k, v[0], vOpt.ar, 'data-var')).join('');
     $('#vidTextBox').classList.toggle('hidden', vOpt.mode === 'mushaf');
@@ -909,7 +910,8 @@
   function dirOpts(d, force) {
     // صورة أو فيديو من الجهاز: القوالب لها خلفياتها، فيُعرض النص فوق خلفية المستخدم
     const med = (vOpt.src === 'image' || vOpt.src === 'video') && vMedia;
-    const m = force || (med && (!vDirMode || TPLM.includes(vDirMode)) ? 'text' : vDirMode || d.mode), o = {};
+    const cr = vOpt.craft && vOpt.craft !== 'none';
+    const m = force || ((med || cr) && (!vDirMode || TPLM.includes(vDirMode)) ? 'text' : vDirMode || d.mode), o = {};
     o.mode = m;
     if (vOpt.pal === 'auto') o.pal = d.pal;
     return o;
@@ -927,7 +929,9 @@
   async function prepareJob0(st, key0, dry) {
     const key = key0 || jobKey(); if (!dry && vJob && vJobKey === key) return vJob;
     const tplMode = TPLM.includes(vOpt.mode) && window.QTpl ? vOpt.mode : null;
-    const INTRO = vOpt.hookOn ? 2.4 : 0; // العنوان الافتتاحي قبل التلاوة
+    const CR = !TPLM.includes(vOpt.mode) && vOpt.mode !== 'mushaf' && VCRAFT[vOpt.craft] && vOpt.craft !== 'none' ? vOpt.craft : null; // المظهر اليدوي
+    const CRI = CR === 'scroll' || CR === 'letter' ? 2.8 : 0; // افتتاحية فتح المخطوطة أو الرسالة
+    const INTRO = CRI || (vOpt.hookOn ? 2.4 : 0); // العنوان الافتتاحي قبل التلاوة
     // الخلفية: صورة أو مقطع واحد للفيديو كله، أو خلفية لكل آية (الآية بلا خلفية تأخذ خلفية ما قبلها)
     const AYB = vList.map(([s0, a0]) => ayBgOf(s0, a0) || null), hasAy = !tplMode && AYB.some(Boolean);
     const gM = !tplMode && (vOpt.src === 'image' || vOpt.src === 'video') && vMedia ? vMedia : null;
@@ -942,12 +946,15 @@
     let logoImg = null;
     if (brandOn && vBrand.logo) { logoImg = new Image(); logoImg.src = vBrand.logo; await logoImg.decode().catch(() => { logoImg = null; }); }
     const FR = VFRAME[vOpt.frame] ? vOpt.frame : 'classic';
-    const th = FR === 'mushaf' ? Object.assign({}, th0, { fg: '#1f3a2e', ac: '#14533f', sh: 'rgba(255,255,255,.7)' }) : th0;
+    const CRTH = { kiswa: { g: ['#141210', '#050505'], fg: '#e2c27a', ac: '#f6e0a0', bd: '#b8913a', sh: 'rgba(0,0,0,.85)' },
+      scroll: { g: ['#3a2a1c', '#120c07'], fg: '#2b1c0e', ac: '#8a2a14', bd: '#7a5a30', sh: 'rgba(0,0,0,0)' },
+      letter: { g: ['#2b3238', '#0d1114'], fg: '#22190f', ac: '#8a2a14', bd: '#7a5a30', sh: 'rgba(0,0,0,0)' } };
+    const th = CR ? Object.assign({}, CRTH[CR], vOpt.tcol && CR === 'kiswa' ? {} : {}) : FR === 'mushaf' ? Object.assign({}, th0, { fg: '#1f3a2e', ac: '#14533f', sh: 'rgba(255,255,255,.7)' }) : th0;
     const mode = vOpt.mode === 'mushaf' ? 'mushaf' : 'text', fx = tplMode ? 'word' : mode === 'text' ? vOpt.fx : 'word', scroll = fx === 'scroll';
     const bottom = !tplMode && mode === 'text' && vOpt.pos === 'bottom' && !scroll;
     const subK = mode === 'text' && !scroll ? vOpt.sub : 'none', trK = vOpt.tr, mush = vOpt.font === 'mushaf';
     // الظل: قوة يختارها المستخدم (٠ بلا ظل)، وإلا الظل التلقائي مع الصور
-    const shN = vOpt.shs >= 0 ? +vOpt.shs : (useM && vOpt.shadow ? 14 : 0), shd = shN > 0, shC = vOpt.shs >= 0 ? rgba(/^#[0-9a-f]{6}$/i.test(vOpt.shc || '') ? vOpt.shc : '#000000', 0.9) : null;
+    const shN = CR === 'kiswa' ? 4 : CR ? 0 : vOpt.shs >= 0 ? +vOpt.shs : (useM && vOpt.shadow ? 14 : 0), shd = shN > 0, shC = vOpt.shs >= 0 ? rgba(/^#[0-9a-f]{6}$/i.test(vOpt.shc || '') ? vOpt.shc : '#000000', 0.9) : null;
     // أعلى الشاشة: آية في أعلى الشاشة، فوقها «سورة … · الآية …» بخط صغير، ويبقى باقي الشاشة للخلفية
     const clean = vOpt.pos === 'top' && mode === 'text' && !scroll;
     const [, W0, H0] = VAR[vOpt.ar] || VAR.v, qm = dry ? 1 : QMUL[vOpt.q] || 1, W = Math.round(W0 * qm), H = Math.round(H0 * qm);
@@ -1047,7 +1054,7 @@
     const LHK = 1.9 * Math.max(0.8, Math.min(1.4, (+vOpt.lhs || 100) / 100)); // المسافة بين الأسطر
     const fz = Math.max(0.6, Math.min(1.6, (+vOpt.fz || 100) / 100));
     ['fsMax', 'fsOk', 'fsSplit', 'fsMin'].forEach((k) => { G[k] *= fz; });
-    const maxW = W - (bottom ? 150 : 120) * u, cx = W / 2;
+    const maxW = W - (bottom ? 150 : CR && CR !== 'kiswa' ? 200 : 120) * u, cx = W / 2;
     const appearT = (tk) => tk.at;
 
     // ٤) التخطيط: سطور من «رموز» (كلمات وأرقام آيات)؛ رقم الآية لا يُفصل عن آخر كلمة
@@ -1175,6 +1182,7 @@
       for (const it of items) {
         lx.globalAlpha = it.a; lx.font = fontOf(it.tk, fs); const tx = it.txt != null ? it.txt : it.tk.t, yy = it.y + (it.dy || 0);
         if (it.sc && it.sc !== 1) { const wc = it.x - (it.w || 0) / 2; lx.save(); lx.translate(wc, yy); lx.scale(it.sc, it.sc); lx.fillText(tx, (it.w || 0) / 2, 0); lx.restore(); }
+        else if (it.wipe != null && it.wipe < 1) { const ww = (it.w || fs * 2) + fs * 0.3; lx.save(); lx.beginPath(); lx.rect(it.x + fs * 0.15 - ww * it.wipe, yy - fs * 1.4, ww * it.wipe, fs * 2.8); lx.clip(); lx.fillText(tx, it.x, yy); lx.restore(); }
         else lx.fillText(tx, it.x, yy);
       }
       lx.globalAlpha = 1;
@@ -1194,11 +1202,21 @@
         const p = ((t * 0.18) % 1.8) - 0.4, gx = p * W, sh = lx.createLinearGradient(gx - 160 * u, 0, gx + 160 * u, H * 0.25);
         sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(0.5, 'rgba(255,252,235,.55)'); sh.addColorStop(1, 'rgba(255,255,255,0)');
         lx.fillStyle = sh; lx.fillRect(0, by, W, bh);
+      } else if (paint === 'thread') {
+        // خيط ذهبي: لون مطفأ + غرز مائلة متناوبة + لمعة خفيفة جداً تمرّ
+        const g = lx.createLinearGradient(0, y0, 0, y1); ['#a8812f', '#e6c677', '#c9a24b', '#8f6a24'].forEach((c, i) => g.addColorStop(i / 3, c));
+        lx.fillStyle = g; lx.fillRect(0, by, W, bh);
+        lx.globalCompositeOperation = 'source-atop'; lx.fillStyle = craftTex().stitch; lx.fillRect(0, by, W, bh);
+        const p = ((t * 0.12) % 1.8) - 0.4, gx = p * W, sh = lx.createLinearGradient(gx - 120 * u, 0, gx + 120 * u, H * 0.2);
+        sh.addColorStop(0, 'rgba(255,248,220,0)'); sh.addColorStop(0.5, 'rgba(255,248,220,.28)'); sh.addColorStop(1, 'rgba(255,248,220,0)'); lx.fillStyle = sh; lx.fillRect(0, by, W, bh);
+      } else if (paint === 'ink') {
+        lx.fillStyle = th.fg; lx.fillRect(0, by, W, bh);
+        lx.globalCompositeOperation = 'source-atop'; lx.fillStyle = craftTex().inkp; lx.fillRect(0, by, W, bh);
       } else { lx.fillStyle = paint; lx.fillRect(0, by, W, bh); }
       lx.globalCompositeOperation = 'source-over';
       x.drawImage(Lc, 0, by, W, bh, 0, by, W, bh);
     }
-    const textPaint = vOpt.gold ? 'gold' : th.fg, hiPaint = vOpt.gold ? '#fff6d2' : th.ac;
+    const textPaint = CR === 'kiswa' ? 'thread' : CR ? 'ink' : vOpt.gold ? 'gold' : th.fg, hiPaint = CR === 'kiswa' ? '#fff0c0' : CR ? th.ac : vOpt.gold ? '#fff6d2' : th.ac;
     const numPaint = (NUMC[vOpt.numc] === null ? textPaint : NUMC[vOpt.numc] || th.ac);
     // يرسم كلمات الشاشة: items {tk,x,y,a,dy,hi}
     function drawToks(items, fs, t) {
@@ -1276,7 +1294,9 @@
         else if (fx === 'whole') { const k = clamp((t - sg.start + 0.2) / 0.5); a = k; dy = (1 - k) * 18 * u; }
         else if (fx === 'line') { if (p.li <= curLine) { const first = sc.pos.find((z) => z.li === p.li), k = clamp((t - appearT(first.tk) + 0.15) / 0.4); a = k * (p.li === curLine ? 1 : 0.55); dy = (1 - k) * 16 * u; } }
         else {
-          const wa = vOpt.wa || 'rise', D = wa === 'type' ? Math.max(0.25, Math.min(0.7, p.tk.t.length * 0.06)) : wa === 'none' ? 0.01 : 0.35, k = clamp((t - at) / D);
+          const wa = CR && !['type', 'none'].includes(vOpt.wa) ? 'sew' : vOpt.wa || 'rise';
+          if (wa === 'sew' && !p.tk.num) { const k2 = clamp((t - at) / Math.max(0.3, Math.min(0.8, p.tk.t.length * 0.07))); if (k2 > 0) items.push({ tk: p.tk, x: p.x, y: p.y, w: p.w, a: 1, dy: 0, hi, wipe: k2 }); continue; }
+          const D = wa === 'type' ? Math.max(0.25, Math.min(0.7, p.tk.t.length * 0.06)) : wa === 'none' ? 0.01 : 0.35, k = clamp((t - at) / D);
           if (wa === 'type' && !p.tk.num) { if (k > 0) { const n = Math.max(1, Math.ceil([...p.tk.t].length * k)); items.push({ tk: p.tk, x: p.x, y: p.y, w: p.w, a: 1, dy: 0, hi, txt: k >= 1 ? null : [...p.tk.t].slice(0, n).join('') }); } continue; }
           a = k; dy = wa === 'rise' ? (1 - k) * 14 * u : wa === 'drop' ? -(1 - ease(k)) * 22 * u : 0;
           if (wa === 'zoom') { items.push({ tk: p.tk, x: p.x, y: p.y, w: p.w, a: k, dy: 0, hi, sc: 0.55 + 0.45 * ease(k) + Math.sin(k * Math.PI) * 0.08 }); continue; }
@@ -1372,6 +1392,123 @@
       diamond(cx, y, 7 * u); diamond(cx - half, y, 3.5 * u); diamond(cx + half, y, 3.5 * u);
     }
     const txY0 = bottom ? G.y0 : Math.max(40 * u, G.title - 46 * u), txY1 = bottom ? G.y1 : G.bot + G.subH + 22 * u;
+    /* ===== المظاهر اليدوية: الكسوة المطرّزة، والمخطوطة الملفوفة، والرسالة المختومة ===== */
+    let CT = null;
+    function craftTex() {
+      if (CT) return CT; CT = {};
+      // غرز الخيط: خطوط مائلة متناوبة الإضاءة
+      const sc = Math.max(4, Math.round(6 * u)), sp = document.createElement('canvas'); sp.width = sp.height = sc; const sx = sp.getContext('2d');
+      sx.fillStyle = 'rgba(255,245,210,.35)'; sx.fillRect(0, 0, sc, sc); sx.strokeStyle = 'rgba(60,40,10,.55)'; sx.lineWidth = Math.max(1, sc * 0.22);
+      sx.beginPath(); sx.moveTo(-1, sc + 1); sx.lineTo(sc + 1, -1); sx.stroke(); sx.strokeStyle = 'rgba(255,250,225,.5)'; sx.lineWidth = Math.max(0.6, sc * 0.1); sx.beginPath(); sx.moveTo(-1, sc * 0.55); sx.lineTo(sc * 0.55, -1); sx.stroke();
+      CT.stitch = x.createPattern(sp, 'repeat');
+      // تفاوت الحبر
+      const ip = document.createElement('canvas'); ip.width = ip.height = 96; const ix = ip.getContext('2d'), id = ix.createImageData(96, 96);
+      for (let i = 0; i < id.data.length; i += 4) { const v = Math.random(); id.data[i] = 90; id.data[i + 1] = 60; id.data[i + 2] = 30; id.data[i + 3] = v < 0.5 ? 0 : Math.round((v - 0.5) * 120); }
+      ix.putImageData(id, 0, 0); CT.inkp = x.createPattern(ip, 'repeat');
+      if (CR === 'kiswa') {
+        // قماش أسود منسوج: نسيج قطري خفيف وحبيبات
+        const c = document.createElement('canvas'); c.width = W; c.height = H; const cx2 = c.getContext('2d'), d = cx2.createImageData(W, H), D = d.data, k = Math.max(2, Math.round(3 * u));
+        for (let yy = 0; yy < H; yy++) for (let xx = 0; xx < W; xx++) { const i = (yy * W + xx) * 4, tw = ((xx + yy) % (k * 2) < k ? 5 : -3) + ((xx % k === 0) ? -4 : 0), n = (Math.random() - 0.5) * 10, v = 13 + tw + n; D[i] = v + 1; D[i + 1] = v; D[i + 2] = v - 1; D[i + 3] = 255; }
+        cx2.putImageData(d, 0, 0); const vg = cx2.createRadialGradient(W / 2, H * 0.45, H * 0.2, W / 2, H / 2, H * 0.75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.55)'); cx2.fillStyle = vg; cx2.fillRect(0, 0, W, H);
+        CT.bg = c;
+      } else {
+        // رقّ/ورق: لون دافئ، ألياف، حواف أغمق
+        const P = paperRect(), pw = Math.ceil(P.x1 - P.x0), ph = Math.ceil(P.y1 - P.y0), c = document.createElement('canvas'); c.width = pw; c.height = ph; const px = c.getContext('2d');
+        px.fillStyle = CR === 'scroll' ? '#ead8b0' : '#f1e6cc'; px.fillRect(0, 0, pw, ph);
+        const d = px.getImageData(0, 0, pw, ph), D = d.data;
+        for (let i = 0; i < D.length; i += 4) { const n = (Math.random() - 0.5) * 16; D[i] += n; D[i + 1] += n; D[i + 2] += n * 0.8; }
+        px.putImageData(d, 0, 0);
+        px.globalAlpha = 0.07; px.strokeStyle = '#6b4a20'; px.lineWidth = 1; for (let i = 0; i < pw * ph / 2500; i++) { const a = Math.random() * 6.28, l = 6 + Math.random() * 22, x0 = Math.random() * pw, y0 = Math.random() * ph; px.beginPath(); px.moveTo(x0, y0); px.quadraticCurveTo(x0 + Math.cos(a + 0.5) * l / 2, y0 + Math.sin(a + 0.5) * l / 2, x0 + Math.cos(a) * l, y0 + Math.sin(a) * l); px.stroke(); }
+        px.globalAlpha = 0.12; px.fillStyle = '#8a5a20'; for (let i = 0; i < 5; i++) { const r = (30 + Math.random() * 80) * u, x0 = Math.random() * pw, y0 = Math.random() * ph, g = px.createRadialGradient(x0, y0, 0, x0, y0, r); g.addColorStop(0, 'rgba(138,90,32,.6)'); g.addColorStop(1, 'rgba(138,90,32,0)'); px.fillStyle = g; px.fillRect(x0 - r, y0 - r, r * 2, r * 2); }
+        px.globalAlpha = 1; const eg = px.createRadialGradient(pw / 2, ph / 2, Math.min(pw, ph) * 0.35, pw / 2, ph / 2, Math.max(pw, ph) * 0.62); eg.addColorStop(0, 'rgba(90,55,20,0)'); eg.addColorStop(1, 'rgba(90,55,20,.38)'); px.fillStyle = eg; px.fillRect(0, 0, pw, ph);
+        CT.paper = c;
+        const c2 = document.createElement('canvas'); c2.width = W; c2.height = H; const bx = c2.getContext('2d'), gr = bx.createLinearGradient(0, 0, 0, H); th.g.forEach((cc, i) => gr.addColorStop(i / (th.g.length - 1), cc)); bx.fillStyle = gr; bx.fillRect(0, 0, W, H);
+        const d2 = bx.getImageData(0, 0, W, H), E = d2.data; for (let i = 0; i < E.length; i += 4) { const n = (Math.random() - 0.5) * 9; E[i] += n; E[i + 1] += n; E[i + 2] += n; } bx.putImageData(d2, 0, 0);
+        CT.bg = c2;
+      }
+      return CT;
+    }
+    function paperRect() { return land ? { x0: W * 0.2, x1: W * 0.8, y0: H * 0.07, y1: H * 0.86 } : { x0: W * 0.065, x1: W * 0.935, y0: H * 0.085, y1: H * 0.905 }; }
+    function craftBg(t) {
+      const T = craftTex();
+      if (CR === 'kiswa') { x.drawImage(T.bg, 0, 0); return; }
+      if (useM && vMedia) { x.fillStyle = '#000'; x.fillRect(0, 0, W, H); drawCover(x, vMedia, W, H, vOpt.blur); x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(0, 0, W, H); } else x.drawImage(T.bg, 0, 0);
+      if (t >= CRI) drawPaperOpen();
+    }
+    const tilt = () => (CR === 'letter' ? -0.008 : 0);
+    function paperShadow(fn) { x.save(); x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 30 * u; x.shadowOffsetY = 12 * u; fn(); x.restore(); }
+    function rod(xa, xb, y, r) {
+      const g = x.createLinearGradient(0, y - r, 0, y + r); g.addColorStop(0, '#2a170b'); g.addColorStop(0.45, '#7a4b25'); g.addColorStop(0.6, '#8f5a2e'); g.addColorStop(1, '#1f1108');
+      x.fillStyle = g; x.beginPath(); x.roundRect(xa, y - r, xb - xa, r * 2, r); x.fill();
+      for (const ex of [xa, xb]) { const kg = x.createRadialGradient(ex - r * 0.3, y - r * 0.3, 0, ex, y, r * 1.6); kg.addColorStop(0, '#b07a42'); kg.addColorStop(1, '#2a170b'); x.fillStyle = kg; x.beginPath(); x.ellipse(ex, y, r * 1.05, r * 1.5, 0, 0, 7); x.fill(); }
+    }
+    function scrollRoll(xa, xb, y, r) { // لفافة الرقّ نفسها
+      const g = x.createLinearGradient(0, y - r, 0, y + r); g.addColorStop(0, '#9c7b4a'); g.addColorStop(0.35, '#f0dfb8'); g.addColorStop(0.6, '#e2cb9a'); g.addColorStop(1, '#6e5230');
+      x.fillStyle = g; x.beginPath(); x.roundRect(xa, y - r, xb - xa, r * 2, r * 0.35); x.fill();
+      x.strokeStyle = 'rgba(90,60,25,.35)'; x.lineWidth = 1 * u; for (const k of [0.3, 0.62]) { x.beginPath(); x.moveTo(xa, y - r + r * 2 * k); x.lineTo(xb, y - r + r * 2 * k); x.stroke(); }
+      for (const ex of [xa, xb]) { x.fillStyle = '#c9ad7a'; x.beginPath(); x.ellipse(ex, y, r * 0.3, r, 0, 0, 7); x.fill(); x.strokeStyle = 'rgba(90,60,25,.5)'; for (let q = 1; q <= 3; q++) { x.beginPath(); x.ellipse(ex, y, r * 0.3 * q / 3.4, r * q / 3.4, 0, 0, 7); x.stroke(); } }
+    }
+    function drawPaperOpen() {
+      const P = paperRect(), T = craftTex();
+      x.save(); x.translate(cx, H / 2); x.rotate(tilt()); x.translate(-cx, -H / 2);
+      paperShadow(() => { x.fillStyle = '#e8d6ae'; x.fillRect(P.x0, P.y0, P.x1 - P.x0, P.y1 - P.y0); });
+      x.drawImage(T.paper, P.x0, P.y0);
+      if (CR === 'scroll') { const r = 13 * u; rod(P.x0 - 22 * u, P.x1 + 22 * u, P.y0, r); rod(P.x0 - 22 * u, P.x1 + 22 * u, P.y1, r); }
+      else { // آثار الطيّ وبقايا الختم
+        const h3 = (P.y1 - P.y0) / 3;
+        for (const k of [1, 2]) { const yy = P.y0 + h3 * k, g = x.createLinearGradient(0, yy - 6 * u, 0, yy + 6 * u); g.addColorStop(0, 'rgba(80,50,20,0)'); g.addColorStop(0.5, 'rgba(80,50,20,.16)'); g.addColorStop(0.55, 'rgba(255,250,235,.35)'); g.addColorStop(1, 'rgba(255,250,235,0)'); x.fillStyle = g; x.fillRect(P.x0, yy - 6 * u, P.x1 - P.x0, 12 * u); }
+        x.fillStyle = 'rgba(140,25,20,.55)'; const sy = P.y0 + h3 * 2 + 8 * u; for (const [dx, dy, r] of [[-6, 4, 5], [5, 7, 3.5], [1, 12, 2.5]]) { x.beginPath(); x.arc(cx + dx * u, sy + dy * u, r * u, 0, 7); x.fill(); }
+      }
+      x.restore();
+    }
+    function waxSeal(px, py, r, crack, open) {
+      x.save(); x.translate(px, py);
+      const half = (sgn) => { x.save(); x.translate(sgn * open * r * 1.2, open * open * r * 6); x.rotate(sgn * open * 0.9); x.beginPath(); x.moveTo(0, -r * 1.1); for (let i = 0; i <= 12; i++) { const a = -Math.PI / 2 + sgn * (i / 12) * Math.PI, rr = r * (1 + Math.sin(i * 2.3) * 0.06); x.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } x.lineTo(0, r * 1.1); for (let i = 0; i < 6; i++) x.lineTo(sgn * (i % 2 ? 2 : -1) * u, r * 1.1 - i * r * 0.37); x.closePath();
+        const g = x.createRadialGradient(-r * 0.3, -r * 0.3, 0, 0, 0, r * 1.2); g.addColorStop(0, '#c8372b'); g.addColorStop(1, '#6e0f0b'); x.fillStyle = g; x.globalAlpha = 1 - open * 0.9; x.fill();
+        x.strokeStyle = 'rgba(60,5,5,.6)'; x.lineWidth = 1.5 * u; x.beginPath(); x.arc(0, 0, r * 0.62, 0, 7); x.stroke(); x.restore(); };
+      half(-1); half(1);
+      if (!open) { x.fillStyle = 'rgba(70,8,6,.75)'; x.font = `${r * 0.8}px AmiriQ, serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.strokeStyle = 'rgba(60,5,5,.55)'; x.lineWidth = 1.2 * u; for (let i = 0; i < 8; i++) { const an = i * Math.PI / 4; x.beginPath(); x.moveTo(Math.cos(an) * r * 0.18, Math.sin(an) * r * 0.18); x.lineTo(Math.cos(an) * r * 0.5, Math.sin(an) * r * 0.5); x.stroke(); } }
+      if (crack > 0 && !open) { x.strokeStyle = 'rgba(30,0,0,.9)'; x.lineWidth = 1.6 * u; x.beginPath(); x.moveTo(0, -r * 1.1); for (let i = 1; i <= 6; i++) { const yy = -r * 1.1 + (r * 2.2 * i / 6) * crack; x.lineTo((i % 2 ? 2.5 : -2) * u, yy); } x.stroke(); }
+      x.restore();
+    }
+    function craftIntro(t) {
+      const P = paperRect(), T = craftTex(), pw = P.x1 - P.x0, ph = P.y1 - P.y0;
+      if (CR === 'scroll') {
+        const r0 = 13 * u, a = ease(clamp(t / 0.6)), cord = clamp((t - 0.6) / 0.45), un = ease(clamp((t - 1.05) / 1.6));
+        const edge = P.y0 + ph * un, R = (26 - 10 * un) * u;
+        x.save(); x.globalAlpha = a; x.translate(0, (1 - a) * -60 * u);
+        if (un > 0) { x.save(); x.beginPath(); x.rect(P.x0 - 40 * u, P.y0, pw + 80 * u, edge - P.y0); x.clip(); paperShadow(() => { x.fillStyle = '#e8d6ae'; x.fillRect(P.x0, P.y0, pw, ph); }); x.drawImage(T.paper, P.x0, P.y0); x.restore(); }
+        rod(P.x0 - 22 * u, P.x1 + 22 * u, P.y0, r0);
+        x.save(); x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 18 * u; x.shadowOffsetY = 8 * u; scrollRoll(P.x0 - 4 * u, P.x1 + 4 * u, edge + R * 0.6, R); x.restore();
+        rod(P.x0 - 22 * u, P.x1 + 22 * u, edge + R * 0.6, r0 * (un > 0.98 ? 1 : 0.0001) + 0.001);
+        if (cord < 1) { // الخيط الجلدي ينحلّ ويسقط
+          x.save(); x.globalAlpha = a * (1 - cord); x.translate(cx, edge + R * 0.6 + cord * cord * 140 * u); x.rotate(cord * 0.6);
+          x.strokeStyle = '#5a2a12'; x.lineWidth = 4 * u; x.beginPath(); x.ellipse(0, 0, 10 * u, R * 1.05, 0, 0, 7); x.stroke();
+          x.beginPath(); x.moveTo(0, R); x.quadraticCurveTo(14 * u, R + 30 * u, 6 * u, R + 55 * u); x.moveTo(0, R); x.quadraticCurveTo(-12 * u, R + 28 * u, -8 * u, R + 50 * u); x.stroke(); x.restore();
+        }
+        x.restore(); return;
+      }
+      // الرسالة: تظهر مطويّة، ينكسر الختم، وتنفتح الطيّات
+      const h3 = ph / 3, a = ease(clamp(t / 0.55)), crack = clamp((t - 0.55) / 0.3), brk = ease(clamp((t - 0.85) / 0.45)), f1 = ease(clamp((t - 1.2) / 0.7)), f2 = ease(clamp((t - 1.85) / 0.7));
+      x.save(); x.translate(cx, H / 2); x.rotate(tilt()); x.scale(0.94 + 0.06 * a, 0.94 + 0.06 * a); x.translate(-cx, -H / 2); x.globalAlpha = a;
+      const mid = P.y0 + h3; // اللوح الأوسط ثابت
+      const panel = (sy, hh, srcY, back) => { if (hh <= 0.5) return; if (back) { const g = x.createLinearGradient(0, sy, 0, sy + hh); g.addColorStop(0, '#d9c59a'); g.addColorStop(1, '#ead9b4'); x.fillStyle = g; x.fillRect(P.x0, sy, pw, hh); } else x.drawImage(T.paper, 0, srcY, pw, h3, P.x0, sy, pw, hh); };
+      paperShadow(() => { x.fillStyle = '#e8d6ae'; const top = f1 > 0.5 ? mid - h3 * Math.sin((f1 - 0.5) * Math.PI) : mid, bot = f2 > 0.5 ? mid + h3 + h3 * Math.sin((f2 - 0.5) * Math.PI) : mid + h3; x.fillRect(P.x0, top, pw, bot - top); });
+      panel(mid, h3, h3, false);
+      // الطيّة السفلى (تحت العليا): مطويّة فوق الوسط ثم تنزل
+      { const c = Math.cos(f2 * Math.PI); if (c > 0) panel(mid + h3 - h3 * c, h3 * c, 0, true); else panel(mid + h3, -h3 * c, h3 * 2, false); }
+      // الطيّة العليا: فوق كل شيء ثم ترتفع
+      { const c = Math.cos(f1 * Math.PI); if (c > 0) panel(mid, h3 * c, 0, true); else panel(mid + h3 * c, -h3 * c, 0, false); }
+      x.restore();
+      if (f1 < 0.5) waxSeal(cx, mid + h3 * Math.cos(f1 * Math.PI) - 2 * u, 30 * u, crack, brk);
+      else if (brk < 1) waxSeal(cx, mid + h3 - 2 * u, 30 * u, 1, brk);
+    }
+    function kiswaBorder() { // حزام مطرّز: خطّان من الغرز حول الشاشة
+      x.save(); x.strokeStyle = '#c9a24b'; x.globalAlpha = 0.8; x.lineWidth = 2.2 * u; x.setLineDash([7 * u, 4 * u]);
+      for (const m of [30 * u, 42 * u]) { x.strokeRect(m, m, W - 2 * m, H - 2 * m); x.lineWidth = 1.2 * u; }
+      x.setLineDash([]); x.fillStyle = '#c9a24b'; for (const [px, py] of [[36, 36], [W / u - 36, 36], [36, H / u - 36], [W / u - 36, H / u - 36]]) { x.beginPath(); x.moveTo(px * u, py * u - 8 * u); x.lineTo(px * u + 8 * u, py * u); x.lineTo(px * u, py * u + 8 * u); x.lineTo(px * u - 8 * u, py * u); x.closePath(); x.fill(); }
+      x.restore();
+    }
     function drawFrameDeco() {
       x.save(); x.globalAlpha = 1; x.shadowBlur = 0; x.strokeStyle = th.bd; x.fillStyle = th.bd;
       const m = 28 * u;
@@ -1431,15 +1568,16 @@
     function frame(t) {
       x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.shadowBlur = 0; x.shadowColor = 'transparent';
       if (tplMode) { TPL.frame(t); return; }
-      if (hasAy) drawAyBg(t);
+      if (CR) { craftBg(t); if (t < CRI) { craftIntro(t); x.globalAlpha = 1; x.shadowBlur = 0; x.fillStyle = th.bd; x.fillRect(80 * u, barY, (W - 160 * u) * Math.min(1, t / END), 4 * u); return; } }
+      else if (hasAy) drawAyBg(t);
       else if (useM) { x.fillStyle = '#000'; x.fillRect(0, 0, W, H); drawCover(x, vMedia, W, H, vOpt.blur); drawDim(x, W, H); }
-      if (useM && clean) { const gg = x.createLinearGradient(0, 0, 0, G.bot + 90 * u); gg.addColorStop(0, 'rgba(8,6,16,.55)'); gg.addColorStop(0.7, 'rgba(8,6,16,.25)'); gg.addColorStop(1, 'rgba(8,6,16,0)'); x.fillStyle = gg; x.fillRect(0, 0, W, G.bot + 90 * u); }
-      if (!useM) {
+      if (useM && clean && !CR) { const gg = x.createLinearGradient(0, 0, 0, G.bot + 90 * u); gg.addColorStop(0, 'rgba(8,6,16,.55)'); gg.addColorStop(0.7, 'rgba(8,6,16,.25)'); gg.addColorStop(1, 'rgba(8,6,16,0)'); x.fillStyle = gg; x.fillRect(0, 0, W, G.bot + 90 * u); }
+      if (!useM && !CR) {
         const gr = x.createLinearGradient(0, 0, 0, H); th.g.forEach((c, i) => gr.addColorStop(i / (th.g.length - 1), c));
         x.fillStyle = gr; x.fillRect(0, 0, W, H);
         drawPattern(x, W, H, th, pat, t);
       }
-      drawFrameDeco();
+      if (!CR) drawFrameDeco(); else if (CR === 'kiswa') kiswaBorder();
       if (bottom) {
         const dark = lumHex(th.fg) < 0.4;
         x.fillStyle = dark ? 'rgba(255,255,255,.62)' : 'rgba(0,0,0,.5)'; x.beginPath(); x.roundRect(44 * u, G.y0, W - 88 * u, G.y1 - G.y0, 22 * u); x.fill();
@@ -1455,8 +1593,8 @@
       drawWave(t);
       x.fillStyle = th.ac;
       if (bottom) { x.font = `${22 * u}px Plex, sans-serif`; x.globalAlpha = 0.85; x.fillText('القرآن الكريم', cx, H * 0.945); }
-      else if (land) { x.font = `${24 * u}px Plex, sans-serif`; x.fillText('بصوت ' + reciter + '  —  القرآن الكريم', cx, H * 0.9); }
-      else { x.font = `${28 * u}px Plex, sans-serif`; x.fillText('بصوت ' + reciter, cx, H * 0.867); x.globalAlpha = 0.85; x.fillText('القرآن الكريم', cx, H * 0.906); }
+      else if (land) { x.font = `${24 * u}px Plex, sans-serif`; x.fillText('بصوت ' + reciter + '  —  القرآن الكريم', cx, H * (CR && CR !== 'kiswa' ? 0.82 : 0.9)); }
+      else { const fo = CR && CR !== 'kiswa' ? 0.035 : 0; x.font = `${28 * u}px Plex, sans-serif`; x.fillText('بصوت ' + reciter, cx, H * (0.867 - fo)); x.globalAlpha = 0.85; x.fillText('القرآن الكريم', cx, H * (0.906 - fo)); }
       // توقيعك في الزاوية
       drawBrand();
       x.globalAlpha = 1; x.shadowBlur = 0; x.shadowColor = 'transparent';
@@ -1657,6 +1795,11 @@
   $('#vidGrad').onchange = (e) => vSet('grad', e.target.checked);
   $('#vidShadow').onchange = (e) => vSet('shadow', e.target.checked);
   $('#vidBlur').onchange = (e) => vSet('blur', e.target.checked);
+  $('#vidCraft').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-vcr]'); if (!b || vBusy) return; const v = b.dataset.vcr; vOpt.craft = v;
+    if (v !== 'none') { if (vOpt.mode !== 'auto' && vOpt.mode !== 'text') vOpt.mode = 'auto'; if (TPLM.includes(vDirMode)) vDirMode = 'text'; vOpt.fx = 'word'; vOpt.wa = 'sew'; vOpt.box = 'none'; vOpt.pos = 'center'; }
+    store.set('vidOpts', vOpt); dirHintKey = ''; vOptsUi(); tplUi(); liveSoon(0);
+  });
   vPick('#vidTheme', 'data-vt', 'th'); vPick('#vidPat', 'data-vp', 'pat'); vPick('#vidFx', 'data-vf', 'fx');
   vPick('#vidFont', 'data-vfn', 'font'); vPick('#vidBox', 'data-vbx', 'box'); vPick('#vidFrame', 'data-vfr', 'frame'); vPick('#vidPal', 'data-vpl', 'pal'); vPick('#vidNum', 'data-vnm', 'numc'); vPick('#vidWave', 'data-vwv', 'wave'); vPick('#vidQ', 'data-vq', 'q');
   $('#vidGold').onchange = (e) => { vOpt.gold = e.target.checked; store.set('vidOpts', vOpt); };
@@ -1738,7 +1881,7 @@
     if (vBusy) return;
     if (vOpt.mode !== 'mushaf') vOpt.mode = 'text';
     Object.assign(vOpt, {
-      font: pick(['naskh', 'scheh', 'noto', 'lateef']), fx: pick(['word', 'word', 'word', 'line', 'whole']), wa: pick(['rise', 'fade', 'zoom', 'drop', 'type']),
+      craft: 'none', font: pick(['naskh', 'scheh', 'noto', 'lateef']), fx: pick(['word', 'word', 'word', 'line', 'whole']), wa: pick(['rise', 'fade', 'zoom', 'drop', 'type']),
       tr: pick(['fade', 'slide', 'rise', 'zoom', 'blur']), pos: pick(['top', 'center', 'center']), frame: pick(['classic', 'corners', 'arch', 'minimal', 'glass', 'cinema']),
       box: pick(['none', 'none', 'band', 'dark', 'glass']), boxo: pick([30, 40, 50, 60]), ty: pick([-8, -4, 0, 0, 4]), lhs: pick([100, 105, 115, 125]),
       shs: pick([0, 8, 14, 20]), shc: '#000000', gold: Math.random() < 0.25, outline: false, tcol: '',
@@ -1799,7 +1942,7 @@
   // رسم مصغّر لتصميم: يُبنى الفيديو تجريبياً بلا صوت بهذه الاختيارات ثم تُلتقط لقطة
   async function thumbOf(g) {
     const saved = vOpt, sm = vDirMode;
-    vOpt = Object.assign({}, vOpt, g, { mode: 'text', src: vOpt.src === 'image' || vOpt.src === 'video' ? vOpt.src : 'theme' }); vDirMode = 'text';
+    vOpt = Object.assign({}, vOpt, g, { craft: 'none', mode: 'text', src: vOpt.src === 'image' || vOpt.src === 'video' ? vOpt.src : 'theme' }); vDirMode = 'text';
     try {
       const job = await prepareJob(() => {}, true); job.frame(job.prevT);
       const c = document.createElement('canvas'), h = 200, w = Math.round(h * job.W / job.H); c.width = w; c.height = h; c.getContext('2d').drawImage(job.cv, 0, 0, w, h);
@@ -1807,7 +1950,7 @@
     } finally { vOpt = saved; vDirMode = sm; }
   }
   function applyGenes(g, msg) {
-    if (vBusy) return; Object.assign(vOpt, g); if (vOpt.mode !== 'mushaf') vOpt.mode = 'text'; vDirMode = null;
+    if (vBusy) return; Object.assign(vOpt, g, { craft: 'none' }); if (vOpt.mode !== 'mushaf') vOpt.mode = 'text'; vDirMode = null;
     if (vOpt.src !== 'image' && vOpt.src !== 'video') vOpt.src = 'theme';
     store.set('vidOpts', vOpt); vOptsUi(); mediaUi(); tplUi(); liveSoon(0); if (msg) toast(msg);
   }
@@ -1891,9 +2034,9 @@
   // ما سيختاره المخرج للآيات الحالية، يُعرض تحت «طريقة العرض»
   let dirHintKey = '';
   async function dirHint() {
-    const k = JSON.stringify([vList, vDirMode, vShotOv, vOpt.src, !!vMedia]); if (k === dirHintKey) return; dirHintKey = k;
+    const k = JSON.stringify([vList, vDirMode, vShotOv, vOpt.src, !!vMedia, vOpt.craft]); if (k === dirHintKey) return; dirHintKey = k;
     const el = $('#vidTplHint'); el.textContent = 'المخرج يقرأ الآيات…';
-    try { const d = await directFor(vList); if (dirHintKey !== k) return; el.textContent = (vOpt.src === 'image' || vOpt.src === 'video') && vMedia && (!vDirMode || TPLM.includes(vDirMode)) ? 'طريقة العرض: نص الآيات فوق الخلفية التي اخترتها من جهازك' : vDirMode ? `طريقة العرض: ${window.QTpl.MODE_NAME[vDirMode]} (اخترتها بنفسك)` : `اختار المخرج: ${window.QTpl.MODE_NAME[d.mode]} — ${d.why}`; } catch { el.textContent = ''; }
+    try { const d = await directFor(vList); if (dirHintKey !== k) return; el.textContent = vOpt.craft && vOpt.craft !== 'none' && (!vDirMode || TPLM.includes(vDirMode)) ? `طريقة العرض: نص الآيات بمظهر «${VCRAFT[vOpt.craft]}»` : (vOpt.src === 'image' || vOpt.src === 'video') && vMedia && (!vDirMode || TPLM.includes(vDirMode)) ? 'طريقة العرض: نص الآيات فوق الخلفية التي اخترتها من جهازك' : vDirMode ? `طريقة العرض: ${window.QTpl.MODE_NAME[vDirMode]} (اخترتها بنفسك)` : `اختار المخرج: ${window.QTpl.MODE_NAME[d.mode]} — ${d.why}`; } catch { el.textContent = ''; }
   }
   function tplUi() {
     const tpl = TPLM.includes(vOpt.mode), auto = vOpt.mode === 'auto';
