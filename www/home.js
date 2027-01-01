@@ -64,7 +64,7 @@
     const r = store.get('recent', []).filter((x) => C.surahs[x.s - 1]);
     if (!r.length) return '';
     const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); if (m < 1) return 'الآن'; if (m < 60) return `قبل ${AR(m)} دقيقة`; const h = Math.round(m / 60); if (h < 24) return `قبل ${AR(h)} ساعة`; return `قبل ${AR(Math.round(h / 24))} يوم`; };
-    return `<div class="home-h2">${ic('book-marked')} آخر ما قرأت</div><div class="recent">${r.map((x) => `<div class="rc" data-go="page:${x.p}">${ic('book-open')}<div><b>سورة ${C.surahs[x.s - 1].name}</b><span>الصفحة ${AR(x.p)} · ${ago(x.t)}</span></div></div>`).join('')}</div>`;
+    return `<h3 class="hh-h3">آخر ما قرأت</h3>${r.map((x) => `<div class="hh-row" data-go="page:${x.p}"><div><b>سورة ${C.surahs[x.s - 1].name}</b><span>${ago(x.t)}</span></div><em>ص ${AR(x.p)}</em></div>`).join('')}`;
   }
   window.renderHome = function () {
     if (typeof C === 'undefined' || !C || !C.ok) return;
@@ -73,40 +73,34 @@
     const ss = pageSurahs[page] || [1];
     const tc = todayCount(), pct = Math.round(wird.pos / 604 * 100);
     const due = window.hifzDueCount ? window.hifzDueCount() : 0, hc = window.hifzCount ? window.hifzCount() : 0;
+    const T = (k) => TILES.find((x) => x[0] === k);
+    const it = ([k, icn, t, d], sub) => `<button class="hh-it" data-go="${k}">${ic(icn)}<span><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</span></button>`;
+    const MAIN = ['hifz', 'adhkar', 'tafsir', 'prayer', 'vidmaker', 'tajweed'].map(T);
+    const rest = TILES.filter((x) => !MAIN.includes(x) && x[0] !== 'mushaf');
+    const pn = window.prayerNext ? prayerNext() : null, rm = window.ramadanInfo && ramadanInfo();
+    const row = (go, t, s, v) => `<div class="hh-row" data-go="${go}"><div><b>${t}</b><span>${s}</span></div><em>${v}</em></div>`;
+    $('#homeRoot').classList.add('hh');
     $('#homeRoot').innerHTML = `
-      <div class="hero">
-        <div class="hero-pattern"></div>
-        <img class="hero-logo" src="${(() => { const t = store.get('theme', 'green'); return t !== 'green' ? `logo-${t}.png` : 'logo.png'; })()}" alt="">
-        <div class="hero-txt">
-          <div class="hero-greet">${gi} ${gt}</div>
-          <h1>القرآن الكريم</h1>
-          <div class="hero-sub">﴿إِنَّ هَٰذَا الْقُرْآنَ يَهْدِي لِلَّتِي هِيَ أَقْوَمُ﴾</div>
-        </div>
-        <div class="hero-date"><div class="hj">${hijri}</div><div class="gr">${greg}</div><button class="hero-set" data-go="settings">${ic('settings')}الإعدادات</button></div>
-      </div>
-
-      <div class="home-cards">
-        <div class="hcard c-read" data-go="continue">
-          <div class="hc-ic">${ic('book-open')}</div><div class="hc-b"><div class="hc-k">تابع القراءة</div><div class="hc-v">سورة ${C.surahs[ss[0] - 1].name}</div><div class="hc-s">الصفحة ${AR(page)} · الجزء ${AR(juzOf(page))}</div></div><div class="hc-go">${ic('arrow-left')}</div></div>
-        <div class="hcard c-wird" data-go="wird">
-          <div class="hc-ic">${ic('target')}</div><div class="hc-b"><div class="hc-k">ورد اليوم</div><div class="hc-v">${AR(tc)} / ${AR(wird.daily)} صفحة</div>
-          <div class="bar"><i style="width:${Math.min(100, tc / wird.daily * 100)}%"></i></div><div class="hc-s">الختمة: ${AR(pct)}٪${streak() ? ' · ' + AR(streak()) + ' يوم متتالٍ' : ''}</div></div></div>
-        <div class="hcard c-hifz" data-go="review">
-          <div class="hc-ic">${ic('refresh-cw')}</div><div class="hc-b"><div class="hc-k">مراجعة الحفظ</div><div class="hc-v">${due ? AR(due) + ' صفحة اليوم' : hc ? 'لا مراجعة اليوم ✓' : 'ابدأ خريطة حفظك'}</div><div class="hc-s">${hc ? AR(hc) + ' صفحة محفوظة' : 'لوّن ما تحفظه ليُرتب لك المراجعة'}</div></div><div class="hc-go">${ic('arrow-left')}</div></div>
-        <div class="hcard c-adhkar" data-go="adhkar:${adk}">
-          <div class="hc-ic">${ic('circle-dot')}</div><div class="hc-b"><div class="hc-k">وقت الذكر</div><div class="hc-v">${adkName}</div><div class="hc-s">${gt}، اذكر الله يذكرك</div></div><div class="hc-go">${ic('arrow-left')}</div></div>
-      </div>
-
-      ${window.maarifaStrip ? maarifaStrip() : ''}
-      ${(() => { const [n, t] = window.badgeSummary ? badgeSummary() : [0, 0]; return t ? `<div class="bd-strip" data-go="badges"><div class="medal">${ic('star')}</div><div class="bd-s-t"><b>أوسمتي</b><span>حصلت على ${AR(n)} من ${AR(t)} وساماً — اضغط لعرضها</span></div><div class="bar"><i style="width:${n / t * 100}%"></i></div></div>` : ''; })()}
-      ${(() => { const r = window.ramadanInfo && ramadanInfo(); if (!r) return ''; if (r.inR) return `<div class="pr-strip rm-strip" data-go="ramadan"><div class="medal">${ic('lamp')}</div><div class="bd-s-t"><b>اليوم ${AR(r.day)} من رمضان — الإفطار ${r.iftar}</b><span>${r.left ? 'بقي على الإفطار ' + r.left : 'تقبّل الله صيامك'}</span></div><div class="hc-go">${ic('arrow-left')}</div></div>`; if (r.daysTo && r.daysTo <= 30) return `<div class="pr-strip rm-strip" data-go="ramadan"><div class="medal">${ic('lamp')}</div><div class="bd-s-t"><b>بقي ${AR(r.daysTo)} يوماً على رمضان</b><span>جهّز خطة الختمة وتنبيهات السحور والإفطار</span></div><div class="hc-go">${ic('arrow-left')}</div></div>`; return ''; })()}
-      ${(() => { if (!window.prayerNext) return ''; const n = prayerNext(); return `<div class="pr-strip" data-go="prayer"><div class="medal">${ic('clock')}</div><div class="bd-s-t"><b>الصلاة القادمة: ${n.name} — ${n.at}</b><span>بعد ${n.left} · ${n.city}</span></div><div class="hc-go">${ic('arrow-left')}</div></div>`; })()}
-      ${(() => { if (!window.gardenToday) return ''; const g = gardenToday(); return `<div class="pr-strip gd-strip" data-go="garden"><div class="gd-mini">${g.svg}</div><div class="bd-s-t"><b>حديقتك: شجرة اليوم ${g.name}</b><span>تنمو بقراءتك وصلاتك وأذكارك</span></div><div class="hc-go">${ic('arrow-left')}</div></div>`; })()}
-      <div class="ayah-day" id="hmAyah" data-go="ayah"><div class="ad-lbl">آية اليوم</div><div class="tx">…</div><div class="ref"></div></div>
-
-      <h2 class="home-h">أقسام البرنامج</h2>
-      <div class="tiles">${TILES.map(([k, ic, t, d]) => `<div class="tile" data-go="${k}"><div class="t-ic">${window.ic(ic)}</div><div class="t-t">${t}</div><div class="t-d">${d}</div></div>`).join('')}</div>
-      <div class="home-foot">اللهم اجعل القرآن ربيع قلوبنا ونور صدورنا</div>`;
+      <section class="hh-top">
+        <p class="hh-lbl">آية اليوم</p>
+        <div id="hmAyah" data-go="ayah"><p class="hh-ayah tx">…</p><p class="hh-ref ref"></p></div>
+        <div class="hh-acts"><button class="hh-go" data-go="continue">تابع القراءة · ص ${AR(page)}</button><button class="hh-listen" data-go="audio">استمع</button></div>
+      </section>
+      <section class="hh-dark">
+        <h2>إلى أين اليوم؟</h2>
+        <div class="hh-grid">${MAIN.map((x) => it(x)).join('')}</div>
+        <div class="hh-grid hh-all" id="hhAll">${rest.map((x) => it(x)).join('')}</div>
+        <button class="hh-more" id="hhMore">كل الأقسام (${AR(TILES.length)})</button>
+        <h3 class="hh-h3">يومك</h3>
+        ${rm && rm.inR ? row('ramadan', `اليوم ${AR(rm.day)} من رمضان`, rm.left ? 'بقي على الإفطار ' + rm.left : 'تقبّل الله صيامك', rm.iftar) : ''}
+        ${row('wird', 'ورد اليوم', `الختمة ${AR(pct)}٪${streak() ? ' · ' + AR(streak()) + ' يوم متتالٍ' : ''}`, `${AR(tc)} من ${AR(wird.daily)}`)}
+        ${row('review', 'مراجعة الحفظ', hc ? AR(hc) + ' صفحة محفوظة' : 'لوّن ما تحفظه ليُرتَّب لك المراجعة', due ? AR(due) + ' صفحة' : hc ? 'لا مراجعة' : 'ابدأ')}
+        ${row('adhkar:' + adk, adkName, gt + '، اذكر الله يذكرك', 'ابدأ')}
+        ${pn ? row('prayer', 'الصلاة القادمة: ' + pn.name, 'بعد ' + pn.left + ' · ' + pn.city, pn.at) : ''}
+        ${recentHtml()}
+        <p class="hh-foot">اللهم اجعل القرآن ربيع قلوبنا ونور صدورنا</p>
+      </section>`;
+    $('#hhMore').onclick = (e) => { e.stopPropagation(); const a = $('#hhAll'), o = a.classList.toggle('open'); e.target.textContent = o ? 'أقسام أقل' : `كل الأقسام (${AR(TILES.length)})`; };
     ayahOfDay();
   };
 
