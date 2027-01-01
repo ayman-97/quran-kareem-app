@@ -95,4 +95,27 @@ html.mobile .view > .side{border-bottom:1px solid var(--line);background:var(--p
 :is(html.mobile,html) .hz-streak{background:none;border:0;color:var(--green2)}
 :is(html.mobile,html) .bar,:is(html.mobile,html) .bar>i{border-radius:2px}
 
+/* ---------- بقية الأقسام: بلا تدرّجات زخرفية، وبلون الهوية ---------- */
+:is(html.mobile,html) :is(.medal,.pr-strip .medal,.rm-strip .medal){background:transparent!important;border:1.5px solid var(--line);box-shadow:none!important;color:var(--green2)}
+:is(html.mobile,html) :is(.bd.ok .medal,.bd-head .medal,.bd-strip .medal,.badge-pop .medal){background:var(--amber)!important;border-color:var(--amber);color:#06262c}
+:is(html.mobile,html) .tsb-btn{background:var(--deep)!important;box-shadow:none}
+:is(html.mobile,html) :is(.bar>i,.sr-bar .tr i,.sr-prog .bar i,.hz-prog i,.gd-bar i,.upd-bar i){background:var(--green2)!important}
+:is(html.mobile,html) :is(.chart .b){background:var(--green2)!important}
+:is(html.mobile,html) :is(.chart .b.two){background:var(--amber)!important}
+:is(html.mobile,html) .sr-line::before{background:var(--line)!important}
+:is(html.mobile,html) :is(.tf-ref,.sr-era,.gca,.sadaqa,.qtop span,.pr-strip){background:var(--paper2)!important}
+:is(html.mobile,html) :is(.md-card,.md-dua){background:var(--card)!important;border-color:var(--line)!important}
+:is(html.mobile,html) :is(.gd-today,.gd-grid){background:var(--paper2)!important}
+:is(html.mobile,html) .pr-alert .pr-al-ic{background:var(--deep)!important}
+:is(html.mobile,html) .nt.odd{background:var(--deep)!important}
+:is(html.mobile,html) .rm-hero{background:var(--deep)!important}
+:is(html.mobile,html) .hz-sess.focus{background:var(--deep)!important}
+:is(html.mobile,html) .vsug-chips .vchip[style]{border-color:var(--line)}
+:is(html.mobile,html) .vchip.on{background:var(--deep)!important;border-color:var(--deep)!important;color:#fff!important}
+:is(html.mobile,html) .vsug,:is(html.mobile,html) .vsug-it{border-radius:6px}
+:is(html.mobile,html) .tf-card{border-radius:6px}
+/* عناوين الصفحات الداخلية بخط الهوية، وأيقوناتها كهرمانية */
+:is(html.mobile,html) :is(.coll-head h2,.nr-head h2,.library h2,.bd-head h2,.doc-title){color:var(--ink)!important;font-family:var(--font);font-weight:600}
+:is(html.mobile,html) :is(.coll-head h2,.nr-head h2) .ico{color:var(--amber)}
+
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
