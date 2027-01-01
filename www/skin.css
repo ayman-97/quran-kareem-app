@@ -1,0 +1,127 @@
+/* ===================================================================
+   «الكتاب المطبوع» — طبقة المظهر الجديدة
+   الفكرة: الواجهة صفحة من كتاب إسلامي مطبوع، لا لوحة بطاقات.
+   • الفصل بالخطوط الرفيعة (كالجداول في الكتب) بدل البطاقات العائمة والظلال.
+   • العناوين بخط النسخ كرؤوس الفصول، والعلامات الصغيرة بالحبر الأحمر كما في المخطوطات.
+   • الصفوف الرئيسية كسطور الفهرس: العنوان … نقاط … القيمة.
+   • عنصر واحد بارز في الرئيسية: آية اليوم مطبوعة بين خطين مزدوجين.
+   =================================================================== */
+:root{
+  --paper:#f6f5f0; --paper2:#ecebe3; --card:#fbfaf6; --line:#d9d6ca; --muted:#6f6a5c; --ink:#222a26;
+  --rubric:#8e2a20;            /* الحبر الأحمر للعناوين والعلامات */
+  --rule:#cfcbbd;              /* الخطوط الرفيعة */
+  --head:"NotoNaskhQ","AmiriQ",var(--quran);
+  --bar:#f0efe8; --hover:#efeee6;
+}
+body.night{--rubric:#d4806c;--rule:#33403d;--paper:#121816;--paper2:#0e1412;--card:#161d1b;--line:#2a3532;--bar:#141b19;--hover:#1c2523}
+
+/* ---------- عام ---------- */
+:is(html.mobile,html) button{border-radius:4px}
+:is(html.mobile,html) select,:is(html.mobile,html) input[type=number],:is(html.mobile,html) .search{border-radius:4px}
+:is(html.mobile,html) :is(.card,.dialog,.md-card,.pr-card,.pt,.rq-card,.sr-card,.tf-card,.set-sec,.story,.dua,.rev,.hstats .box,.stats-cards .box,.sc-grid .box,.wird .box,.st-today .box,.nr-lesson,.nr-head,.tj-rule,.tj-head,.tj-src,.tj-ex,.tj-art,.hz-sess,.hz-cert-box,.rm-hero,.pr-hero,.gd-today,.gd-grid,.sadaqa,.vm-step,.vsug,.vsc,.vid-prev,.th-it,.th-cur,.md-ay,.md-dua,.md-tf,.mf-stage,.mf-hd,.mf-note,.more-menu,.ayah-menu,.qr-box,.ist-dua,.rq-sec,.rq-how,.rq-note,.sl-step,.sr-when,.sr-era,.sr-ayat,.tr-paused,.dk,.asm,.bd,.badge){border-radius:6px;box-shadow:none}
+:is(html.mobile,html) .dialog{box-shadow:0 18px 50px rgba(0,0,0,.28)}
+.tile:hover,.hcard:hover,.rc:hover{transform:none!important;box-shadow:none!important}
+
+/* ---------- الشريط العلوي: لون واحد، وتحته خط أحمر رفيع كترويسة الكتاب ---------- */
+:is(html.mobile,html) .topbar{background:var(--green);box-shadow:none;border-bottom:1px solid var(--rubric);outline:3px solid var(--green);outline-offset:-4px}
+:is(html.mobile,html) .pr-pill{background:transparent;border:1px solid rgba(255,255,255,.35);border-radius:3px}
+
+/* ---------- الترويسة في الرئيسية: بلا صندوق ---------- */
+:is(html.mobile,html) .hero{border:0;background:none;color:var(--ink);border-radius:0;padding:18px 4px 14px;box-shadow:none;border-bottom:1px solid var(--rule);gap:14px;align-items:flex-end}
+:is(html.mobile,html) .hero-pattern{display:none}
+:is(html.mobile,html) .hero-logo{width:46px;height:46px;border-radius:8px;box-shadow:none;align-self:center}
+:is(html.mobile,html) .hero-greet{color:var(--muted);font-size:13px}
+:is(html.mobile,html) .hero h1{font-family:var(--head);color:var(--green2);font-size:40px;line-height:1.25;margin:0}
+:is(html.mobile,html) .hero-sub{font-size:17px;color:var(--muted);opacity:1}
+:is(html.mobile,html) .hero-date{background:none;border:0;border-radius:0;padding:0;text-align:start}
+:is(html.mobile,html) .hero-date .hj{color:var(--rubric);font-family:var(--head);font-size:19px}
+:is(html.mobile,html) .hero-date .gr{opacity:1;color:var(--muted)}
+:is(html.mobile,html) .hero-set{background:none;border:0;color:var(--green2);padding:2px 0;text-decoration:underline;text-underline-offset:4px;width:auto;margin-top:4px}
+:is(html.mobile,html) .hero-set .ico{display:none}
+body.night :is(.hero h1){color:var(--gold2)}
+
+/* ---------- صفوف الفهرس: العنوان …… القيمة ---------- */
+:is(html.mobile,html) .home-cards{display:grid;grid-template-columns:1fr;gap:0;margin-top:4px}
+@media (min-width:900px){html:not(.mobile) .home-cards{grid-template-columns:1fr 1fr;column-gap:44px}}
+:is(html.mobile,html) .hcard,:is(html.mobile,html) .pr-strip,:is(html.mobile,html) .bd-strip{background:none;border:0;border-bottom:1px solid var(--rule);border-radius:0;padding:12px 2px;margin:0;box-shadow:none}
+:is(html.mobile,html) .hcard::before{display:none}
+:is(html.mobile,html) .hc-ic,:is(html.mobile,html) .hc-go,:is(html.mobile,html) .pr-strip .medal,:is(html.mobile,html) .bd-strip .medal,:is(html.mobile,html) .pr-strip .hc-go{display:none}
+:is(html.mobile,html) .hc-b{flex:1;display:grid;grid-template-columns:auto 1fr auto;align-items:baseline;column-gap:8px;row-gap:3px}
+:is(html.mobile,html) .hc-b::before{content:"";grid-column:2;grid-row:1;border-bottom:2px dotted var(--rule);transform:translateY(-4px)}
+:is(html.mobile,html) .hc-k{grid-column:1;grid-row:1;font-size:15px;color:var(--ink);font-weight:600}
+:is(html.mobile,html) .hc-v{grid-column:3;grid-row:1;font-family:var(--head);font-size:19px;color:var(--green2);white-space:nowrap}
+:is(html.mobile,html) .hc-s{grid-column:1/-1;font-size:12.5px;color:var(--muted)}
+:is(html.mobile,html) .hc-b .bar{grid-column:1/-1;height:2px;border-radius:0;background:var(--line);margin:4px 0 0}
+:is(html.mobile,html) .hc-b .bar>i{border-radius:0;background:var(--green2)}
+body.night .hc-v{color:var(--gold2)}
+/* الشرائط الأخرى (الصلاة، الأوسمة، الحديقة) بالشكل نفسه */
+:is(html.mobile,html) .pr-strip .bd-s-t,:is(html.mobile,html) .bd-strip .bd-s-t{display:flex;flex-direction:column;gap:2px}
+:is(html.mobile,html) .pr-strip .bd-s-t b,:is(html.mobile,html) .bd-strip .bd-s-t b{font-weight:600;color:var(--ink);font-size:15px}
+:is(html.mobile,html) .pr-strip .bd-s-t span,:is(html.mobile,html) .bd-strip .bd-s-t span{font-size:12.5px;color:var(--muted)}
+:is(html.mobile,html) .bd-strip .bar{height:2px;border-radius:0;max-width:120px}
+:is(html.mobile,html) .bd-strip .bar>i{border-radius:0}
+:is(html.mobile,html) .gd-strip .gd-mini{width:34px;height:34px;opacity:.9}
+:is(html.mobile,html) .hcard:hover,:is(html.mobile,html) .pr-strip:hover,:is(html.mobile,html) .bd-strip:hover{background:var(--hover)}
+
+/* ---------- آية اليوم: العنصر البارز الوحيد ---------- */
+:is(html.mobile,html) .ayah-day{background:none;border:0;border-radius:0;border-top:3px double var(--rubric);border-bottom:3px double var(--rubric);margin:26px 0 8px;padding:16px 8px 12px}
+:is(html.mobile,html) .ayah-day .ad-lbl{position:static;color:var(--rubric);font-family:var(--head);font-size:15px;margin-bottom:2px}
+:is(html.mobile,html) .ayah-day .tx{font-size:34px;line-height:2.1;padding:4px 6px 6px;color:var(--ink)}
+:is(html.mobile,html) .ayah-day .ref{color:var(--muted);font-size:12.5px}
+
+/* ---------- عناوين الأقسام بالحبر الأحمر وخط النسخ ---------- */
+:is(html.mobile,html) .home-h,:is(html.mobile,html) .home-h2{font-family:var(--head);font-weight:normal;color:var(--rubric);font-size:21px;margin:26px 0 6px;padding-bottom:6px;border-bottom:1px solid var(--rule)}
+:is(html.mobile,html) .home-h2 .ico{display:none}
+
+/* ---------- أقسام البرنامج: قائمة كفهرس الكتاب، لا مربعات ملونة ---------- */
+:is(html.mobile,html) .tiles{grid-template-columns:1fr 1fr;gap:0 28px}
+@media (min-width:1150px){html:not(.mobile) .tiles{grid-template-columns:repeat(3,1fr)}}
+:is(html.mobile,html) .tile{background:none;border:0;border-bottom:1px solid var(--rule);border-radius:0;padding:12px 2px;display:grid;grid-template-columns:22px 1fr;grid-template-rows:auto auto;column-gap:10px;row-gap:2px;text-align:start;justify-items:start;align-items:start}
+:is(html.mobile,html) .t-ic{width:22px;height:22px;background:none!important;border-radius:0;box-shadow:none;color:var(--green2);grid-row:1/3;margin-top:2px}
+:is(html.mobile,html) .t-ic .ico,:is(html.mobile,html) .t-ic svg{width:20px;height:20px;color:var(--green2);stroke:currentColor}
+:is(html.mobile,html) .t-t{font-size:15px;font-weight:600;color:var(--ink)}
+:is(html.mobile,html) .t-d{font-size:12px;color:var(--muted);line-height:1.5}
+:is(html.mobile,html) .tile:hover .t-t{text-decoration:underline;text-underline-offset:4px}
+:is(html.mobile,html) .home-foot{font-family:var(--head);color:var(--muted);border-top:1px solid var(--rule);padding-top:12px}
+:is(html.mobile,html) .recent{gap:0 24px}
+:is(html.mobile,html) .rc{background:none;border:0;border-bottom:1px solid var(--rule);border-radius:0;padding:10px 2px}
+
+/* ---------- الشريط السفلي: نص وخط، والحالي مُعلَّم بخط أحمر فوقه ---------- */
+html.mobile .bnav{background:var(--paper);border-top:1px solid var(--rule);box-shadow:none}
+html.mobile .bnav button,html.mobile .bnav button.on{background:none!important;border-radius:0;position:relative}
+html.mobile .bnav button.on{color:var(--green2)}
+html.mobile .bnav button.on::before{content:"";position:absolute;top:-1px;inset-inline:22%;height:2px;background:var(--rubric)}
+html.mobile .bnav button.on .ico{background:none!important;color:var(--green2)}
+html.mobile body.night .bnav button.on{color:var(--gold2)}
+
+/* ---------- الأزرار الصغيرة والاختيارات: أقل استدارة ---------- */
+:is(html.mobile,html) :is(.vchip,.chip,.hz-chip,.st-tabs button,.side-tabs button){border-radius:3px}
+:is(html.mobile,html) .bar,:is(html.mobile,html) .bar>i{border-radius:1px}
+
+/* ---------- أشرطة الأقسام العلوية (الأذكار، الحفظ…): تبويب بخط تحته، لا حبوب ملوّنة ---------- */
+html.mobile .view > .side .list .item{border:0;border-bottom:2px solid transparent;background:none;border-radius:0;padding:6px 8px}
+html.mobile .view > .side .list .item.on{background:none;color:var(--green2);border-bottom-color:var(--rubric)}
+html.mobile .view > .side .list .item .num{background:none;border:0;width:20px;height:20px;color:inherit}
+html.mobile .view > .side .list .item.on .num{background:none;color:var(--rubric)}
+html.mobile .view > .side{border-bottom:1px solid var(--rule)}
+body.night .view > .side .list .item.on{color:var(--gold2)}
+
+/* ---------- المواقيت: ترويسة مسطّحة، والأوقات جدول بخطوط ---------- */
+:is(html.mobile,html) .pr-hero{background:none;color:var(--ink);border:0;border-bottom:3px double var(--rubric);border-radius:0;box-shadow:none;padding:12px 2px 16px}
+:is(html.mobile,html) .pr-hero::after{display:none}
+:is(html.mobile,html) .pr-hero *{color:inherit}
+:is(html.mobile,html) .pr-hero select{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+:is(html.mobile,html) .pt{background:none;border:0;border-bottom:1px solid var(--rule);border-radius:0}
+:is(html.mobile,html) .pt.cur{background:none;color:var(--ink);box-shadow:inset 0 -3px 0 var(--green2)}
+:is(html.mobile,html) .pt.cur .pt-n,:is(html.mobile,html) .pt.cur .pt-b,:is(html.mobile,html) .pt.cur .pt-b.on{color:var(--green2)}
+:is(html.mobile,html) .pt.cur .pt-done{background:none;color:var(--green2);border-color:var(--line)}
+:is(html.mobile,html) .pt-tag{background:none;color:var(--rubric);border-radius:0;top:-6px;font-family:var(--head);font-size:12px}
+:is(html.mobile,html) .seg{border-radius:4px}
+
+/* ---------- الحفظ والإعدادات ---------- */
+:is(html.mobile,html) .hstats .box{background:none;border:0;border-inline-start:1px solid var(--rule);border-radius:0;box-shadow:none}
+:is(html.mobile,html) .hstats .box:first-child{border-inline-start:0}
+:is(html.mobile,html) .hz-streak{background:none;border:0;color:var(--rubric);padding:0 4px}
+:is(html.mobile,html) .set-sec{background:none;border:0;border-top:1px solid var(--rule);border-radius:0;padding-inline:2px}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

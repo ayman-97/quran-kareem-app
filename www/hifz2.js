@@ -60,7 +60,7 @@
         <div class="hz-prog"><i style="width:${pct}%"></i></div>
         ${P.end ? `<p class="stats-note">هدفك: الانتهاء في ${parse(P.end).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' })}. إن تأخرت يومًا يُعاد توزيع الباقي على الأيام المتبقية تلقائياً.</p>` : ''}
         <div class="hz-part"><h3>اليوم ${S.isDay ? '' : '<small>يوم راحة</small>'}</h3>
-          ${S.todayPages.map((p) => `<div class="rev new" data-p="${p}"><div class="ti"><b>سورة ${H.surahOfPage(p)}</b> <span class="muted">ص ${AR(p)}</span></div><button data-pa="sess">🎧 جلسة حفظ</button><button class="ok" data-pa="mem">✓ حفظتها</button></div>`).join('') || `<div class="empty">${S.rest.length ? (S.isDay ? 'أتممت ورد اليوم، أحسنت.' : 'لا حفظ جديد اليوم.') : 'أتممت الخطة كاملة، بارك الله فيك.'}</div>`}</div>
+          ${S.todayPages.map((p) => `<div class="rev new" data-p="${p}"><div class="ti"><b>سورة ${H.surahOfPage(p)}</b> <span class="muted">ص ${AR(p)}</span></div><button data-pa="sess">جلسة حفظ</button><button class="ok" data-pa="mem">✓ حفظتها</button></div>`).join('') || `<div class="empty">${S.rest.length ? (S.isDay ? 'أتممت ورد اليوم، أحسنت.' : 'لا حفظ جديد اليوم.') : 'أتممت الخطة كاملة، بارك الله فيك.'}</div>`}</div>
         <div class="hz-part"><h3>الأيام القادمة</h3><div class="hz-cal">${cal.map(([dd, L]) => `<div class="${L ? '' : 'off'}"><b>${WD[dd.getDay()]}</b><span>${dd.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' })}</span><em>${L ? L.map((p) => 'ص ' + AR(p)).join('، ') : 'راحة'}</em></div>`).join('')}</div></div>
         <div class="hz-row"><button data-pa="edit">تعديل الخطة</button><button class="bad" data-pa="del">حذف الخطة</button></div>`);
       return;
@@ -148,7 +148,7 @@
         ثم الربط <select id="ssChain">${[0, 1, 2, 3, 5].map((v) => `<option${v === SS.chain ? ' selected' : ''} value="${v}">${v ? AR(v) + ' مرات' : 'بلا ربط'}</option>`).join('')}</select></div>
       <label class="hz-row"><input type="checkbox" id="ssHide"${SS.hide ? ' checked' : ''}> إخفاء تدريجي: تختفي كلمات أكثر في كل تكرار</label></div>
       <div class="hz-sess" id="ssBox"><div class="hz-ss-st" id="ssSt">اضغط «ابدأ»</div><div class="hz-ss-txt" id="ssTxt"></div>
-        <div class="hz-row hz-ss-ctl"><button id="ssPrev">⏮</button><button class="primary" id="ssPlay">▶ ابدأ</button><button id="ssNext">⏭</button><button id="ssShow">👁 أظهر الكل</button><button id="ssFocus" class="hz-nofocus">🎯 وضع التركيز</button><button id="ssFocusX" class="hz-onfocus">✕ خروج</button></div>
+        <div class="hz-row hz-ss-ctl"><button id="ssPrev">⏮</button><button class="primary" id="ssPlay">▶ ابدأ</button><button id="ssNext">⏭</button><button id="ssShow">أظهر الكل</button><button id="ssFocus" class="hz-nofocus">وضع التركيز</button><button id="ssFocusX" class="hz-onfocus">✕ خروج</button></div>
         <div class="hz-row"><button class="ok" id="ssDone">✓ حفظت هذه الآيات</button></div></div>`);
     await loadTexts();
   }
@@ -173,7 +173,7 @@
       const inStep = st && i >= st.a && i <= st.b, cur = st && i === st.a + sess.k, hideN = inStep ? Math.round(t.w.length * f) : 0, hid = new Set(t.ord.slice(0, hideN));
       return `<span class="hz-ay${inStep ? ' in' : ''}${cur && sess.playing ? ' cur' : ''}">${t.w.map((w, j) => hid.has(j) ? `<span class="hz-hid">${esc(w)}</span>` : esc(w)).join(' ')} <span class="ayn">﴿${AR(t.a)}﴾</span></span>`;
     }).join(' ');
-    $('#ssSt').textContent = st ? `${st.a === st.b ? `الآية ${AR(sess.T[st.a].a)}` : `ربط الآيات ${AR(sess.T[st.a].a)}–${AR(sess.T[st.b].a)}`} · التكرار ${AR(sess.rep + 1)} من ${AR(st.reps)} · الخطوة ${AR(sess.si + 1)} من ${AR(sess.steps.length)}` : 'انتهت الجلسة، أحسنت ✨ جرّب الآن قراءتها مع الإخفاء الكامل';
+    $('#ssSt').textContent = st ? `${st.a === st.b ? `الآية ${AR(sess.T[st.a].a)}` : `ربط الآيات ${AR(sess.T[st.a].a)}–${AR(sess.T[st.b].a)}`} · التكرار ${AR(sess.rep + 1)} من ${AR(st.reps)} · الخطوة ${AR(sess.si + 1)} من ${AR(sess.steps.length)}` : 'انتهت الجلسة، أحسنت جرّب الآن قراءتها مع الإخفاء الكامل';
     $('#ssPlay').textContent = sess.playing ? '⏸ إيقاف مؤقت' : st ? '▶ ' + (sess.si || sess.rep || sess.k ? 'تابع' : 'ابدأ') : '↺ أعد الجلسة';
   }
   function playCur() {
@@ -197,7 +197,7 @@
     if (b.id === 'ssFocus' || b.id === 'ssFocusX') { const on = b.id === 'ssFocus'; $('#ssBox').classList.toggle('focus', on); try { if (on && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); else if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch {} return; }
     if (b.id === 'ssPlay') { if (!sess.steps[sess.si]) { sess.si = 0; sess.rep = 0; sess.k = 0; } sess.playing = !sess.playing; if (sess.playing) { H.act(); playCur(); } else { sess.audio.pause(); drawSess(); } }
     else if (b.id === 'ssNext' || b.id === 'ssPrev') { sess.si = Math.max(0, Math.min(sess.steps.length - 1, sess.si + (b.id === 'ssNext' ? 1 : -1))); sess.rep = 0; sess.k = 0; if (sess.playing) playCur(); else drawSess(); }
-    else if (b.id === 'ssShow') { sess.show = !sess.show; b.textContent = sess.show ? '🙈 أعد الإخفاء' : '👁 أظهر الكل'; drawSess(); }
+    else if (b.id === 'ssShow') { sess.show = !sess.show; b.textContent = sess.show ? 'أعد الإخفاء' : 'أظهر الكل'; drawSess(); }
     else if (b.id === 'ssDone') {
       const S = sessSel, z = C.surahs[S.s - 1], pg = new Set(); for (let a = S.a1; a <= S.a2; a++) pg.add(z.pages[a - 1]);
       // تُعلَّم الصفحة محفوظة إذا اكتملت آياتها ضمن ما حفظت
@@ -259,7 +259,7 @@
     const z = quiz.Q[quiz.i];
     if (!z) {
       const pct = Math.round(quiz.ok / Math.max(1, quiz.Q.length) * 100), wr = [...quiz.wrong];
-      body(`<div class="hz-qz-end"><div class="v">${AR(quiz.ok)} / ${AR(quiz.Q.length)}</div><div>${pct >= 90 ? 'ممتاز، حفظك متين ✨' : pct >= 60 ? 'جيد، وبعض المواضع تحتاج مراجعة' : 'يحتاج حفظك إلى مراجعة أكثر'}</div>
+      body(`<div class="hz-qz-end"><div class="v">${AR(quiz.ok)} / ${AR(quiz.Q.length)}</div><div>${pct >= 90 ? 'ممتاز، حفظك متين' : pct >= 60 ? 'جيد، وبعض المواضع تحتاج مراجعة' : 'يحتاج حفظك إلى مراجعة أكثر'}</div>
         ${wr.length ? `<p>أخطأت في مواضع من الصفحات: ${wr.map((p) => AR(p)).join('، ')}</p><button class="primary" id="qzAdd">أضفها إلى مراجعة الغد</button>` : ''}
         <div class="hz-row"><button id="qzAgain">اختبار جديد</button></div></div>`);
       return;

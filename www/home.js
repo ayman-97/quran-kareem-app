@@ -36,10 +36,10 @@
   const dayIndex = () => { const d = new Date(); return Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5) + d.getFullYear(); };
   function greeting() {
     const h = new Date().getHours();
-    if (h >= 4 && h < 12) return ['🌅', 'صباح الخير', 'sabah', 'أذكار الصباح'];
-    if (h >= 12 && h < 15) return ['☀️', 'طاب يومك', 'salah', 'أذكار بعد الصلاة'];
-    if (h >= 15 && h < 20) return ['🌇', 'مساء الخير', 'masaa', 'أذكار المساء'];
-    return ['🌙', 'مساء النور', 'nawm', 'أذكار النوم'];
+    if (h >= 4 && h < 12) return ['', 'صباح الخير', 'sabah', 'أذكار الصباح'];
+    if (h >= 12 && h < 15) return ['', 'طاب يومك', 'salah', 'أذكار بعد الصلاة'];
+    if (h >= 15 && h < 20) return ['', 'مساء الخير', 'masaa', 'أذكار المساء'];
+    return ['', 'مساء النور', 'nawm', 'أذكار النوم'];
   }
   function dates() {
     const now = new Date();
@@ -57,7 +57,7 @@
     try {
       const x = await window.getAyahText(s, a);
       el.querySelector('.tx').innerHTML = x.html;
-    } catch { el.querySelector('.tx').textContent = 'يظهر نص آية اليوم بعد تنزيل نص المصحف (اضغط «🔤 نص» في المصحف مرة واحدة وأنت متصل بالإنترنت).'; el.querySelector('.tx').classList.add('small'); }
+    } catch { el.querySelector('.tx').textContent = 'يظهر نص آية اليوم بعد تنزيل نص المصحف (اضغط «نص» في المصحف مرة واحدة وأنت متصل بالإنترنت).'; el.querySelector('.tx').classList.add('small'); }
   }
 
   function recentHtml() {
@@ -90,7 +90,7 @@
           <div class="hc-ic">${ic('book-open')}</div><div class="hc-b"><div class="hc-k">تابع القراءة</div><div class="hc-v">سورة ${C.surahs[ss[0] - 1].name}</div><div class="hc-s">الصفحة ${AR(page)} · الجزء ${AR(juzOf(page))}</div></div><div class="hc-go">${ic('arrow-left')}</div></div>
         <div class="hcard c-wird" data-go="wird">
           <div class="hc-ic">${ic('target')}</div><div class="hc-b"><div class="hc-k">ورد اليوم</div><div class="hc-v">${AR(tc)} / ${AR(wird.daily)} صفحة</div>
-          <div class="bar"><i style="width:${Math.min(100, tc / wird.daily * 100)}%"></i></div><div class="hc-s">الختمة: ${AR(pct)}٪${streak() ? ' · 🔥 ' + AR(streak()) + ' يوم متتالٍ' : ''}</div></div></div>
+          <div class="bar"><i style="width:${Math.min(100, tc / wird.daily * 100)}%"></i></div><div class="hc-s">الختمة: ${AR(pct)}٪${streak() ? ' · ' + AR(streak()) + ' يوم متتالٍ' : ''}</div></div></div>
         <div class="hcard c-hifz" data-go="review">
           <div class="hc-ic">${ic('refresh-cw')}</div><div class="hc-b"><div class="hc-k">مراجعة الحفظ</div><div class="hc-v">${due ? AR(due) + ' صفحة اليوم' : hc ? 'لا مراجعة اليوم ✓' : 'ابدأ خريطة حفظك'}</div><div class="hc-s">${hc ? AR(hc) + ' صفحة محفوظة' : 'لوّن ما تحفظه ليُرتب لك المراجعة'}</div></div><div class="hc-go">${ic('arrow-left')}</div></div>
         <div class="hcard c-adhkar" data-go="adhkar:${adk}">

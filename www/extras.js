@@ -1888,7 +1888,7 @@
       th: pick(Object.keys(VTH)), pat: pick(Object.keys(VPAT)), numc: pick(['auto', 'auto', 'gold', 'same']), fz: pick([95, 100, 105, 110]),
     });
     store.set('vidOpts', vOpt); vOptsUi(); mediaUi(); tplUi(); liveSoon(0);
-    toast('تصميم جديد ✨ اضغط مرة أخرى لغيره');
+    toast('تصميم جديد اضغط مرة أخرى لغيره');
   };
   /* ===== «صمّم بنفسك»: اقتراحات من معنى الآية، والتطوير بالإعجاب، والوصف بجملة ===== */
   // «جينات» التصميم: كل تصميم مجموعة اختيارات من خيارات المحرك نفسها
@@ -1972,7 +1972,7 @@
       if (!vsEvo.length) { vsEvo = [genesOf(vOpt)]; while (vsEvo.length < 6) vsEvo.push(randGenes()); vsGen = 1; vsLike = new Set(); }
       box.innerHTML = `<p class="vs-note">الجيل <b>${AR(vsGen)}</b>: اضغط على ما يعجبك (واحد أو أكثر) فيُعلَّم بـ❤، ثم اضغط «طوّر» فتظهر تصاميم قريبة منه وممزوجة بينه. وزر «طبّق» يستعمل التصميم في الفيديو.</p>
         <div class="vs-grid six">${vsEvo.map((g, i) => `<div class="vs-cell">${thumbBtn(i, '', vsLike.has(i) ? ' liked' : '')}<span class="vs-acts"><button type="button" data-vslike="${i}" class="${vsLike.has(i) ? 'on' : ''}">${vsLike.has(i) ? '❤' : '♡'}</button><button type="button" data-vsuse="${i}">طبّق</button></span></div>`).join('')}</div>
-        <div class="vchips"><button type="button" class="vchip on" data-vsevo="1">🧬 طوّر</button><button type="button" class="vchip" data-vsreset="1">ابدأ من جديد</button></div>`;
+        <div class="vchips"><button type="button" class="vchip on" data-vsevo="1">طوّر</button><button type="button" class="vchip" data-vsreset="1">ابدأ من جديد</button></div>`;
       fillThumbs(vsEvo, tok);
     } else if (vsTab === 'sen') {
       const sel = (k, M, lab) => `<select data-vsk="${k}" aria-label="${lab}">${Object.entries(M).map(([v, n]) => `<option value="${v}"${String(vOpt[k]) === String(v) ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
@@ -1993,7 +1993,7 @@
     if (!e.target.closest('#vsBody')) return;
     if (e.target.closest('[data-vsmore]')) { vsRender(); return; }
     const lk = e.target.closest('[data-vslike]'); if (lk) { const i = +lk.dataset.vslike; vsLike.has(i) ? vsLike.delete(i) : vsLike.add(i); lk.classList.toggle('on', vsLike.has(i)); lk.textContent = vsLike.has(i) ? '❤' : '♡'; lk.closest('.vs-cell').querySelector('.vs-th').classList.toggle('liked', vsLike.has(i)); return; }
-    const us = e.target.closest('[data-vsuse]'); if (us) { applyGenes(vsEvo[+us.dataset.vsuse], 'طُبّق التصميم ✨'); return; }
+    const us = e.target.closest('[data-vsuse]'); if (us) { applyGenes(vsEvo[+us.dataset.vsuse], 'طُبّق التصميم'); return; }
     if (e.target.closest('[data-vsreset]')) { vsEvo = []; vsRender(); return; }
     if (e.target.closest('[data-vsevo]')) {
       const par = [...vsLike].map((i) => vsEvo[i]);

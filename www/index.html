@@ -8,6 +8,7 @@
 <title>القرآن الكريم</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="mobile.css">
+<link rel="stylesheet" href="skin.css">
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none">
@@ -399,7 +400,7 @@
 <div class="overlay hidden" id="shareDialog">
   <div class="dialog wide share-dlg">
     <div class="sd-head"><h2>صورة الآية للمشاركة</h2><button id="shClose">✕</button></div>
-    <div class="paint" id="shThemes"><span class="sub">النمط:</span><button data-th="light">📜 فاتح بألوان التجويد</button><button data-th="green">🟩 أخضر وذهبي</button><button data-th="night">🌙 ليلي</button></div>
+    <div class="paint" id="shThemes"><span class="sub">النمط:</span><button data-th="light">فاتح بألوان التجويد</button><button data-th="green">أخضر وذهبي</button><button data-th="night">ليلي</button></div>
     <div class="sh-prev"><img id="shImg" alt=""><div class="status" id="shWait">جارٍ تجهيز الصورة…</div></div>
     <div class="row"><button class="primary" id="shSave"><svg class="ico"><use href="#i-download"/></svg>حفظ الصورة</button><button id="shCopy"><svg class="ico"><use href="#i-copy"/></svg>نسخ الصورة</button></div>
   </div>
@@ -449,9 +450,9 @@
     <div class="sd-head"><h2 id="vidTitle">فيديو الآية</h2><button id="vidClose">✕</button></div>
     <div class="vid-opts"><label>القارئ <select id="vidRec"></select></label>
 </div>
-    <div class="vlive"><canvas id="vidLive" width="130" height="230"></canvas><div class="vlive-s"><b>المعاينة الحيّة</b><small id="vidLiveSt"></small><button type="button" id="vidRand" class="vchip">🎲 فاجئني</button><button type="button" id="vidLiveMin" class="vchip">▴ تصغير المعاينة</button><button type="button" id="vidReset" class="vchip">↺ الإعدادات الافتراضية</button></div></div>
-    <div class="vid-sec vstudio"><b>🎨 صمّم بنفسك</b><div class="vs-tabs"><button type="button" class="vchip" data-vst="sug">✨ اقتراحات الآية</button><button type="button" class="vchip" data-vst="evo">🧬 طوّر</button><button type="button" class="vchip" data-vst="sen">✍️ صِف بجملة</button></div><div id="vsBody" class="vs-body hidden"></div></div>
-    <div class="vid-sec"><b>الآيات <span id="vidRangeN" class="vr-n"></span></b><div id="vidRanges" class="vranges"></div><button type="button" id="vidSugBtn" class="vchip vsug-btn">✨ آيات لحالك أو لليوم</button><div id="vidSug" class="vsug hidden"></div>
+    <div class="vlive"><canvas id="vidLive" width="130" height="230"></canvas><div class="vlive-s"><b>المعاينة الحيّة</b><small id="vidLiveSt"></small><button type="button" id="vidRand" class="vchip">فاجئني</button><button type="button" id="vidLiveMin" class="vchip">▴ تصغير المعاينة</button><button type="button" id="vidReset" class="vchip">↺ الإعدادات الافتراضية</button></div></div>
+    <div class="vid-sec vstudio"><b>صمّم بنفسك</b><div class="vs-tabs"><button type="button" class="vchip" data-vst="sug">اقتراحات الآية</button><button type="button" class="vchip" data-vst="evo">طوّر</button><button type="button" class="vchip" data-vst="sen">صِف بجملة</button></div><div id="vsBody" class="vs-body hidden"></div></div>
+    <div class="vid-sec"><b>الآيات <span id="vidRangeN" class="vr-n"></span></b><div id="vidRanges" class="vranges"></div><button type="button" id="vidSugBtn" class="vchip vsug-btn">آيات لحالك أو لليوم</button><div id="vidSug" class="vsug hidden"></div>
       <button type="button" id="vidAdd" class="vchip">＋ آيات من سورة أخرى</button>
       <div id="vidAddBox" class="vr-add hidden"><select id="vidAddS"></select><label>من <select id="vidAddA1"></select></label><label>إلى <select id="vidAddA2"></select></label><button type="button" id="vidAddOk" class="vchip on">إضافة</button></div></div>
     <div class="vid-sec"><b>مظهر يدوي</b><div class="vchips" id="vidCraft"></div><small class="muted">تطريز بخيط ذهبي على قماش الكسوة، أو مخطوطة تنفتح، أو رسالة يُكسر ختمها ثم تُكتب الآية عليها.</small></div>

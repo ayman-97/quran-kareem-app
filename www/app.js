@@ -125,7 +125,7 @@ function setPage(p, initial) {
   const info = `سورة ${ssView.map((n) => `<b class="stag" data-sinfo="${n}" title="معلومات السورة">${C.surahs[n - 1].name}</b>`).join(' و ')} · الجزء ${AR(juzOf(p))} · ${pgTxt}`;
   const wt = `<span class="wirdtag">ورد اليوم: ${AR(todayCount())} / ${AR(wird.daily)}</span>`;
   const nPages = spread ? [o, o2] : [p];
-  const nt = nPages.filter((x) => notes[x]).map((x) => `<span class="notetag" data-note="${x}" title="${esc(notes[x]).slice(0, 200)}">📝 ملاحظة ص ${AR(x)}</span>`).join('');
+  const nt = nPages.filter((x) => notes[x]).map((x) => `<span class="notetag" data-note="${x}" title="${esc(notes[x]).slice(0, 200)}">ملاحظة ص ${AR(x)}</span>`).join('');
   const ht = window.hifzTag ? window.hifzTag(spread ? [o, o2] : [p]) : '';
   $('#pageInfo').innerHTML = wt + info + nt + ht; $('#tInfo').innerHTML = info;
   $('#noteBtn').classList.toggle('on', !!notes[p]);
@@ -611,7 +611,7 @@ async function openOnline(id) {
   const isFav = () => favOnline.some((x) => x.id === m.id);
   $('#collHead').innerHTML = `<button id="onlineBack">→ القرّاء</button><h2>${esc(m.name)}</h2><span class="sub">${esc(m.moshaf)}</span>
     <button class="primary" id="playAll">▶ تشغيل الكل</button><button id="favBtn"></button><button id="dlAll">⬇ تنزيل الكل</button>`;
-  const updFav = () => { $('#favBtn').textContent = isFav() ? '⭐ في قائمة المصحف' : '☆ أضف إلى قائمة المصحف'; };
+  const updFav = () => { $('#favBtn').textContent = isFav() ? 'في قائمة المصحف' : '☆ أضف إلى قائمة المصحف'; };
   updFav();
   $('#onlineBack').onclick = () => openColl('o:list');
   $('#playAll').onclick = () => playQueue(onlineQueue(m, 1));
@@ -669,10 +669,10 @@ function pageLabel(p) { const ss = pageSurahs[p] || []; return 'سورة ' + ss.
 function renderMarks() {
   const el = $('#marksList');
   const np = Object.keys(notes).map(Number).sort((a, b) => a - b);
-  const notesHtml = '<div class="sec-h">📝 الملاحظات</div>' + (np.length ? np.map((p) => `<div class="item" data-p="${p}" data-open-note="${p}"><div class="num">📝</div><div><div class="name">${pageLabel(p)}</div><div class="meta">الصفحة ${AR(p)}</div><div class="note-snip">${esc(notes[p])}</div></div></div>`).join('')
-    : '<div class="empty">لا توجد ملاحظات.<br>اضغط «📝 ملاحظة» فوق الصفحة لكتابة ملاحظة.</div>');
-  if (!marks.length) { el.innerHTML = '<div class="sec-h">🔖 العلامات</div><div class="empty">لا توجد علامات بعد.<br>اضغط «🔖 علامة» فوق الصفحة لحفظها هنا.</div>' + notesHtml; return; }
-  el.innerHTML = '<div class="sec-h">🔖 العلامات</div>' + marks.map((p) => `<div class="item${p === page ? ' on' : ''}" data-p="${p}"><div class="num">🔖</div><div><div class="name">${pageLabel(p)}</div><div class="meta">الصفحة ${AR(p)} · الجزء ${AR(juzOf(p))}</div></div><button class="mark-del" data-del="${p}" title="حذف">×</button></div>`).join('') + notesHtml;
+  const notesHtml = '<div class="sec-h">الملاحظات</div>' + (np.length ? np.map((p) => `<div class="item" data-p="${p}" data-open-note="${p}"><div class="num">📝</div><div><div class="name">${pageLabel(p)}</div><div class="meta">الصفحة ${AR(p)}</div><div class="note-snip">${esc(notes[p])}</div></div></div>`).join('')
+    : '<div class="empty">لا توجد ملاحظات.<br>اضغط «ملاحظة» فوق الصفحة لكتابة ملاحظة.</div>');
+  if (!marks.length) { el.innerHTML = '<div class="sec-h">العلامات</div><div class="empty">لا توجد علامات بعد.<br>اضغط «علامة» فوق الصفحة لحفظها هنا.</div>' + notesHtml; return; }
+  el.innerHTML = '<div class="sec-h">العلامات</div>' + marks.map((p) => `<div class="item${p === page ? ' on' : ''}" data-p="${p}"><div class="num">🔖</div><div><div class="name">${pageLabel(p)}</div><div class="meta">الصفحة ${AR(p)} · الجزء ${AR(juzOf(p))}</div></div><button class="mark-del" data-del="${p}" title="حذف">×</button></div>`).join('') + notesHtml;
 }
 $('#marksList').onclick = (e) => {
   const d = e.target.closest('[data-del]');
@@ -751,7 +751,7 @@ function renderWird() {
       <div class="big">${AR(tc)} / ${AR(wird.daily)} <span style="font-size:15px">صفحة</span></div>
       <div class="bar"><i style="width:${Math.min(100, tc / wird.daily * 100)}%"></i></div>
       <div class="lbl" style="margin-top:6px">${left ? `المتبقي: من الصفحة ${AR(next)} إلى ${AR(endToday)}` : '<span class="done">✓ أتممت ورد اليوم</span>'}</div>
-      ${streak() ? `<div class="lbl">🔥 ${AR(streak())} يوم متتالٍ أتممت فيه الورد</div>` : ''}
+      ${streak() ? `<div class="lbl">${AR(streak())} يوم متتالٍ أتممت فيه الورد</div>` : ''}
       <div class="lbl" style="opacity:.75">تُحسب الصفحة في الورد بعد بقائها مفتوحة دقيقة كاملة.</div></div>
     <button class="primary" id="wirdGo">▶ متابعة القراءة من الصفحة ${AR(next)}</button>
     <div class="lbl" style="font-size:12px;color:var(--muted);line-height:1.7">تُحسب الصفحة مقروءة عندما تنتقل منها إلى الصفحة التي بعدها (بالسهم أو أثناء الاستماع).</div>
@@ -760,7 +760,7 @@ function renderWird() {
     <div class="box"><div class="lbl">تعديل موضع الختمة (آخر صفحة قرأتها)</div>
       <div class="row2"><input type="number" id="wirdPos" min="0" max="603" value="${wird.pos}"><button id="wirdSet">حفظ</button></div>
       <button id="wirdHere" style="margin-top:6px">جعل الصفحة الحالية آخر ما قرأت</button></div>
-    <button id="wirdStats">📊 الإحصاءات</button>
+    <button id="wirdStats">الإحصاءات</button>
     <button id="wirdReset">بدء ختمة جديدة من الفاتحة</button>`;
   $('#wirdStats').onclick = showStats;
   $('#wirdGo').onclick = () => setPage(next);
@@ -907,7 +907,7 @@ function buildLibrary() {
   $('#libCards').onclick = (e) => { const c = e.target.closest('.card'); if (c) { const b = C.library[c.dataset.i]; openDoc(b.url, b.title); } };
   const groups = {};
   C.pdfs.forEach((p, i) => (groups[p.group] = groups[p.group] || []).push([p, i]));
-  $('#pdfGroups').innerHTML = Object.entries(groups).map(([g, arr]) => `<div class="pdf-group"><h3>${g}</h3><div class="chips">${arr.map(([p, i]) => `<span class="chip" data-i="${i}" title="${p.url}">📄 ${p.title}</span>`).join('')}</div></div>`).join('') || '<p class="note">لا توجد ملفات PDF.</p>';
+  $('#pdfGroups').innerHTML = Object.entries(groups).map(([g, arr]) => `<div class="pdf-group"><h3>${g}</h3><div class="chips">${arr.map(([p, i]) => `<span class="chip" data-i="${i}" title="${p.url}">${p.title}</span>`).join('')}</div></div>`).join('') || '<p class="note">لا توجد ملفات PDF.</p>';
   $('#pdfGroups').onclick = (e) => { const c = e.target.closest('.chip'); if (c) { const p = C.pdfs[c.dataset.i]; openDoc(p.url, p.title); } };
   $('#toolCards').innerHTML = C.tools.map((t, i) => `<div class="card" data-i="${i}"><div class="ic">🧰</div><div><div class="ct">${t.title}</div></div></div>`).join('');
   $('#toolCards').onclick = (e) => { const c = e.target.closest('.card'); if (c) window.api.openTool(C.tools[c.dataset.i].url); };

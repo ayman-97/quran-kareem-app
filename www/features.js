@@ -49,7 +49,7 @@
     await document.fonts.load('40px AmiriQ').catch(() => {});
     let ov = $('#hzCert'); if (!ov) { ov = document.createElement('div'); ov.id = 'hzCert'; ov.className = 'hz-cert-ov'; document.body.appendChild(ov); }
     const nm = store.get('hifzName', '');
-    ov.innerHTML = `<div class="hz-cert-box"><h3>🎉 مبارك! أتممت حفظ ${c.k === 's' ? 'سورة ' + C.surahs[c.n - 1].name : 'الجزء ' + AR(c.n)}</h3>
+    ov.innerHTML = `<div class="hz-cert-box"><h3>مبارك! أتممت حفظ ${c.k === 's' ? 'سورة ' + C.surahs[c.n - 1].name : 'الجزء ' + AR(c.n)}</h3>
       <input id="hzCertName" placeholder="اكتب اسمك ليظهر في الشهادة" value="${String(nm).replace(/"/g, '&quot;')}" maxlength="40"><div id="hzCertImg"></div>
       <div class="hz-row" style="justify-content:center"><button class="primary" id="hzCertSave">حفظ الشهادة صورة</button><button id="hzCertX">إغلاق</button></div></div>`;
     const draw = () => { const cv = certCanvas(c, $('#hzCertName').value.trim()); cv.style.width = '100%'; cv.style.borderRadius = '10px'; $('#hzCertImg').innerHTML = ''; $('#hzCertImg').appendChild(cv); return cv; };
@@ -88,7 +88,7 @@
     else if (st === 'w') hifz[p] = { s: 'w', iv: 1, next: todayS(), n: cur ? cur.n || 0 : 0, e: cur && cur.e || 2.5, d: cur && cur.d || todayS() };
   }
   window.hifzTag = (pages) => {
-    const tags = pages.filter((p) => hifz[p]).map((p) => hifz[p].s === 'w' ? `⚠ ص ${AR(p)} تحتاج مراجعة` : `🧠 ص ${AR(p)} محفوظة`);
+    const tags = pages.filter((p) => hifz[p]).map((p) => hifz[p].s === 'w' ? `ص ${AR(p)} تحتاج مراجعة` : `ص ${AR(p)} محفوظة`);
     return tags.length ? `<span class="htag">${tags.join(' · ')}</span>` : '';
   };
 
@@ -108,7 +108,7 @@
     const juzFull = JUZ.filter((_, i) => { const [a, b] = juzStartEnd(i + 1); for (let p = a; p <= b; p++) if (!hifz[p]) return false; return true; }).length;
     $('#hifzHead').innerHTML = `<h2>خريطة الحفظ</h2><span class="sub">لوّن الصفحات التي حفظتها؛ يمكنك السحب بالفأرة لتلوين عدة صفحات</span>
       <div class="paint"><span class="sub">عند الضغط:</span>
-        <button data-paint="m">✅ محفوظة</button><button data-paint="w">⚠ تحتاج مراجعة</button><button data-paint="x">⬜ إزالة</button><button data-paint="o">📖 فتح الصفحة</button></div>`;
+        <button data-paint="m">محفوظة</button><button data-paint="w">تحتاج مراجعة</button><button data-paint="x">إزالة</button><button data-paint="o">فتح الصفحة</button></div>`;
     $$('#hifzHead [data-paint]').forEach((b) => { b.classList.toggle('on', b.dataset.paint === paint); b.onclick = () => { paint = b.dataset.paint; renderMap(); }; });
     const sOpts = C.surahs.map((s) => `<option value="${s.n}">${AR(s.n)}. ${s.name}</option>`).join('');
     const jOpts = JUZ.map((_, i) => `<option value="${i + 1}">الجزء ${AR(i + 1)}</option>`).join('');
@@ -132,12 +132,12 @@
         <div class="box"><div class="v">${AR(strong)}</div><div class="k">صفحة متقنة (مراجعة ثابتة)</div></div>
         <div class="box"><div class="v">${AR(w)}</div><div class="k">صفحة تحتاج مراجعة</div></div></div>
       <div class="bulk">تعليم دفعة واحدة:
-        <select id="bkSurah">${sOpts}</select><button id="bkSurahBtn">✅ السورة محفوظة</button>
-        <select id="bkJuz">${jOpts}</select><button id="bkJuzBtn">✅ الجزء محفوظ</button></div>
+        <select id="bkSurah">${sOpts}</select><button id="bkSurahBtn">السورة محفوظة</button>
+        <select id="bkJuz">${jOpts}</select><button id="bkJuzBtn">الجزء محفوظ</button></div>
       <div class="hz-row"><span class="sub">عرض الخريطة:</span><button class="vchip${mapMode === 'state' ? ' on' : ''}" data-mm="state">الحالة</button><button class="vchip${mapMode === 'str' ? ' on' : ''}" data-mm="str">قوة الحفظ</button>
-        <span class="hz-streak">🔥 ${AR(streak())} ${streak() === 1 ? 'يوم' : 'أيام'} متتالية</span></div>
+        <span class="hz-streak">${AR(streak())} ${streak() === 1 ? 'يوم' : 'أيام'} متتالية</span></div>
       ${mapMode === 'str' ? '<div class="legend"><span><i class="str1"></i>ضعيف</span><span><i class="str2"></i>يحتاج تثبيتاً</span><span><i class="str3"></i>متوسط</span><span><i class="str4"></i>جيد</span><span><i class="str5"></i>متين</span></div><p class="stats-note">القوة من تقييماتك في المراجعة، والمدة التي ثبتت فيها الصفحة، وأخطائك في «اختبر نفسك».</p>' : ''}
-      ${(() => { const L = store.get('hifzCerts', []); return L.length ? `<div class="hz-certs"><b>🏅 شهاداتي:</b> ${L.map((c, i) => `<button class="hz-chip" data-cert="${i}">${c.k === 's' ? 'سورة ' + C.surahs[c.n - 1].name : 'الجزء ' + AR(c.n)}</button>`).join('')}</div>` : ''; })()}
+      ${(() => { const L = store.get('hifzCerts', []); return L.length ? `<div class="hz-certs"><b>شهاداتي:</b> ${L.map((c, i) => `<button class="hz-chip" data-cert="${i}">${c.k === 's' ? 'سورة ' + C.surahs[c.n - 1].name : 'الجزء ' + AR(c.n)}</button>`).join('')}</div>` : ''; })()}
       <div class="legend${mapMode === 'str' ? ' hidden' : ''}"><span><i style="background:var(--line)"></i>غير محفوظة</span><span><i style="background:#3aa37f"></i>محفوظة</span><span><i style="background:#1d6b52"></i>متقنة</span><span><i style="background:#e0b341"></i>تحتاج مراجعة</span></div>
       <div class="hmap">${rows}</div>`;
     const bulk = (a, b) => { for (let p = a; p <= b; p++) setState(p, 'm'); saveHifz(); checkCerts(true); renderMap(); toast('تم التعليم كمحفوظ'); };
@@ -170,21 +170,21 @@
     for (let i = 1; i <= 7; i++) { const d = addDays(i); up.push([i, Object.values(hifz).filter((v) => v.next === d).length]); }
     const busy = store.get('hifzBusy', {}).d === todayS(), recentV = busy ? recent.slice(-5) : recent;
     const total = newP.length + recentV.filter((p) => !dR.has(p)).length + due.length;
-    $('#hifzHead').innerHTML = `<h2>ورد اليوم <span class="hz-streak">🔥 ${AR(streak())}</span></h2><span class="sub">${total ? 'ثلاثة أقسام كما يفعل الحفّاظ: الجديد، ثم القريب، ثم البعيد' : 'لا شيء في ورد اليوم'}</span>
-      ${busy ? '<div class="hz-busy">😮‍💨 يوم مشغول: خففنا ورد اليوم إلى الضروري، وانتقل الباقي إلى الأيام القادمة. <button id="hzUnbusy">تراجع</button></div>' : '<button id="hzBusy" class="vchip">😮‍💨 يوم مشغول</button>'}`;
+    $('#hifzHead').innerHTML = `<h2>ورد اليوم <span class="hz-streak">${AR(streak())}</span></h2><span class="sub">${total ? 'ثلاثة أقسام كما يفعل الحفّاظ: الجديد، ثم القريب، ثم البعيد' : 'لا شيء في ورد اليوم'}</span>
+      ${busy ? '<div class="hz-busy">يوم مشغول: خففنا ورد اليوم إلى الضروري، وانتقل الباقي إلى الأيام القادمة. <button id="hzUnbusy">تراجع</button></div>' : '<button id="hzBusy" class="vchip">يوم مشغول</button>'}`;
     if ($('#hzBusy')) $('#hzBusy').onclick = busyDay; if ($('#hzUnbusy')) $('#hzUnbusy').onclick = unBusy;
     const DAYN = ['غداً', 'بعد يومين'];
     const pg = (p) => `<b>سورة ${surahOfPage(p)}</b> <span class="muted">ص ${AR(p)}</span>`;
     $('#hifzBody').innerHTML = `
       <div class="hz-part"><h3>١. الجديد <small>${plan ? (plan.rest ? 'يوم راحة في خطتك' : `من خطتك: ${AR(newP.length)} ${newP.length === 1 ? 'صفحة' : 'صفحات'}`) : 'لا توجد خطة حفظ'}</small></h3>
-        ${newP.length ? newP.map((p) => `<div class="rev new" data-p="${p}"><div class="ti">${pg(p)}</div><button data-act="sess">🎧 جلسة حفظ</button><button data-act="open">📖 افتح</button><button class="ok" data-act="mem">✓ حفظتها</button></div>`).join('') : plan ? '' : '<button class="primary" data-act="mkplan">ضع خطة حفظ</button>'}</div>
+        ${newP.length ? newP.map((p) => `<div class="rev new" data-p="${p}"><div class="ti">${pg(p)}</div><button data-act="sess">جلسة حفظ</button><button data-act="open">افتح</button><button class="ok" data-act="mem">✓ حفظتها</button></div>`).join('') : plan ? '' : '<button class="primary" data-act="mkplan">ضع خطة حفظ</button>'}</div>
       <div class="hz-part"><h3>٢. القريب <small>${busy ? `اليوم: آخر ${AR(recentV.length)} صفحات فقط` : `آخر ${AR(recent.length)} صفحة حفظتها: تُقرأ كل يوم حتى تثبت`}</small></h3>
         ${recentV.length ? `<div class="hz-chips">${recentV.map((p) => `<button class="hz-chip${dR.has(p) ? ' done' : ''}" data-rp="${p}" title="${surahOfPage(p)}">${dR.has(p) ? '✓ ' : ''}ص ${AR(p)}</button>`).join('')}</div><p class="stats-note">اضغط على الصفحة بعد قراءتها من حفظك.</p>` : '<div class="empty">لم تحفظ صفحات بعد.</div>'}</div>
       <div class="hz-part"><h3>٣. البعيد <small>${due.length ? `${AR(due.length)} صفحة حان موعد مراجعتها` : 'لا شيء اليوم'}</small></h3>
         <div class="upcoming">${up.map(([i, n]) => `<span><b>${AR(n)}</b>${DAYN[i - 1] || 'بعد ' + AR(i) + ' أيام'}</span>`).join('')}</div>
         ${due.map((v) => `<div class="rev${v.s === 'w' ? ' w' : ''}" data-p="${v.p}"><div class="ti">${pg(v.p)}
           <div>${v.s === 'w' ? 'أخطأت فيها سابقاً' : 'الفاصل الحالي ' + AR(v.iv) + ' يوم'} · رُوجعت ${AR(v.n || 0)} مرة</div></div>
-          <button data-act="open">📖 افتح</button><button class="ok" data-act="easy">سهلة</button><button class="mid" data-act="hes">فيها تردد</button><button class="bad" data-act="bad">أخطأت</button></div>`).join('')
+          <button data-act="open">افتح</button><button class="ok" data-act="easy">سهلة</button><button class="mid" data-act="hes">فيها تردد</button><button class="bad" data-act="bad">أخطأت</button></div>`).join('')
           || `<div class="empty">${Object.keys(hifz).length ? 'أحسنت، لا مراجعة بعيدة اليوم.' : 'لوّن الصفحات التي تحفظها في «خريطة الحفظ» لتظهر هنا في موعدها.'}</div>`}
         <p class="stats-note">بعد مراجعة الصفحة قيّمها: «سهلة» تتباعد مراجعتها كثيراً، و«فيها تردد» تتباعد قليلاً، و«أخطأت» تعود غداً. هكذا يتكيّف الجدول مع حفظك أنت.</p></div>`;
   }
@@ -237,9 +237,9 @@
         <div class="box"><div class="v">${AR(memo)} / ${AR(s.end - s.start + 1)}</div><div class="k">صفحات حفظتها منها</div></div>
       </div>
       <div class="sc-row">
-        <button class="primary" data-sc="go">📖 الانتقال إلى السورة</button>
+        <button class="primary" data-sc="go">الانتقال إلى السورة</button>
         <button data-sc="listen">▶ استماع</button>
-        ${window.IS_MOBILE ? '' : '<button data-sc="nuzul">📜 أسباب النزول</button>'}
+        ${window.IS_MOBILE ? '' : '<button data-sc="nuzul">أسباب النزول</button>'}
         <button data-sc="close">إغلاق</button>
       </div>`;
     $('#surahCard').onclick = (e) => {
@@ -279,7 +279,7 @@
     $$('#idxMenu .item').forEach((i) => i.classList.toggle('on', i.dataset.k === k));
     if (k === 'duas') renderDuas(); else if (k === 'stories') renderStories(); else renderAsma();
   }
-  function goBtn(s, a) { return `<button data-go="${pageOf(s, a)}">📖 الصفحة ${AR(pageOf(s, a))}</button>`; }
+  function goBtn(s, a) { return `<button data-go="${pageOf(s, a)}">الصفحة ${AR(pageOf(s, a))}</button>`; }
   $('#idxBody').addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) { setPage(+b.dataset.go); showView('mushaf'); } });
 
   async function renderDuas() {

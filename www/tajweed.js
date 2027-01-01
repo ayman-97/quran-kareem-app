@@ -144,7 +144,7 @@
 
   /* ===== الحالة والعرض ===== */
   let done = store.get('tjDone', []), cur = null, quiz = null, mkZ = null;
-  const SRC = `<details class="tj-src"><summary>📚 مصادر هذا القسم</summary>
+  const SRC = `<details class="tj-src"><summary>مصادر هذا القسم</summary>
     <p>• الشرح مختصر من المتّفق عليه في <b>رواية حفص عن عاصم من طريق الشاطبية</b>، على ما في متنَي <b>«تحفة الأطفال»</b> للجمزوري و<b>«المقدمة الجزرية»</b> لابن الجزري.</p>
     <p>• مواضع الأحكام في الأمثلة من <b>بيانات المصحف المجوّد</b> المعتمدة في التطبيق (مشروع Global Quran عبر alquran.cloud). وما لا تلوّنه تلك البيانات (الإظهار الحلقي، والإظهار الشفوي، واللام القمرية) يُستخرج من رسم المصحف بقاعدته.</p>
     <p>• الصوت كلمةً كلمة من <b>منصة القرآن الكريم (Quran.com)</b>.</p>
@@ -181,7 +181,7 @@
     const el = root();
     el.innerHTML = `<button class="nr-back" data-back="1">→ كل الدروس</button><div class="nr-head"><h2>مخارج الحروف</h2><p>اضغط على حرف لترى في الرسم كيف تتحرك أعضاء النطق عنده، ومن أين يخرج الهواء، ثم اسمعه في كلمة قرآنية.</p></div>
       <div class="tj-mkbox"><div class="tj-art"><canvas id="tjArt"></canvas>
-        <div class="tj-artbar"><button data-mkre="1">↻ أعد الحركة</button><button data-mkslow="1" class="${mkSlow ? 'on' : ''}">🐢 أبطأ</button><button data-mklab="1" class="${mkLab ? 'on' : ''}">الأسماء</button></div>
+        <div class="tj-artbar"><button data-mkre="1">↻ أعد الحركة</button><button data-mkslow="1" class="${mkSlow ? 'on' : ''}">أبطأ</button><button data-mklab="1" class="${mkLab ? 'on' : ''}">الأسماء</button></div>
         <div class="tj-leg"><span><i class="a"></i>هواء</span><span><i class="p"></i>هواء محبوس ثم ينطلق</span><span><i class="m"></i>موضع المخرج</span><span><i class="n"></i>غنة من الخيشوم</span></div></div>
         <div class="tj-mkside">${'<div class="tj-letters" id="tjMkLet">' + MK.map((m) => m.L.map((l) => `<button class="nr-l" data-mk="${m.z}" data-ml="${l}"><b>${l}</b></button>`).join('')).join('') + '</div>'}<div class="tj-mkinfo" id="tjMkInfo"></div></div></div>
       <p class="stats-note">الرسم مقطع جانبي في منتصف الرأس، وأوضاعه تقريبية للتعليم مبنية على تعيين المخارج في «المقدمة الجزرية» وعلم الأصوات؛ والنطق الصحيح يؤخذ بالتلقّي من معلّم.</p>`;
@@ -232,7 +232,7 @@
     if (!z) {
       const pass = quiz.ok >= Math.ceil(quiz.Q.length * 0.8);
       if (quiz.lessonId && pass && !done.includes(quiz.lessonId)) { done.push(quiz.lessonId); store.set('tjDone', done); }
-      el.innerHTML = `<div class="hz-qz-end"><div class="v">${AR(quiz.ok)} / ${AR(quiz.Q.length)}</div><div>${pass ? (quiz.lessonId ? 'أحسنت! اجتزت الدرس وفُتح الدرس التالي ✨' : 'ممتاز ✨') : 'راجع الدرس ثم أعد الاختبار؛ تحتاج ٤ من ٥ على الأقل'}</div>
+      el.innerHTML = `<div class="hz-qz-end"><div class="v">${AR(quiz.ok)} / ${AR(quiz.Q.length)}</div><div>${pass ? (quiz.lessonId ? 'أحسنت! اجتزت الدرس وفُتح الدرس التالي' : 'ممتاز') : 'راجع الدرس ثم أعد الاختبار؛ تحتاج ٤ من ٥ على الأقل'}</div>
         <div class="hz-row" style="justify-content:center"><button data-qagain="1">أعد الاختبار</button><button class="primary" data-back="1">رجوع</button></div></div>`;
       return;
     }
