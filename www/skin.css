@@ -81,11 +81,18 @@ html.mobile .bnav button .ico{background:none!important;color:inherit!important}
 html.mobile .bnav button.on{color:#fff!important;font-weight:600;text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
 
 /* ---------- أشرطة الأقسام العلوية: تبويب بخط تحته ---------- */
-html.mobile .view > .side .list .item{border:0;border-bottom:2px solid transparent;background:none;border-radius:0;padding:6px 8px}
-html.mobile .view > .side .list .item.on{background:none;color:var(--ink);font-weight:600;border-bottom-color:var(--amber)}
-html.mobile .view > .side .list .item .num{background:none;border:0;width:20px;height:20px;color:var(--green2)}
-html.mobile .view > .side .list .item.on .num{background:none;color:var(--green2)}
-html.mobile .view > .side{border-bottom:1px solid var(--line);background:var(--paper)}
+html.mobile .view:not(#view-mushaf) > .side .list .item{border:0;border-bottom:2px solid transparent;background:none;border-radius:0;padding:6px 8px}
+html.mobile .view:not(#view-mushaf) > .side .list .item.on{background:none;color:var(--ink);font-weight:600;border-bottom-color:var(--amber)}
+html.mobile .view:not(#view-mushaf) > .side .list .item .num{background:none;border:0;width:20px;height:20px;color:var(--green2)}
+html.mobile .view:not(#view-mushaf) > .side .list .item.on .num{background:none;color:var(--green2)}
+html.mobile .view:not(#view-mushaf) > .side{border-bottom:1px solid var(--line);background:var(--paper)}
+
+/* ---------- قائمة السور والأجزاء والعلامات في المصحف: مسافة كافية بين الاسم والتفاصيل ---------- */
+html.mobile #view-mushaf > .side .list .item{padding:10px 10px;gap:12px;align-items:center}
+html.mobile #view-mushaf > .side .list .item .name{line-height:1.6;display:block}
+html.mobile #view-mushaf > .side .list .item .meta{line-height:1.6;margin-top:2px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#view-mushaf .side .list .item .name{line-height:1.6}
+#view-mushaf .side .list .item .meta{line-height:1.6;margin-top:2px}
 
 /* ---------- ترويسات الأقسام (المواقيت، رمضان…): داكنة مسطّحة ---------- */
 :is(html.mobile,html) .pr-hero,:is(html.mobile,html) .rm-hero{background:var(--deep);border-radius:6px;box-shadow:none}
